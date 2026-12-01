@@ -29,6 +29,19 @@ const menus = await p.locator(".menu-h").count();
 const worklist = await p.locator(".worklist .wl-col").count();
 console.log("roleconsole:", rc, "glance:", glance, "menus:", menus, "wl-cols:", worklist);
 pass = pass && rc===1 && glance>=3 && menus===4 && worklist===3;
+// R6: post an Offer (as a company) and allocate it (as G1) from the UI
+await p.locator(".roleconsole select").first().selectOption("P3");
+await p.waitForTimeout(150);
+await p.locator(".menu-h", { hasText: "Report" }).click();
+await p.getByRole("button", { name: "Post Offer" }).first().click();
+await p.waitForTimeout(300);
+const off1 = (await fetch("http://localhost:8080/api/game").then(x=>x.json())).offers?.length ?? 0;
+await p.getByRole("button", { name: /Allocate \(G1\)/ }).first().click();
+await p.waitForTimeout(300);
+const gO = await fetch("http://localhost:8080/api/game").then(x=>x.json());
+const allocated = (gO.offers ?? []).some(o => o.status === "allocated");
+console.log("offers posted:", off1, "allocated:", allocated);
+pass = pass && off1>=1 && allocated;
 // /projector (R3: map left + rail)
 const pr = await ctx.newPage();
 pr.on("console", m => m.type()==="error" && console.log("  proj err:", m.text()));

@@ -121,6 +121,7 @@ a { color: var(--ngo); }
 .logfeed { max-height: 240px; overflow: auto; font-size: 13px; }
 .logrow { padding: 3px 0; border-bottom: 1px solid var(--line); }
 .eoc-cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.list-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-height: 260px; overflow: auto; }
 .eoc-h { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin-bottom: 6px; }
 .eoc-item { font-size: 13px; padding: 2px 0; }
 .eoc-item.ex { color: #fca5a5; }

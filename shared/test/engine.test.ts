@@ -101,6 +101,27 @@ describe("test 7 · commitment responses (R5, §8.5c)", () => {
   });
 });
 
+describe("test 8 · offers + allocation (R6, §8.5c)", () => {
+  it("a posted offer can be allocated by G1 to a destination, creating a shipment", () => {
+    const st = initGame(scn);
+    applyAction(st, { type: "POST_OFFER", actor: "P3", payload: { commodity: "WAT", qty: 40, fromSiteId: "KOF-MEX-DC" } });
+    const o = st.offers[0];
+    expect(o.status).toBe("open");
+    const before = st.shipments.length;
+    const r = applyAction(st, { type: "ALLOCATE_OFFER", actor: "G1", payload: { offerId: o.id, toSiteId: "CRM-CHI" } });
+    expect(r.ok).toBe(true);
+    expect(st.offers[0].status).toBe("allocated");
+    expect(st.shipments.length).toBe(before + 1);
+  });
+  it("only G1 may allocate an offer", () => {
+    const st = initGame(scn);
+    applyAction(st, { type: "POST_OFFER", actor: "P3", payload: { commodity: "WAT", qty: 40, fromSiteId: "KOF-MEX-DC" } });
+    const r = applyAction(st, { type: "ALLOCATE_OFFER", actor: "N1", payload: { offerId: st.offers[0].id, toSiteId: "CRM-CHI" } });
+    expect(r.ok).toBe(false);
+    expect(r.reason).toMatch(/EOC/);
+  });
+});
+
 describe("test 6 · hard rules (§8.1)", () => {
   function fresh(color: "GREEN" | "YELLOW" | "RED"): GameState {
     const st = initGame(scn);

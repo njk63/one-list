@@ -84,6 +84,8 @@ export function Control() {
         </section>
       </div>
 
+      <OffersPanel snap={snap} run={run} />
+
       <section className="card">
         <h3>EOC board</h3>
         <div className="eoc-cols">
@@ -105,6 +107,48 @@ export function Control() {
         </div>
       </section>
     </div>
+  );
+}
+
+// §8.5c R6: The List — Pledges beside Offers; G1 allocates an open Offer to an
+// uncovered destination (creates the shipment; the company still routes it).
+function OffersPanel({ snap, run }: { snap: any; run: (t: string, p?: any) => void }) {
+  const offers = snap.offers ?? [];
+  const uncovered = snap.frame.shelters.filter((s: any) => s.coverage < 0.999);
+  const [dest, setDest] = useState<Record<string, string>>({});
+  const firstUncovered = uncovered[0]?.id ?? snap.frame.shelters[0]?.id;
+  return (
+    <section className="card">
+      <h3>The List · Pledges &amp; Offers</h3>
+      <div className="list-two">
+        <div>
+          <div className="eoc-h">Pledges ({snap.pledges.filter((p: any) => p.status === "released").length}/{snap.pledges.length} released)</div>
+          {snap.pledges.map((p: any) => (
+            <div key={p.id} className="eoc-item">
+              <span className="pill">{p.releaseColor}</span> {p.id} {p.company} {p.commodity}×{p.qty}
+              <span className={"mini " + (p.status === "released" ? "ok" : p.status === "cannot" ? "bad" : "")}>{p.response?.response ?? p.status}</span>
+            </div>
+          ))}
+        </div>
+        <div>
+          <div className="eoc-h">Offers (over-capacity, EOC can allocate)</div>
+          {offers.length === 0 && <div className="eoc-item muted">none posted</div>}
+          {offers.map((o: any) => (
+            <div key={o.id} className="eoc-item">
+              <b>{o.commodity}×{o.qty}</b> {o.company} @ {o.fromSiteId}
+              {o.status === "allocated" ? <span className="mini ok">→ {o.toSiteId}</span> : (
+                <span className="responder">
+                  <select value={dest[o.id] ?? firstUncovered} onChange={(e) => setDest((d) => ({ ...d, [o.id]: e.target.value }))}>
+                    {snap.frame.shelters.map((s: any) => <option key={s.id} value={s.id}>{s.id} ({Math.round(s.coverage * 100)}%)</option>)}
+                  </select>
+                  <button className="btn xs" onClick={() => run("act", { type: "ALLOCATE_OFFER", actor: "G1", payload: { offerId: o.id, toSiteId: dest[o.id] ?? firstUncovered } })}>Allocate (G1)</button>
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 

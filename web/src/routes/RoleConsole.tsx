@@ -188,7 +188,7 @@ function OfferMaker({ snap, role, run, small }: any) {
     <span className="responder">
       <select value={c} onChange={(e) => setC(e.target.value)}>{COMMODITIES.map((x) => <option key={x}>{x}</option>)}</select>
       <input type="number" value={qty} onChange={(e) => setQty(+e.target.value)} style={{ width: 54 }} />
-      <button className={"btn ghost " + (small ? "xs" : "")} onClick={() => run("act", { type: "RECORD", actor: role, payload: { record: `Posted Offer ${c}×${qty}`, detail: { commodity: c, qty, fromSiteId: from } } })}>Post Offer</button>
+      <button className={"btn ghost " + (small ? "xs" : "")} onClick={() => run("act", { type: "POST_OFFER", actor: role, payload: { commodity: c, qty, fromSiteId: from } })}>Post Offer</button>
     </span>
   );
 }

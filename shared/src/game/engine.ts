@@ -34,7 +34,7 @@ interface Scheduled { t: number; seq: number; type: string; data: any }
 export interface GameAction {
   type: "DISPATCH" | "RELEASE_PLEDGE" | "APPROVE_NEEDS" | "OVERRIDE_COLOR" | "ISSUE_WAIVER" |
         "SECURE_WAREHOUSE" | "FIRE_INJECT" | "FREEZE" | "UNFREEZE" | "ROUTING_DECISION" |
-        "COMMIT_RESPONSE" | "ALLOCATE_OFFER" | "LOG_RECEIPT" | "RECORD";
+        "COMMIT_RESPONSE" | "POST_OFFER" | "ALLOCATE_OFFER" | "LOG_RECEIPT" | "RECORD";
   actor: string; // role id or CONTROL/BOT
   payload?: any;
 }
@@ -348,6 +348,8 @@ export function applyAction(st: GameState, a: GameAction): ActionResult {
     case "UNFREEZE": unfreeze(st); return { ok: true };
     case "ROUTING_DECISION": st.routingDecision = a.payload.decision; if (a.payload.decision !== "accept") st.routingOrder = a.payload.decision === "negotiate"; emit(st, a.actor, "ROUTING_DECISION", a.payload); return { ok: true };
     case "COMMIT_RESPONSE": return doCommitResponse(st, a);
+    case "POST_OFFER": { const { commodity, qty, fromSiteId } = a.payload ?? {}; if (!(qty > 0)) return reject(st, a, "offer needs a quantity"); addOffer(st, a.actor, commodity, qty, fromSiteId); return { ok: true }; }
+    case "ALLOCATE_OFFER": return doAllocateOffer(st, a);
     // Generic typed record (§8.5c Update/Report/Log menu actions that have no
     // dedicated engine effect): logged with provenance so every action is on the
     // ledger even when its operational effect is narrative in the demo.
@@ -382,6 +384,22 @@ function doCommitResponse(st: GameState, a: GameAction): ActionResult {
       text: `${p.company} cannot fulfil ${pledgeId}: ${p.qty} ${p.commodity}${reason ? ` — ${reason}` : ""}` });
   } else return reject(st, a, "unknown response");
   return { ok: true };
+}
+
+// §8.5c R6: the EOC (G1) allocates a posted Offer to an uncovered destination.
+// The allocation creates the shipment; the company still owns the move (the engine
+// routes from the company's site). Reserved to G1 (balance of control, §8.5d).
+function doAllocateOffer(st: GameState, a: GameAction): ActionResult {
+  if (a.actor !== "G1") return reject(st, a, "only the EOC (G1) allocates offers");
+  const { offerId, toSiteId } = a.payload ?? {};
+  const o = st.offers.find((x) => x.id === offerId);
+  if (!o || o.status !== "open") return reject(st, a, "offer not available");
+  if (!st.approvedDest.has(toSiteId)) return reject(st, a, "destination not on the approved list");
+  o.status = "allocated"; o.toSiteId = toSiteId;
+  const sh = createShipment(st, { ownerRole: o.company, commodity: o.commodity, qty: o.qty, fromSiteId: o.fromSiteId, toSiteId });
+  if (sh) sh.offerId = o.id;
+  emit(st, "G1", "OFFER_ALLOCATED", { offerId, toSiteId, shipmentId: sh?.id });
+  return { ok: true, shipmentId: sh?.id };
 }
 
 function doDispatch(st: GameState, a: GameAction): ActionResult {
