@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useGame } from "../game/gameStore";
 import { RoleConsole } from "./RoleConsole";
-import { fmtH, makeFmtCtx, pledgeLabel, qtyItem } from "../format";
+import { fmtH, makeFmtCtx, pledgeLabel, qtyItem, issueLabel } from "../format";
 import { stageVar, onStage, STAGE_META } from "../components/design";
 
 const SIAT: Record<string, string> = { BLUE: "#2F6FEB", GREEN: "#1FA35B", YELLOW: "#E7B416", ORANGE: "#EA6A12", RED: "#D8322E", AFTER: "#8C96A3" };
@@ -205,7 +205,7 @@ function EocBoard({ snap }: { snap: any }) {
         </div>
         <div>
           <div className="eoc-h">Issues open ({openIssues.length})</div>
-          {exceptions.slice(0, 8).map((i: any) => <div key={i.id} className="eoc-item ex"><span className={"sev sev-" + i.severity}>{i.type}</span> {i.text}</div>)}
+          {exceptions.slice(0, 8).map((i: any) => <div key={i.id} className="eoc-item ex"><span className={"sev sev-" + i.severity}>{issueLabel(i.type)}</span> {i.text}</div>)}
           {lowCount > 0 && <div className="eoc-item eoc-count">{lowCount} low-severity</div>}
           {openIssues.length === 0 && <div className="eoc-item eoc-count">none open</div>}
         </div>

@@ -4,7 +4,11 @@
 // the current color, with everything else one menu deep, grouped Respond / Update /
 // Report / Log (§8.5c). Each action flows through the engine and is logged.
 import { useState } from "react";
-import { fmtH, makeFmtCtx, pledgeLabel, qtyItem } from "../format";
+import { fmtH, makeFmtCtx, pledgeLabel, qtyItem, issueLabel, commodityLabel } from "../format";
+import { STAGE_META } from "../components/design";
+
+const stageName = (c: string) => STAGE_META[c]?.name ?? c;
+const siteWords = (name: string) => (name || "").replace(/\s*·\s*/g, " ");
 
 const SIAT: Record<string, string> = { BLUE: "#2563EB", GREEN: "#16A34A", YELLOW: "#EAB308", ORANGE: "#EA580C", RED: "#DC2626", AFTER: "#64748B" };
 const ORDER = ["BLUE", "GREEN", "YELLOW", "ORANGE", "RED", "AFTER"];
@@ -92,7 +96,7 @@ export function RoleConsole({ snap, run }: { snap: any; run: Run }) {
               <span className="role-grp-l">{label}</span>
               {rs.map((x: any) => (
                 <button key={x.id} data-role={x.id} className={"role-tab" + (role === x.id ? " on" : "")} title={x.name}
-                  onClick={() => { setRole(x.id); setOpen(null); }}>{x.name.replace(/\s*\(.*\)\s*$/, "").split(" ").slice(0, 2).join(" ")}</button>
+                  onClick={() => { setRole(x.id); setOpen(null); }}>{x.name.replace(/\s*\(.*\)\s*$/, "")}</button>
               ))}
             </div>
           );
@@ -117,7 +121,7 @@ export function RoleConsole({ snap, run }: { snap: any; run: Run }) {
       {/* Work list */}
       <div className="worklist">
         <div className="wl-col">
-          <div className="wl-h">Commitments · {color} / {nextColor(color)}</div>
+          <div className="wl-h">Commitments, {stageName(color)} and {stageName(nextColor(color))}</div>
           {[...dueThis, ...dueNext].length === 0 && <div className="wl-item muted">none</div>}
           {[...dueThis, ...dueNext].map((p: any) => (
             <div key={p.id} className="wl-item">
@@ -131,7 +135,7 @@ export function RoleConsole({ snap, run }: { snap: any; run: Run }) {
         <div className="wl-col">
           <div className="wl-h">Issues assigned</div>
           {myIssues.length === 0 && <div className="wl-item muted">none</div>}
-          {myIssues.map((i: any) => <div key={i.id} className="wl-item"><span className={"sev sev-" + i.severity}>{i.type}</span> {i.text}</div>)}
+          {myIssues.map((i: any) => <div key={i.id} className="wl-item"><span className={"sev sev-" + i.severity}>{issueLabel(i.type)}</span> {i.text}</div>)}
         </div>
         <div className="wl-col">
           <div className="wl-h">Bulletins to acknowledge</div>
@@ -202,7 +206,7 @@ function OfferMaker({ snap, role, run, small }: any) {
   const from = siteForRole(snap, role, "dc") || siteForRole(snap, role, "store") || siteForRole(snap, role, "any");
   return (
     <span className="responder">
-      <select value={c} onChange={(e) => setC(e.target.value)}>{COMMODITIES.map((x) => <option key={x}>{x}</option>)}</select>
+      <select value={c} onChange={(e) => setC(e.target.value)}>{COMMODITIES.map((x) => <option key={x} value={x}>{commodityLabel(x)}</option>)}</select>
       <input type="number" value={qty} onChange={(e) => setQty(+e.target.value)} style={{ width: 54 }} />
       <button className={"btn ghost " + (small ? "xs" : "")} onClick={() => run("act", { type: "POST_OFFER", actor: role, payload: { commodity: c, qty, fromSiteId: from } })}>Post Offer</button>
     </span>
@@ -221,7 +225,7 @@ function ReceiptLogger({ snap, role, run, small }: any) {
   const log = (accept: boolean) => run("act", { type: "LOG_RECEIPT", actor: role, payload: { shipmentId: sh.id, receivedQty: recv, accept, reason: accept ? "" : "unsuitable" } });
   return (
     <span className="responder">
-      <select value={shipmentId} onChange={(e) => { setSid(e.target.value); setQty(""); }}>{arrived.map((s: any) => <option key={s.id} value={s.id}>{qtyItem(s.commodity, s.qty)} → {makeFmtCtx(snap).siteName(s.to)}</option>)}</select>
+      <select value={shipmentId} onChange={(e) => { setSid(e.target.value); setQty(""); }}>{arrived.map((s: any) => <option key={s.id} value={s.id}>{qtyItem(s.commodity, s.qty)} to {makeFmtCtx(snap).siteName(s.to)}</option>)}</select>
       <input type="number" placeholder={`sent ${sh.qty}`} value={qty} onChange={(e) => setQty(e.target.value === "" ? "" : +e.target.value)} style={{ width: 70 }} />
       <button className={"btn ghost " + (small ? "xs" : "")} onClick={() => log(true)}>Accept</button>
       <button className="btn ghost xs" onClick={() => log(false)}>Reject</button>
@@ -264,10 +268,10 @@ function DispatchForm({ snap, role, run }: { snap: any; role: string; run: Run }
     <>
       <div style={{ marginTop: 8, fontSize: 12, color: "var(--muted)" }}>Move goods (sender picks route & truck; destination from the approved list)</div>
       <div className="btns" style={{ gap: 4, flexWrap: "wrap" }}>
-        <select value={from} onChange={(e) => setFrom(e.target.value)} style={{ maxWidth: 140 }}>{snap.sites.map((s: any) => <option key={s.id} value={s.id}>{s.id}</option>)}</select>
-        →
-        <select value={to} onChange={(e) => setTo(e.target.value)} style={{ maxWidth: 140 }}>{snap.sites.map((s: any) => <option key={s.id} value={s.id}>{s.id}</option>)}</select>
-        <select value={commodity} onChange={(e) => setCommodity(e.target.value)}>{COMMODITIES.map((c) => <option key={c}>{c}</option>)}</select>
+        <select value={from} onChange={(e) => setFrom(e.target.value)} style={{ maxWidth: 180 }}>{snap.sites.map((s: any) => <option key={s.id} value={s.id}>{siteWords(s.name)}</option>)}</select>
+        to
+        <select value={to} onChange={(e) => setTo(e.target.value)} style={{ maxWidth: 180 }}>{snap.sites.map((s: any) => <option key={s.id} value={s.id}>{siteWords(s.name)}</option>)}</select>
+        <select value={commodity} onChange={(e) => setCommodity(e.target.value)}>{COMMODITIES.map((c) => <option key={c} value={c}>{commodityLabel(c)}</option>)}</select>
         <input type="number" value={qty} onChange={(e) => setQty(+e.target.value)} style={{ width: 56 }} />
         <button className="btn" onClick={() => run("act", { type: "DISPATCH", actor: role, payload: { fromSiteId: from, toSiteId: to, commodity, qty } })}>Dispatch</button>
       </div>

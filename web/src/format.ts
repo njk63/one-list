@@ -29,6 +29,19 @@ function itemWords(commodity: string, qty: number): string {
 }
 export const qtyItem = (commodity: string, qty: number) => `${qty} ${itemWords(commodity, qty)}`;
 
+// Commodity in words for operator pickers (no codes, R32).
+const COMMODITY_LABEL: Record<string, string> = {
+  WAT: "Water", FOD: "Food", HYG: "Hygiene kits", NFI: "Relief supplies", GEN: "Generators", SAW: "Chainsaws", TRUCK: "Trucks",
+};
+export const commodityLabel = (c: string) => COMMODITY_LABEL[c] ?? c;
+
+// Issue types in words (not enum names, R32).
+const ISSUE_LABEL: Record<string, string> = {
+  shortfall: "Shortfall", blocked_road: "Blocked road", uncovered_need: "Uncovered need", duplicate: "Duplicate",
+  discrepancy: "Discrepancy", capacity_recall: "Capacity recall", overdue: "Overdue",
+};
+export const issueLabel = (t: string) => ISSUE_LABEL[t] ?? t;
+
 export interface FmtCtx {
   roleName: (id: string) => string;
   siteName: (id: string) => string;
