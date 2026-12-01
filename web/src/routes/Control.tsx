@@ -163,7 +163,7 @@ function EocBoard({ snap }: { snap: any }) {
   if (!f.needsApproved) requests.push("Needs list awaiting EOC approval");
   if (["YELLOW", "ORANGE", "RED", "AFTER"].includes(f.color) && !f.waiversActive) requests.push("Zone-entry waiver awaiting G4");
   if (f.routingOrder && (!f.routingDecision || f.routingDecision === "")) requests.push("SEDENA routing order awaiting G1 ruling");
-  for (const o of (snap.offers ?? [])) if (o.status === "open") requests.push(`Offer ${o.commodity}×${o.qty} (${o.company}) awaiting allocation`);
+  for (const o of (snap.offers ?? [])) if (o.status === "open") requests.push(`Offer of ${qtyItem(o.commodity, o.qty)} (${ctx.roleName(o.company)}) awaiting allocation`);
 
   const openIssues = (snap.issues ?? []).filter((i: any) => i.status === "open");
   const exceptions = openIssues.filter((i: any) => i.severity !== "low");

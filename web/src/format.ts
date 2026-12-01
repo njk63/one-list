@@ -10,21 +10,24 @@ export function fmtH(hMinus: number): string {
 // ledger stores typed records with ids/codes; the room-facing surfaces turn those
 // into words: owner, item, quantity with unit, site name (§10.1/§10.0a).
 
-// Commodity codes → words with their unit. Pallet goods read "N pallets of X";
-// counted goods (generators, chainsaws, trucks) read "N <thing>".
-function itemWords(commodity: string): string {
-  switch (commodity) {
-    case "WAT": return "pallets of water";
-    case "FOD": return "pallets of food";
-    case "HYG": return "pallets of hygiene kits";
-    case "NFI": return "pallets of relief supplies";
-    case "GEN": return "generators";
-    case "SAW": return "chainsaws";
-    case "TRUCK": return "standby trucks";
-    default: return commodity;
-  }
+// Commodity codes → words with their unit, singular or plural by quantity (R18):
+// pallet goods read "N pallet(s) of X"; counted goods read "N generator(s)" etc.
+// One helper so "1 pallet of food" never reads "1 pallets of food".
+const ITEM_WORDS: Record<string, [one: string, many: string]> = {
+  WAT: ["pallet of water", "pallets of water"],
+  FOD: ["pallet of food", "pallets of food"],
+  HYG: ["pallet of hygiene kits", "pallets of hygiene kits"],
+  NFI: ["pallet of relief supplies", "pallets of relief supplies"],
+  GEN: ["generator", "generators"],
+  SAW: ["chainsaw", "chainsaws"],
+  TRUCK: ["standby truck", "standby trucks"],
+};
+function itemWords(commodity: string, qty: number): string {
+  const e = ITEM_WORDS[commodity];
+  if (!e) return commodity;
+  return Math.abs(qty) === 1 ? e[0] : e[1];
 }
-export const qtyItem = (commodity: string, qty: number) => `${qty} ${itemWords(commodity)}`;
+export const qtyItem = (commodity: string, qty: number) => `${qty} ${itemWords(commodity, qty)}`;
 
 export interface FmtCtx {
   roleName: (id: string) => string;
