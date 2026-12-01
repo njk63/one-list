@@ -16,10 +16,10 @@
   --sea:        #23272D;   /* map water */
   --ground:     #3A3F46;   /* map land */
   --border:     #5B626C;   /* country lines on the map */
-  --ink:        #EEF1F4;   /* primary text */
-  --haze:       #9AA3AD;   /* secondary text */
-  --glass:      rgba(28, 31, 36, 0.78);   /* floating panels over the map */
-  --glass-edge: rgba(255, 255, 255, 0.07);
+  --ink:        #F6F8FA;   /* primary text */
+  --haze:       #BCC4CD;   /* secondary text */
+  --glass:      rgba(22, 25, 30, 0.90);   /* floating panels over the map */
+  --glass-edge: rgba(255, 255, 255, 0.10);
   --glass-blur: 14px;
 
   /* ── Signal: SIAT-CT stages (the only saturated colors in the chrome) ── */
