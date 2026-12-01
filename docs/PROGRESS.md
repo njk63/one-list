@@ -11,9 +11,9 @@ One milestone per session. Update this file before ending every session (see CLA
 | M3 | Action engine + presenter + Review | ✅ Done |
 | M4 | Team-run Control | ✅ Done |
 
-**ALL M1–M4 + Review rounds 2–10 (R3–R35, Q4) + DESIGN.md restyle DONE.** (M5–M8 optional.)
+**ALL M1–M4 + Review rounds 2–10 (R3–R37, Q4) + DESIGN.md restyle DONE.** (M5–M8 optional.)
 
-**Resume note (for a fresh session)**: M4 + REVIEW.md rounds 2–10 (R3–R35) + Answer Q4 + the full
+**Resume note (for a fresh session)**: M4 + REVIEW.md rounds 2–10 (R3–R37) + Answer Q4 + the full
 docs/DESIGN.md restyle + restyle-review polish done, committed one-per-item, pushed. 41/41 Vitest;
 Playwright verify-m4/action/control/map all pass; screenshots in `docs/design/screenshots/`. Reference
 run: 83% vs 0%, stranded 0, pledges 100%, recalled 0. **Pending**: re-run `npm run fetch:homedepot && npm
@@ -22,19 +22,19 @@ in `docs/REVIEW.md` (fix OPEN first); commit/push small+often; keep PROGRESS und
 
 ---
 
-## Restyle review — R27–R35 (2026-12-01)
+## Restyle review — R27–R37 (2026-12-01)
 
-Polish against DESIGN.md + the mockups, one commit each; all in the UI, no engine/test changes. **R27/R34**:
-projector list has its own fixed region (rail = scores · list · legend stacked), at most 2 rows, sentence
-clamped on top + badge·time·source below, never overlapping the legend/timeline (verified with Next round
-×3, bots on). **R28**: AI impact as shaded admin-2 municipality polygons (4 violet steps + outline) via
-`map/impact.ts`, projector + Scenario; class from the §9.1 `ratio` so n/a-pop munis still shade. **R29**:
-projector framing (-100.25, 15.95, z6.75) + numbered track-point day/time labels. **R30**: natural
-list/ticker sentences, no arrows/dots. **R31**: Explore region framing, note into the shade-by panel,
-Companies split by brand (DCs/plants Public). **R32/R35**: Control + rail in words/sentence case — no
-codes/all-caps/emoji (issue text names the commodity+destination, inject names in run of show, "Category
-4", "Signal is now Orange", "Pact members only", full role names). **R33**: WCAG-AA contrast (brighter
-ink/haze, 90%-opaque glass, no opacity on text).
+Polish against DESIGN.md + the mockups, one commit each; all in the UI, no engine/test changes.
+**R27/R34/R37**: projector list is a fixed region (rail = scores·list·legend stacked), 2 newest rows, each
+sentence full-width ≤2 lines with badge·time·source **under** it, never overlapping legend/timeline
+(verified Next round ×3, bots on). **R28**: AI impact as shaded admin-2 municipality polygons (4 violet
+steps) via `map/impact.ts`, projector + Scenario; class from §9.1 `ratio` so n/a-pop munis still shade.
+**R29**: projector framing (-100.25, 15.95, z6.75) + numbered track-point labels. **R36**: forecast cone
+widens toward the future (shared `map/cone.ts`, projector + Scenario; past track dotted, no cone over it).
+**R30**: natural list/ticker sentences, no arrows/dots. **R31**: Explore region framing, note in the
+shade-by panel, Companies split by brand (DCs/plants Public). **R32/R35**: Control + rail in words/sentence
+case — no codes/all-caps/emoji (issue text names commodity+destination, inject names in run of show,
+"Category 4", "Signal is now Orange", "Pact members only", full role names). **R33**: WCAG-AA contrast.
 
 ## Restyle to DESIGN.md (2026-12-01) — condensed; see git 13b2b7f…82ac46d. 7-step build order: tokens+fonts · shared `components/design.tsx` · graphite `map/basemap.ts` · Explore floating rail/sheet/bottom bar + Explore/Scenario split · projector mockup · Control three columns.
 
