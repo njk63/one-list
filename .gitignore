@@ -7,3 +7,8 @@ runs/
 exports/
 *.log
 .DS_Store
+.claude/
+# SQLite sidecar files (the committed baseline is data/onelist.db itself)
+data/onelist.db-journal
+data/onelist.db-wal
+data/onelist.db-shm
