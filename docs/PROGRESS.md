@@ -68,25 +68,15 @@ Commitments Matrix, funder map, per-line AI review, hash chain.
 
 ---
 
-## M4 — Team-run Control (2026-12-01)
+## M4 — Team-run Control (2026-12-01) — condensed
 
-- **Server-authoritative live game** (`server/src/game-room.ts` + Socket.IO in `index.ts`): one room holds
-  the shared-engine `GameState`; real-time clock (rate 1–6 gh/min, play/pause/step/jump/next-round), the 4
-  injects, freeze/unfreeze, reset, bots-fill-empty-seats. Every Control + act-as-role action goes through
-  the engine and is appended to the persisted event log (`runs/<id>.jsonl`). PIN-gated `control` socket msg.
-- **`/control`**: clock panel, inject buttons + freeze, **act-as-role** (dispatch, approve needs, override
-  color, issue waiver, routing decision — all logged incl. rejections), score strip (pact vs today), EOC
-  board (needs uncovered / pledges / issues / injects), live event log, export (`.jsonl` events, `.csv`
-  scores).
-- **`/projector`** (projector-legible, §10.1/§2: numbers ≥48px): giant color chip + H-minus, four big
-  scores with today baseline, The List (live), ticker, inject card, frozen banner.
-- **`/log`**: append-only ledger with §8.5b verification badges.
-- **`/cards`** (§10.4, lean plan): 14 printable role cards (§7 content), table color chip, print CSS.
-- **Done gate met + headless-verified** (`scripts/verify-m4.mjs`): drive the full 4-round game from
-  /control (color→AFTER, 4 injects, 182 logged events, 83% before landfall); UI act-as-role dispatch logs;
-  projector/cards/log render. `scripts/verify-control.mjs` drives it over sockets.
-- Q6 logs the deferred richer typed records (Offer/CommitmentResponse/Reallocation/DraftPacket per-line
-  review, Commitments Matrix, auto two-party reconciliation) — beyond the user's gate; flagged for review.
+- **Server-authoritative live game** (`server/src/game-room.ts` + Socket.IO): one room holds the shared
+  `GameState`; real-time clock (1–6 gh/min, play/pause/step/jump/next-round), 4 injects, freeze/reset,
+  bots-fill-seats. Every Control/act-as-role action goes through the engine → persisted log
+  (`runs/<id>.jsonl`); PIN-gated. Surfaces: **`/control`** (clock, injects, act-as-role, scores, EOC board,
+  log, export), **`/projector`** (§10.1 map + List + scores + ticker), **`/log`** (badged ledger),
+  **`/cards`** (14 printable role cards). Done gate headless-verified (`scripts/verify-m4.mjs` +
+  `verify-control.mjs`). The richer typed records deferred by Q6 were then built in review rounds 2–6.
 
 ## M3 — Action engine (2026-12-01)
 
