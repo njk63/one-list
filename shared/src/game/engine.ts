@@ -390,9 +390,12 @@ function doLandfall(st: GameState) {
     for (const c of Object.keys(bag)) bag[c] = Math.round(bag[c] * (1 - Math.min(1, applied)));
     emit(st, "ENGINE", "ZONE_LOSS", { site: s.id, fraction: +applied.toFixed(2) });
   }
-  // trucks in transit into the core zone and not arrived → stranded
+  // trucks in transit into the zone and not arrived → stranded (§8.3). A convoy
+  // that departed at/after landfall is a recovery run after the eye passed, not a
+  // truck caught racing the storm, so it is not stranded (R20).
   for (const sh of st.shipments) {
     if (sh.status !== "in_transit") continue;
+    if (sh.departT >= st.landfallGameT) continue;
     const to = st.siteById.get(sh.toSiteId)!;
     if (zoneOf(st.scn, to.lat, to.lon).inCore || zoneOf(st.scn, to.lat, to.lon).inZone) {
       strand(st, sh, "in transit into the zone at landfall");

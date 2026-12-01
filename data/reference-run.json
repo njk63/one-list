@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T15:51:10.918Z",
+  "generatedAt": "2026-12-01T16:27:38.115Z",
   "scenario": "Hurricane Delta-26",
   "note": "Deterministic reference run (pact-ideal bots) vs. Today (no pact) baseline. Illustrative.",
   "headline": {
@@ -8,7 +8,7 @@
       "today": 0
     },
     "trucksStranded": {
-      "pact": 3,
+      "pact": 0,
       "today": 0
     },
     "duplicateDeliveries": {
@@ -54,7 +54,7 @@
       }
     },
     "duplicateDeliveries": 0,
-    "trucksStranded": 3,
+    "trucksStranded": 0,
     "pledgesKept": 1,
     "pledgesRecalledUnits": 0,
     "firstShelterDeliveryH": -68
@@ -89,7 +89,7 @@
       }
     },
     "duplicateDeliveries": 0,
-    "trucksStranded": 3,
+    "trucksStranded": 0,
     "pledgesKept": 1,
     "pledgesRecalledUnits": 0,
     "firstShelterDeliveryH": -63.25

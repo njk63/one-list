@@ -20,6 +20,12 @@ describe("test 2 · reference run", () => {
     expect(scores.trucksStranded).toBeLessThanOrEqual(3);
     expect(scores.pledgesKept).toBeGreaterThanOrEqual(0.8);
   });
+  it("pact-ideal strands no trucks (R20) with shelter needs still 60–90%", () => {
+    const { scores } = runHeadlessGame(scn, "pact-ideal");
+    expect(scores.trucksStranded).toBe(0);
+    expect(scores.shelterNeedsMetBeforeLandfall).toBeGreaterThanOrEqual(0.6);
+    expect(scores.shelterNeedsMetBeforeLandfall).toBeLessThanOrEqual(0.9);
+  });
   it("today baseline is 0% before landfall; first shelter delivery ≥ H+36", () => {
     const b = todayBaseline(scn);
     expect(b.shelterNeedsMetBeforeLandfall).toBe(0);

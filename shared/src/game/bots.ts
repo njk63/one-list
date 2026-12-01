@@ -5,16 +5,29 @@
 // releases from DCs — it produces the reference numbers for the pitch.
 import type { GameState, GameAction } from "./engine.js";
 import { applyAction, COLOR_RANK } from "./engine.js";
-import { haversineKm } from "./geo.js";
+import { haversineKm, zoneOf } from "./geo.js";
 
 export type BotMode = "policy" | "pact-ideal";
 const SHELTER_C = ["GEN", "WAT", "NFI", "FOD", "HYG"]; // GEN/NFI first: fewer pallets, high value
+
+// R20: never send a truck into the impact zone when it can't arrive before H-6
+// (it would strand at landfall); hold the goods at staging instead. Destinations
+// outside the TS-force zone are always fine.
+function safeToDispatch(st: GameState, fromId: string, toId: string): boolean {
+  const from = st.siteById.get(fromId), to = st.siteById.get(toId);
+  if (!from || !to) return true;
+  if (!zoneOf(st.scn, to.lat, to.lon).inZone) return true;
+  const r = st.graph.route(from.node, to.node);
+  if (!r) return false; // no open route → it would strand
+  return st.t + 1 + r.hours <= st.landfallGameT - 6;
+}
 
 // R13: once the engine rejects a bot dispatch, don't re-attempt the same move
 // every tick. Memo is per game state (resets on reset/new game), keyed by
 // actor + color + destination + commodity, so a new color retries afresh.
 const botSkip = new WeakMap<GameState, Set<string>>();
 function botDispatch(st: GameState, action: GameAction) {
+  if (!safeToDispatch(st, action.payload.fromSiteId, action.payload.toSiteId)) return; // hold at staging (R20)
   const memo = botSkip.get(st) ?? (() => { const s = new Set<string>(); botSkip.set(st, s); return s; })();
   const key = `${action.actor}|${st.color}|${action.payload.toSiteId}|${action.payload.commodity}`;
   if (memo.has(key)) return;
