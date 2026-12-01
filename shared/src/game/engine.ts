@@ -546,9 +546,11 @@ function doRecallChoice(st: GameState, a: GameAction): ActionResult {
   let total = 0;
   for (const pick of picks) {
     if (!d.eligiblePledges.includes(pick.pledgeId)) return reject(st, a, "pledge not eligible for recall");
+    if (total >= d.targetUnits) break; // R19: the clause only allows N units — ignore extra picks
     const p = st.scn.pledges.find((x) => x.id === pick.pledgeId);
     if (!p || st.pledges[p.id]?.status !== "filed") continue; // already dispatched → safe
-    const cut = Math.max(0, Math.min(p.qty, pick.qty ?? p.qty));
+    const want = Math.max(0, Math.min(p.qty, pick.qty ?? p.qty));
+    const cut = Math.min(want, d.targetUnits - total); // trim the last pledge so the total equals N exactly
     if (cut > 0) { st.recalledPledgeQty[p.id] = (st.recalledPledgeQty[p.id] ?? 0) + cut; total += cut; }
   }
   d.resolved = true;

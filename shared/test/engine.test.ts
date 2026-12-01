@@ -186,6 +186,16 @@ describe("test 11 · capacity-clause scope (R17, §8.1)", () => {
     expect(st.recalledPledgeQty["P11"] ?? 0).toBe(0); // chainsaws safe
     for (const pid of Object.keys(st.recalledPledgeQty)) expect(RECALL).toContain(pid);
   });
+  it("caps the choice at N units, trimming the last pledge (R19)", () => {
+    const st = initGame(scn);
+    fireInject(st, "INJ3"); // targetUnits = 50
+    // choose 80 units (P6 20 + P7 60); the clause allows only 50 → P7 trimmed to 30
+    applyAction(st, { type: "RECALL_CHOICE", actor: "P1", payload: { picks: [{ pledgeId: "P6", qty: 20 }, { pledgeId: "P7", qty: 60 }] } });
+    const total = Object.values(st.recalledPledgeQty).reduce((a, q) => a + q, 0);
+    expect(total).toBe(50);
+    expect(st.recalledPledgeQty["P6"]).toBe(20);
+    expect(st.recalledPledgeQty["P7"]).toBe(30);
+  });
   it("auto-adopts after the deadline when Home Depot doesn't choose; chainsaws untouched", () => {
     const st = initGame(scn);
     fireInject(st, "INJ3");
