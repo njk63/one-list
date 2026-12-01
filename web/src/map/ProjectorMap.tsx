@@ -9,6 +9,7 @@ import maplibregl, { Map as MLMap, GeoJSONSource, StyleSpecification } from "map
 import { fetchScenario } from "../api";
 import { restyleBasemap, GRAPHITE_LAND } from "./basemap";
 import { loadImpactAdmin2, impactPolygons, IMPACT_FILL, IMPACT_EDGE } from "./impact";
+import { coneFC } from "./cone";
 
 const OPENFREEMAP = "https://tiles.openfreemap.org/styles/dark";
 const ACTOR_COLOR: Record<string, string> = { GOV: "#F2F4F7", NGO: "#2CC9E0", COMPANY: "#F06AAE", CONTROL: "#8B5CF6" };
@@ -47,18 +48,7 @@ function circle(lon: number, lat: number, km: number): number[][] {
   for (let i = 0; i <= 48; i++) { const a = (i / 48) * 2 * Math.PI; pts.push([lon + Math.cos(a) * km * lonK, lat + Math.sin(a) * km * latK]); }
   return pts;
 }
-// Forecast cone: offset the track left/right by the cone radius at each point.
-function conePolygon(track: ScnGeo["track"]): number[][][] {
-  const left: number[][] = [], right: number[][] = [];
-  for (let i = 0; i < track.length; i++) {
-    const p = track[i], a = track[Math.max(0, i - 1)], b = track[Math.min(track.length - 1, i + 1)];
-    let dx = b.lon - a.lon, dy = b.lat - a.lat; const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
-    const latK = KM, lonK = KM / Math.max(0.2, Math.cos(p.lat * Math.PI / 180));
-    const px = -dy * p.cone * lonK, py = dx * p.cone * latK;
-    left.push([p.lon + px, p.lat + py]); right.push([p.lon - px, p.lat - py]);
-  }
-  return [[...left, ...right.reverse(), left[0]]];
-}
+// Forecast cone now comes from the shared ./cone helper (R36).
 
 export function ProjectorMap({ frame, layers, issues }: { frame: any; layers: Record<string, boolean>; issues?: any[] }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -165,7 +155,7 @@ export function ProjectorMap({ frame, layers, issues }: { frame: any; layers: Re
     m.setPaintProperty("coast", "line-color", stageHex);
     m.setPaintProperty("coast-glow", "line-color", stageHex);
     S("track", fc([{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: g.track.map((p) => [p.lon, p.lat]) } }]));
-    S("cone", fc([{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: conePolygon(g.track) } }]));
+    S("cone", coneFC(g.track, frame.hMinus));
     S("storm", fc([{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [storm.lon, storm.lat] } }]));
     S("tscircle", fc([{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: circle(storm.lon, storm.lat, storm.rTS) } }]));
     // roads (live status)

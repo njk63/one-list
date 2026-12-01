@@ -5,6 +5,7 @@ import { sitesOnce } from "../api";
 import { ACTOR_COLOR, TIER_COLOR, LAYER_GROUPS, ramp } from "../colors";
 import { restyleBasemap, css, GRAPHITE_LAND } from "./basemap";
 import { loadImpactAdmin2, impactPolygons, IMPACT_FILL, IMPACT_EDGE } from "./impact";
+import { coneFC } from "./cone";
 import type { CountryRow, AdminAreaRow } from "../types";
 
 const OPENFREEMAP = "https://tiles.openfreemap.org/styles/dark";
@@ -181,6 +182,13 @@ export function MapView() {
 
     // ── Action-mode overlays (hidden until Action/Review) ─────────────────────
     const empty = { type: "FeatureCollection", features: [] } as any;
+    // Forecast cone: white 13% fill + white edge, widening toward the future (R36).
+    m.addSource("act-cone", { type: "geojson", data: empty });
+    m.addLayer({ id: "act-cone", type: "fill", source: "act-cone", layout: { visibility: "none" }, paint: { "fill-color": "#ffffff", "fill-opacity": 0.13 } });
+    m.addLayer({ id: "act-cone-edge", type: "line", source: "act-cone", layout: { visibility: "none" }, paint: { "line-color": "rgba(255,255,255,0.7)", "line-width": 1.6 } });
+    m.addSource("act-track-past", { type: "geojson", data: empty });
+    m.addLayer({ id: "act-track-past", type: "line", source: "act-track-past", layout: { visibility: "none" },
+      paint: { "line-color": "#ffffff", "line-opacity": 0.45, "line-width": 2, "line-dasharray": [1, 1.5] } });
     m.addSource("act-track", { type: "geojson", data: empty });
     m.addLayer({ id: "act-track-line", type: "line", source: "act-track", layout: { visibility: "none" },
       paint: { "line-color": "#ffffff", "line-width": 2.5 } });
@@ -217,7 +225,7 @@ export function MapView() {
 
   // explore-only layers toggled off during Action/Review
   const EXPLORE_LAYERS = ["clusters", "cluster-count", "sites-pt", "pact-body", "admin2-fill"];
-  const ACTION_LAYERS = ["act-track-line", "act-impact", "act-impact-edge", "act-shelters", "act-ship", "act-storm-glow", "act-storm"];
+  const ACTION_LAYERS = ["act-cone", "act-cone-edge", "act-track-past", "act-track-line", "act-impact", "act-impact-edge", "act-shelters", "act-ship", "act-storm-glow", "act-storm"];
   function stormAtH(track: { lon: number; lat: number; h: number }[], h: number): [number, number] {
     if (h <= track[0].h) return [track[0].lon, track[0].lat];
     if (h >= track[track.length - 1].h) return [track[track.length - 1].lon, track[track.length - 1].lat];
@@ -417,8 +425,14 @@ export function MapView() {
     if (!timeline) return;
     const f = timeline.frames[Math.min(frameIdx, timeline.frames.length - 1)];
     const S = (id: string, data: any) => (m.getSource(id) as GeoJSONSource)?.setData(data);
-    S("act-track", { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: timeline.track.map((p) => [p.lon, p.lat]) } });
-    S("act-storm", { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: stormAtH(timeline.track, f.hMinus) } });
+    // past track dotted (up to now), future track solid (now → ahead), cone forward (R36)
+    const nowPos = stormAtH(timeline.track, f.hMinus);
+    const past = timeline.track.filter((p) => p.h <= f.hMinus).map((p) => [p.lon, p.lat]).concat([nowPos]);
+    const ahead = [nowPos, ...timeline.track.filter((p) => p.h > f.hMinus).map((p) => [p.lon, p.lat] as [number, number])];
+    S("act-track-past", { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: past } });
+    S("act-track", { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: ahead } });
+    S("act-cone", coneFC(timeline.track as any, f.hMinus));
+    S("act-storm", { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: nowPos } });
     S("act-impact", impactPolygons((m as any)._impactA2 ?? {}, f.impact));
     S("act-shelters", { type: "FeatureCollection", features: f.shelters.map((s) => ({ type: "Feature", properties: { coverage: s.coverage, name: s.name }, geometry: { type: "Point", coordinates: [s.lon, s.lat] } })) });
     S("act-ship", { type: "FeatureCollection", features: f.shipments.map((s) => ({ type: "Feature", properties: { actor: s.actor }, geometry: { type: "Point", coordinates: s.pos } })) });
