@@ -26,6 +26,7 @@ export interface Timeline {
 
 const SHELTER_C = ["GEN", "WAT", "NFI", "FOD", "HYG"];
 
+export function frameOf(st: GameState): Frame { return snapshot(st); }
 function snapshot(st: GameState): Frame {
   const impact = computeImpact(st.scn, st.forecastCategory);
   let dTot = 0, nTot = 0;

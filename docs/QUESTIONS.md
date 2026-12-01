@@ -22,6 +22,19 @@ population where no places are inside. Basis string is shown. Whole-country tota
 the multi-country select (where whole countries are genuinely selected). Never whole-country totals for
 a partial area.
 
+## Q6 — Depth of M4 coordination records
+**Where**: `web/src/routes/Control.tsx` + `Log.tsx` + `server/src/game-room.ts`.
+**Question**: §8.5a/§8.5c specify rich records (Offer, Commitment Response, Reallocation, Draft Packet with
+per-owner/per-line review; a 4-column EOC Operations Board; a Commitments Matrix; two-party delivery
+reconciliation → Discrepancy issues). How much of that is needed for M4?
+**Default applied**: Built to the **user's explicit M4-done gate** — "full 4-round game runnable from
+/control with no phones, every action logged" — which is met and headless-verified. Every Control + act-as-
+role action flows through the engine and is appended to the persisted, verification-tagged ledger (`/log`),
+plus an EOC-board summary (needs uncovered / pledges / issues / injects) and the projector List. The
+fuller typed-record set (Offer/CommitmentResponse/Reallocation/DraftPacket per-line review, Commitments
+Matrix, automatic two-party reconciliation) is **deferred** — it's broad and not required by the gate; the
+cut order (§14.2) also simplifies per-line AI review. Flagged for the reviewer to prioritize if wanted.
+
 ## Q5 — Pact-ideal reference-run target coverage
 **Where**: `shared/src/game/bots.ts` (`TOPUP_TARGET`, `// Q5`).
 **Question**: §6.7 says standing pledges cover ~70% and in-game decisions close the rest; test 2 wants the

@@ -1,0 +1,114 @@
+// Server-authoritative live game (§12.1/§12.5). One room holds the GameState
+// (shared engine); Control drives the clock + injects, or acts as any role.
+// Every action goes through the engine and is appended to the event log, which
+// is persisted to runs/<id>.jsonl so Review can replay it. Bots can fill empty
+// seats so the 4-round game runs end to end with no phones.
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+  loadScenario, initGame, advanceTo, applyAction, fireInject, frameOf, score, todayBaseline,
+  botTick, type GameState, type GameAction, type Scenario, type BotMode,
+} from "@one-list/shared";
+import { ROOT } from "./db.js";
+import { readFileSync, existsSync } from "node:fs";
+
+const gameTof = (scn: Scenario, h: number) => h - scn.clock.startH;
+
+export class GameRoom {
+  scn: Scenario;
+  st!: GameState;
+  rate = 3;            // game-hours per real minute (§5.3 default)
+  playing = false;
+  botsOn = true;       // bots fill empty seats (team-run, no phones)
+  mode: BotMode = "pact-ideal";
+  runId = "run-1";
+  private persistedLog = 0;
+  private timer: ReturnType<typeof setInterval> | null = null;
+  onChange: () => void = () => {};
+
+  constructor() {
+    this.scn = loadScenario(JSON.parse(readFileSync(join(ROOT, "data", "scenario-delta26.json"), "utf8")));
+    this.reset();
+  }
+
+  reset() {
+    this.stop();
+    this.st = initGame(this.scn);
+    this.playing = false;
+    this.runId = `run-${Date.now()}`;
+    this.persistedLog = 0;
+    mkdirSync(join(ROOT, "runs"), { recursive: true });
+    writeFileSync(join(ROOT, "runs", `${this.runId}.jsonl`), "");
+    this.persist();
+    this.onChange();
+  }
+
+  private persist() {
+    const fresh = this.st.log.slice(this.persistedLog);
+    if (fresh.length) appendFileSync(join(ROOT, "runs", `${this.runId}.jsonl`), fresh.map((e) => JSON.stringify(e)).join("\n") + "\n");
+    this.persistedLog = this.st.log.length;
+  }
+
+  private commit() { this.persist(); this.onChange(); }
+  private tickBots() { if (this.botsOn) botTick(this.st, this.mode); }
+
+  // real-time clock: advance game-time by rate each second while playing
+  play() {
+    if (this.timer) return;
+    this.playing = true;
+    this.timer = setInterval(() => {
+      const dt = this.rate / 60; // game-hours per second
+      advanceTo(this.st, this.st.t + dt);
+      this.tickBots();
+      this.commit();
+    }, 1000);
+    this.onChange();
+  }
+  pause() { this.stop(); this.playing = false; this.onChange(); }
+  private stop() { if (this.timer) { clearInterval(this.timer); this.timer = null; } }
+
+  setRate(r: number) { this.rate = Math.max(1, Math.min(6, r)); this.onChange(); }
+  stepHours(h: number) { advanceTo(this.st, this.st.t + h); this.tickBots(); this.commit(); }
+  jumpToH(H: number) { const t = gameTof(this.scn, H); if (t >= this.st.t) { advanceTo(this.st, t); this.tickBots(); } this.commit(); }
+
+  // advance to the next round's open time and fire its inject
+  nextRound() {
+    const curH = this.st.t + this.scn.clock.startH;
+    const next = this.scn.clock.rounds.find((r) => r.opensAtH > curH + 0.001);
+    if (!next) { this.stepHours(6); return; }
+    advanceTo(this.st, gameTof(this.scn, next.opensAtH));
+    if (next.inject) fireInject(this.st, next.inject);
+    this.tickBots();
+    this.commit();
+  }
+
+  fireInjectNow(id: string) { fireInject(this.st, id); this.commit(); }
+  freeze(h: number) { applyAction(this.st, { type: "FREEZE", actor: "CONTROL", payload: { hours: h } }); this.commit(); }
+  unfreeze() { applyAction(this.st, { type: "UNFREEZE", actor: "CONTROL" }); this.commit(); }
+
+  // Control acts as any role; result (incl. rejections) is logged by the engine.
+  act(a: GameAction) { const r = applyAction(this.st, a); this.commit(); return r; }
+
+  snapshot() {
+    return {
+      runId: this.runId,
+      clock: { t: this.st.t, playing: this.playing, rate: this.rate, botsOn: this.botsOn, frozen: this.st.frozen },
+      frame: frameOf(this.st),
+      scores: score(this.st),
+      today: todayBaseline(this.scn),
+      log: this.st.log.slice(-200),
+      logLen: this.st.log.length,
+      pledges: this.st.scn.pledges.map((p) => ({ ...p, status: this.st.pledges[p.id]?.status })),
+      roles: this.scn.roles,
+      sites: this.scn.sites.map((s) => ({ id: s.id, name: s.name, kind: s.kind, actor: s.actor })),
+      rounds: this.scn.clock.rounds,
+      injects: this.scn.injects.map((i) => ({ id: i.id, title: i.title, text: i.text, round: i.round })),
+      injectsFired: this.st.injectsFired,
+    };
+  }
+
+  exportJsonl(): string {
+    const p = join(ROOT, "runs", `${this.runId}.jsonl`);
+    return existsSync(p) ? readFileSync(p, "utf8") : this.st.log.map((e) => JSON.stringify(e)).join("\n");
+  }
+}

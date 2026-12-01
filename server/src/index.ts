@@ -2,14 +2,32 @@
 // small read API over the baseline SQLite DB, plus PIN-protected /admin edits.
 // No runtime network calls (basemap tiles are fetched by the browser directly).
 import express from "express";
+import { createServer } from "node:http";
+import { Server as IOServer } from "socket.io";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ROOT, getMeta, getSitesGeoJSON, getCountry, upsertSite, getVersions } from "./db.js";
+import { GameRoom } from "./game-room.js";
 
 const PORT = Number(process.env.PORT ?? 8080);
 const CONTROL_PIN = process.env.CONTROL_PIN ?? "0000";
 const app = express();
 app.use(express.json({ limit: "1mb" }));
+
+// ── live game room (team-run Control, §12.5) ─────────────────────────────────
+const room = new GameRoom();
+app.get("/api/game", (_req, res) => res.json(room.snapshot()));
+app.get("/api/game/export.jsonl", (_req, res) => { res.type("text/plain").send(room.exportJsonl()); });
+app.get("/api/game/scores.csv", (_req, res) => {
+  const s = room.snapshot().scores; const t = room.snapshot().today;
+  const rows = [["metric", "pact", "today"],
+    ["shelter_needs_met_before_landfall", s.shelterNeedsMetBeforeLandfall.toFixed(3), t.shelterNeedsMetBeforeLandfall.toFixed(3)],
+    ["trucks_stranded", String(s.trucksStranded), String(t.trucksStranded)],
+    ["duplicate_deliveries", String(s.duplicateDeliveries), String(t.duplicateDeliveries)],
+    ["pledges_kept", s.pledgesKept.toFixed(3), t.pledgesKept.toFixed(3)],
+    ["first_shelter_delivery_h", String(s.firstShelterDeliveryH), String(t.firstShelterDeliveryH)]];
+  res.type("text/csv").send(rows.map((r) => r.join(",")).join("\n"));
+});
 
 // ── read API ────────────────────────────────────────────────────────────────
 app.get("/api/meta", (_req, res) => res.json(getMeta()));
@@ -57,4 +75,34 @@ if (existsSync(webDist)) {
   app.get("/", (_req, res) => res.type("text").send("web/dist not built yet — run `npm run build` (dev: use the Vite server on 5173)."));
 }
 
-app.listen(PORT, () => console.log(`One List server on http://localhost:${PORT} (PIN ${CONTROL_PIN === "0000" ? "default 0000" : "set"})`));
+// ── Socket.IO: broadcast game state; accept PIN-gated control + act-as-role ───
+const httpServer = createServer(app);
+const io = new IOServer(httpServer, { cors: { origin: true } });
+room.onChange = () => io.emit("state", room.snapshot());
+
+io.on("connection", (socket) => {
+  socket.emit("state", room.snapshot());
+  socket.on("control", (msg: { pin: string; type: string; payload?: any }, ack?: (r: any) => void) => {
+    if ((msg?.pin ?? "") !== CONTROL_PIN) { ack?.({ ok: false, error: "bad PIN" }); return; }
+    try {
+      switch (msg.type) {
+        case "play": room.play(); break;
+        case "pause": room.pause(); break;
+        case "setRate": room.setRate(Number(msg.payload?.rate)); break;
+        case "step": room.stepHours(Number(msg.payload?.hours ?? 2)); break;
+        case "jump": room.jumpToH(Number(msg.payload?.H)); break;
+        case "nextRound": room.nextRound(); break;
+        case "inject": room.fireInjectNow(String(msg.payload?.id)); break;
+        case "freeze": room.freeze(Number(msg.payload?.hours ?? 6)); break;
+        case "unfreeze": room.unfreeze(); break;
+        case "reset": room.reset(); break;
+        case "bots": room.botsOn = !!msg.payload?.on; room.onChange(); break;
+        case "act": { const r = room.act(msg.payload); ack?.({ ok: r.ok, reason: r.reason }); return; }
+        default: ack?.({ ok: false, error: "unknown control" }); return;
+      }
+      ack?.({ ok: true });
+    } catch (e) { ack?.({ ok: false, error: (e as Error).message }); }
+  });
+});
+
+httpServer.listen(PORT, () => console.log(`One List server on http://localhost:${PORT} (PIN ${CONTROL_PIN === "0000" ? "default 0000" : "set"})`));

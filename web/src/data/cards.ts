@@ -1,0 +1,42 @@
+// Role-card content (§7), condensed. One object per role for the printable /cards.
+export interface Card {
+  id: string; name: string; table: string;
+  youAre: string; judged: string[]; hold: string; constraint: string; signed: string; pressure: string;
+}
+export const CARDS: Card[] = [
+  { id: "G1", name: "National EOC Director (CNPC)", table: "Government", youAre: "Head of Mexico's national EOC; final arbiter of the pact.",
+    judged: ["Zero preventable deaths in shelters", "Public credibility of the alert", "No scandal over aid going to the wrong place"],
+    hold: "Authority to override the color, approve needs, set priorities, issue/deny waivers via G4.", constraint: "A premature Orange/Red costs tourism; a late one costs lives.",
+    signed: "Let colors trigger automatically (you may override); keep one priority list.", pressure: "SEDENA wants control of distribution after landfall." },
+  { id: "G2", name: "Guerrero State Civil Protection", table: "Government", youAre: "Runs evacuations and shelters on the Guerrero coast.",
+    judged: ["Every open shelter stocked before Red", "Evacuee counts reported fast"], hold: "12 shelters; occupancy reports.",
+    constraint: "You can open/close shelters but can't move goods.", signed: "Report shelter status by municipality at every color.", pressure: "Two shelters overflow (inject 2)." },
+  { id: "G3", name: "SEDENA Liaison (Plan DN-III-E)", table: "Government", youAre: "The army's disaster-response liaison; roads, security, collection centers.",
+    judged: ["Order and security; no looting", "Visible military leadership"], hold: "Road-clearing teams (1 segment / 6 game h after landfall); 3 convoy escorts.",
+    constraint: "Your institution expects to run distribution after a disaster.", signed: "Secure roads and drop points; military as one distributor among several.", pressure: "Inject 4 orders all aid through the army." },
+  { id: "G4", name: "Federal Waivers & PROFECO", table: "Government", youAre: "Issues trucking waivers (weight, hours, zone access) and enforces against price gouging.",
+    judged: ["No unsafe trucks", "No gouging headlines"], hold: "Crew passes and waivers (pre-drafted).", constraint: "Waivers activate at Yellow unless the EOC authorizes early.",
+    signed: "Issue waivers and crew passes to pledged carriers at Yellow.", pressure: "Inject 1 (Green+Yellow at once?) and inject 3 (water price spike)." },
+  { id: "N1", name: "Cruz Roja Mexicana (Lead Receiver)", table: "NGO", youAre: "The pact's lead receiver for Mexico; holds the NGO seat in the EOC.",
+    judged: ["Every delivery logged within 24 h", "Goods match the published needs list", "Zero volunteers above wind limits"], hold: "CRM-CHI 400 pallets; CRM-ACA 150; 220 volunteers.",
+    constraint: "Mexico has no locked-in pre-landfall money for you — the pact's biggest funding gap.", signed: "14 receiver commitments (receive, log, deliver to the EOC list, report).", pressure: "Unsuitable donated goods; the SEDENA order." },
+  { id: "N2", name: "Red BAMX Food Bank", table: "NGO", youAre: "Partner receiver, Acapulco.", judged: ["Food reaches the most vulnerable colonias", "No spoilage"],
+    hold: "BAMX-ACA 120 pallets (dry only), FOD 40.", constraint: "No cold chain; inside the impact zone.", signed: "Receive and deliver food in assigned municipalities; report to the lead.", pressure: "Price spike; access problems." },
+  { id: "N3", name: "Cáritas Acapulco", table: "NGO", youAre: "Partner receiver; parish network.", judged: ["Reaching neighborhoods the big actors miss", "Community trust"],
+    hold: "6 small trucks (5 pallets each); parish network in Renacimiento and La Sabana.", constraint: "Small vehicles only; no warehouse outside the zone.", signed: "Last-mile delivery in assigned neighborhoods.", pressure: "Access after landfall." },
+  { id: "N4", name: "World Central Kitchen (Specialist)", table: "NGO", youAre: "Hot meals, on EOC request.", judged: ["Hot meals within 24 h after landfall"],
+    hold: "1 mobile kitchen (10,000 meals/day from H+24 with water + a generator).", constraint: "Deploys only on EOC request; needs WAT 10 + GEN 1.", signed: "Deploy on request.", pressure: "Power and water at its site." },
+  { id: "P1", name: "Home Depot Mexico", table: "Private", youAre: "Supply lead: power, tools, materials.",
+    judged: ["Associates safe; stores reopen fast", "Inventory protected", "Brand trust (no markup/misdirected generators)"], hold: "§6.6 Home Depot rows; 6 trucks.",
+    constraint: "No entry above ~45 mph winds; capacity clause can recall uncommitted stock; ships only to the approved list.", signed: "Pledges P6–P9, P11.", pressure: "Inject 3 recall." },
+  { id: "P2", name: "Walmart de México", table: "Private", youAre: "Supply lead: food, hygiene.", judged: ["Stores stocked for customers", "No price-gouging accusations", "Reputation"],
+    hold: "§6.6 Walmart rows; 10 trucks.", constraint: "Acapulco stores close at Orange; store stock committed to customers first.", signed: "P3–P5, P13.", pressure: "Looting inject; price spike." },
+  { id: "P3", name: "Coca-Cola FEMSA", table: "Private", youAre: "Supply lead: water.", judged: ["Protect the Acapulco plant and staff", "Restart production", "Visible help with water"],
+    hold: "KOF-ACA WAT 250 (in zone); KOF-MEX-DC WAT 400; 12 trucks; 2 purifier trucks.", constraint: "Anything left at KOF-ACA at landfall is 50% lost.", signed: "P1, P2, P12, P14.", pressure: "Price spike; use-it-or-lose-it in-zone stock." },
+  { id: "P4", name: "CENACED (Business Convener)", table: "Private", youAre: "Keeps the pledge column; a seat at the EOC.", judged: ["Pledges kept as a share of pledges made (your scorecard)"],
+    hold: "The pledge list; a seat at the EOC.", constraint: "No power to order any company; can only ask, reassign, publish.", signed: "Keep the pledge list; speak for companies at the EOC.", pressure: "Shortfalls and recalls." },
+  { id: "L1", name: "National Carrier", table: "Logistics", youAre: "Trucking and air.", judged: ["Trucks and drivers returned safely", "Contracts honored", "Paid standby time"],
+    hold: "30 trucks at CAR-MEX, 8 at CAR-CHI; 2 air slots MEX→ACA until H-12.", constraint: "No truck into the zone after Yellow without a crew pass; no driving above wind limits.", signed: "P10 (10 trucks standby at Blue).", pressure: "Airport closes early; fuel." },
+  { id: "L2", name: "Trucking Association (CANACAR)", table: "Logistics", youAre: "Represents member drivers (optional seat).", judged: ["Member drivers' safety", "Fuel access"],
+    hold: "Member fleets.", constraint: "Advisory only.", signed: "Support safe routing.", pressure: "Fuel shortage inject." },
+];

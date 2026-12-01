@@ -1,0 +1,46 @@
+import { chromium } from "playwright";
+const b = await chromium.launch();
+const ctx = await b.newContext();
+let pass = true;
+// /control: drive the 4 rounds
+const p = await ctx.newPage();
+p.on("console", m => m.type()==="error" && console.log("  ctrl err:", m.text()));
+await p.goto("http://localhost:8080/control", { waitUntil: "domcontentloaded" });
+await p.waitForSelector("text=Control");
+await p.fill('input[value=""]', "1234").catch(()=>{});
+// PIN field: find the small input near "PIN"
+await p.getByRole("textbox").first().fill("1234");
+for (let i=0;i<6;i++){ await p.getByRole("button", { name: /Next round/ }).click(); await p.waitForTimeout(150); }
+await p.waitForTimeout(400);
+const g = await fetch("http://localhost:8080/api/game").then(x=>x.json());
+console.log("control→ color", g.frame.color, "injects", g.injectsFired.length, "logLen", g.logLen, "before", Math.round(g.scores.shelterNeedsMetBeforeLandfall*100)+"%");
+pass = pass && g.frame.color==="AFTER" && g.injectsFired.length===4 && g.logLen>50;
+// act-as-role dispatch from the UI (rejected one)
+const err0 = g.logLen;
+await p.getByRole("button", { name: "Dispatch", exact: true }).click();
+await p.waitForTimeout(300);
+const g2 = await fetch("http://localhost:8080/api/game").then(x=>x.json());
+console.log("after UI dispatch logLen", g2.logLen, "(was", err0+")");
+pass = pass && g2.logLen > err0;
+// /projector
+const pr = await ctx.newPage();
+await pr.goto("http://localhost:8080/projector", { waitUntil: "domcontentloaded" });
+await pr.waitForSelector(".pm-val", { timeout: 8000 });
+const metrics = await pr.locator(".pm-val").count();
+console.log("projector metrics:", metrics);
+pass = pass && metrics>=4;
+// /cards
+const cp = await ctx.newPage();
+await cp.goto("http://localhost:8080/cards", { waitUntil: "domcontentloaded" });
+const cards = await cp.locator(".role-card").count();
+console.log("cards:", cards);
+pass = pass && cards===14;
+// /log
+const lp = await ctx.newPage();
+await lp.goto("http://localhost:8080/log", { waitUntil: "domcontentloaded" });
+await lp.waitForSelector("table tbody tr", { timeout: 8000 });
+const rows = await lp.locator("table tbody tr").count();
+console.log("log rows:", rows);
+pass = pass && rows>10;
+console.log(pass ? "M4 SURFACES PASS" : "M4 SURFACES FAIL");
+await b.close(); process.exit(pass?0:1);
