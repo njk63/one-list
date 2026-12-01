@@ -3,12 +3,24 @@
 // from receivers to shelters. The pact-ideal bot adds: early Yellow release at
 // Green, secure warehouses at Orange, accept negotiation, and modest extra
 // releases from DCs — it produces the reference numbers for the pitch.
-import type { GameState } from "./engine.js";
+import type { GameState, GameAction } from "./engine.js";
 import { applyAction, COLOR_RANK } from "./engine.js";
 import { haversineKm } from "./geo.js";
 
 export type BotMode = "policy" | "pact-ideal";
 const SHELTER_C = ["GEN", "WAT", "NFI", "FOD", "HYG"]; // GEN/NFI first: fewer pallets, high value
+
+// R13: once the engine rejects a bot dispatch, don't re-attempt the same move
+// every tick. Memo is per game state (resets on reset/new game), keyed by
+// actor + color + destination + commodity, so a new color retries afresh.
+const botSkip = new WeakMap<GameState, Set<string>>();
+function botDispatch(st: GameState, action: GameAction) {
+  const memo = botSkip.get(st) ?? (() => { const s = new Set<string>(); botSkip.set(st, s); return s; })();
+  const key = `${action.actor}|${st.color}|${action.payload.toSiteId}|${action.payload.commodity}`;
+  if (memo.has(key)) return;
+  const r = applyAction(st, action);
+  if (!r.ok) memo.add(key);
+}
 
 function remainingNeed(st: GameState, shelterId: string, c: string): number {
   const need = st.needs.find((n) => n.shelterId === shelterId)?.byCommodity[c] ?? 0;
@@ -30,7 +42,7 @@ function lastMile(st: GameState) {
         const avail = bag[c] ?? 0; if (avail <= 0) break;
         const need = remainingNeed(st, t.s.id, c); if (need <= 0) continue;
         const qty = Math.min(avail, need);
-        applyAction(st, { type: "DISPATCH", actor: w.role ?? "N1", payload: { fromSiteId: w.id, toSiteId: t.s.id, commodity: c, qty } });
+        botDispatch(st, { type: "DISPATCH", actor: w.role ?? "N1", payload: { fromSiteId: w.id, toSiteId: t.s.id, commodity: c, qty } });
       }
     }
   }
@@ -86,7 +98,7 @@ function topUpFromDCs(st: GameState) {
       if (gap <= 0) break;
       const avail = st.stock[dc]?.[c] ?? 0; if (avail <= 0) continue;
       const qty = Math.min(avail, gap);
-      applyAction(st, { type: "DISPATCH", actor: st.siteById.get(dc)?.role ?? "P2", payload: { fromSiteId: dc, toSiteId: "CRM-CHI", commodity: c, qty } });
+      botDispatch(st, { type: "DISPATCH", actor: st.siteById.get(dc)?.role ?? "P2", payload: { fromSiteId: dc, toSiteId: "CRM-CHI", commodity: c, qty } });
       gap -= qty;
     }
   }

@@ -66,6 +66,7 @@ export interface GameState {
   commitmentResponses: Record<string, CommitResponse>;
   uncoveredRaised: Set<string>;
   overdueRaised: Set<string>;
+  rejectedKeys: Set<string>; // R13: one REJECTED log per (actor, reason, color)
   scheduled: Scheduled[];
   log: GameEvent[];
   seq: number;
@@ -98,7 +99,7 @@ export function initGame(scn: Scenario): GameState {
     pledges: Object.fromEntries(scn.pledges.map((p) => [p.id, { status: "filed" }])),
     shipments: [], needs: [], injectsFired: [], priceFlags: [], recalls: [],
     duplicateCount: 0, strandedTrucks: 0,
-    issues: [], offers: [], bulletins: [], commitmentResponses: {}, uncoveredRaised: new Set(), overdueRaised: new Set(),
+    issues: [], offers: [], bulletins: [], commitmentResponses: {}, uncoveredRaised: new Set(), overdueRaised: new Set(), rejectedKeys: new Set(),
     scheduled: [], log: [], seq: 0,
     graph: new RoadGraph(scn, roadStatus), approvedDest, siteById, queuedDuringFreeze: [],
   };
@@ -516,7 +517,14 @@ function doDispatch(st: GameState, a: GameAction): ActionResult {
 function inbound(st: GameState, shelter: string, c: string): number {
   return st.shipments.filter((s) => s.toSiteId === shelter && s.commodity === c && s.status === "in_transit").reduce((a, s) => a + s.qty, 0);
 }
+// §8.5e R13: cap the ledger/ticker at one REJECTED per (actor, reason, color) so
+// a bot (or a player) re-attempting a blocked action each tick doesn't flood the
+// log. The result is still returned every time; only the duplicate log is dropped.
 function reject(st: GameState, a: GameAction, reason: string): ActionResult {
-  emit(st, a.actor, "REJECTED", { action: a.type, reason, payload: a.payload });
+  const key = `${a.actor}|${reason}|${st.color}`;
+  if (!st.rejectedKeys.has(key)) {
+    st.rejectedKeys.add(key);
+    emit(st, a.actor, "REJECTED", { action: a.type, reason, payload: a.payload });
+  }
   return { ok: false, reason };
 }

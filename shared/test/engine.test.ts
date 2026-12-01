@@ -205,4 +205,10 @@ describe("test 6 · hard rules (§8.1)", () => {
     expect(r.ok).toBe(false);
     expect(r.reason).toMatch(/Red/);
   });
+  it("logs one REJECTED per (actor, reason, color) even when retried (R13)", () => {
+    const st = fresh("RED");
+    const a = { type: "DISPATCH" as const, actor: "N1", payload: { fromSiteId: "CRM-ACA", toSiteId: "ACA-01", commodity: "WAT", qty: 2 } };
+    for (let i = 0; i < 5; i++) expect(applyAction(st, a).ok).toBe(false); // retried every tick
+    expect(st.log.filter((e) => e.type === "REJECTED" && e.actor === "N1").length).toBe(1);
+  });
 });

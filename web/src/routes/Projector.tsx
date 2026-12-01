@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useGame } from "../game/gameStore";
 import { ProjectorMap } from "../map/ProjectorMap";
 import { levelForEvent, VERIF_CLASS } from "../verification";
-import { fmtH } from "../format";
+import { fmtH, fmtEvent, makeFmtCtx } from "../format";
 
 const SIAT: Record<string, string> = { BLUE: "#2563EB", GREEN: "#16A34A", YELLOW: "#EAB308", ORANGE: "#EA580C", RED: "#DC2626", AFTER: "#64748B" };
 const BAND: Record<string, string> = { BLUE: "72+ h", GREEN: "72–24 h", YELLOW: "60–12 h", ORANGE: "36–6 h", RED: "under 18 h", AFTER: "impact → recovery" };
@@ -17,6 +17,7 @@ export function Projector() {
   useEffect(() => { connect(); document.body.classList.add("projector"); return () => document.body.classList.remove("projector"); }, [connect]);
   if (!snap) return <div className="proj"><h1>ONE LIST · connecting…</h1></div>;
   const f = snap.frame;
+  const ctx = makeFmtCtx(snap);
   const activeInject = snap.injectsFired.length ? snap.injects.find((i) => i.id === snap.injectsFired[snap.injectsFired.length - 1]) : null;
   const listRows = snap.log.filter((e) => ["PLEDGE_RELEASED", "DISPATCH", "ARRIVED", "RECEIPT", "OFFER"].includes(e.type)).slice(-8).reverse();
   const ticker = snap.log.slice(-6).reverse();
@@ -71,7 +72,7 @@ export function Projector() {
         </div>
       </div>
 
-      <div className="proj-ticker">{ticker.map((e) => `${e.actor} ${e.type} ${detail(e)} · ${fmtH(e.t - 76)}`).join("   —   ")}</div>
+      <div className="proj-ticker">{ticker.map((e) => `${fmtEvent(e, ctx)} · ${fmtH(e.t - 76)}`).join("   —   ")}</div>
       <div className="proj-badge">Illustrative scenario · fictional storm · no organization has committed to these figures</div>
     </div>
   );
