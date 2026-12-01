@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T08:30:34.862Z",
+  "generatedAt": "2026-12-01T14:43:26.075Z",
   "scenario": "Hurricane Delta-26",
   "note": "Deterministic reference run (pact-ideal bots) vs. Today (no pact) baseline. Illustrative.",
   "headline": {

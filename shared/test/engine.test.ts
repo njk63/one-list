@@ -142,6 +142,24 @@ describe("test 9 · two-party delivery check (R7, §8.5b)", () => {
   });
 });
 
+describe("test 10 · engine-raised issues (R8, §8.5a)", () => {
+  it("INJ3 capacity clause raises a capacity_recall issue", () => {
+    const st = initGame(scn); fireInject(st, "INJ3");
+    expect(st.issues.some((i) => i.type === "capacity_recall")).toBe(true);
+  });
+  it("reaching Orange raises uncovered_need for still-uncovered shelters", () => {
+    const st = initGame(scn);
+    applyAction(st, { type: "OVERRIDE_COLOR", actor: "G1", payload: { color: "ORANGE" } });
+    expect(st.issues.some((i) => i.type === "uncovered_need")).toBe(true);
+  });
+  it("a refused commitment becomes overdue once the color advances past it", () => {
+    const st = initGame(scn);
+    applyAction(st, { type: "COMMIT_RESPONSE", actor: "P1", payload: { pledgeId: "P6", response: "cannot" } });
+    applyAction(st, { type: "OVERRIDE_COLOR", actor: "G1", payload: { color: "YELLOW" } });
+    expect(st.issues.some((i) => i.type === "overdue" && i.pledgeId === "P6")).toBe(true);
+  });
+});
+
 describe("test 6 · hard rules (§8.1)", () => {
   function fresh(color: "GREEN" | "YELLOW" | "RED"): GameState {
     const st = initGame(scn);

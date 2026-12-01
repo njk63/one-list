@@ -34,7 +34,7 @@ export function Projector() {
 
       <div className="proj-body proj-body-map">
         <div className="proj-mapwrap">
-          <ProjectorMap frame={f} layers={layers} />
+          <ProjectorMap frame={f} layers={layers} issues={snap.issues} />
           <div className="proj-maplegend">
             {LEGEND.map(([k, label]) => (
               <label key={k} className={layers[k] ? "on" : ""}>

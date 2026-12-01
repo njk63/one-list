@@ -50,7 +50,7 @@ function conePolygon(track: ScnGeo["track"]): number[][][] {
   return [[...left, ...right.reverse(), left[0]]];
 }
 
-export function ProjectorMap({ frame, layers }: { frame: any; layers: Record<string, boolean> }) {
+export function ProjectorMap({ frame, layers, issues }: { frame: any; layers: Record<string, boolean>; issues?: any[] }) {
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MLMap | null>(null);
   const readyRef = useRef(false);
@@ -82,7 +82,7 @@ export function ProjectorMap({ frame, layers }: { frame: any; layers: Record<str
 
   function addLayers(m: MLMap) {
     const empty = { type: "FeatureCollection", features: [] } as any;
-    for (const id of ["cone", "track", "tscircle", "roads", "impact", "shelters", "shipments", "sites", "storm"]) m.addSource(id, { type: "geojson", data: empty });
+    for (const id of ["cone", "track", "tscircle", "roads", "impact", "shelters", "shipments", "sites", "storm", "issueflags"]) m.addSource(id, { type: "geojson", data: empty });
     m.addLayer({ id: "cone", type: "fill", source: "cone", paint: { "fill-color": "#f87171", "fill-opacity": 0.08 } });
     m.addLayer({ id: "roads", type: "line", source: "roads", paint: {
       "line-width": 3, "line-color": ["match", ["get", "status"], "blocked", "#dc2626", "slow", "#eab308", "#64748b"],
@@ -105,6 +105,12 @@ export function ProjectorMap({ frame, layers }: { frame: any; layers: Record<str
       "circle-radius": 5, "circle-color": ["match", ["get", "actor"], "GOV", ACTOR_COLOR.GOV, "NGO", ACTOR_COLOR.NGO, "COMPANY", ACTOR_COLOR.COMPANY, "#fff"],
       "circle-stroke-color": "#0b1220", "circle-stroke-width": 1.5 } });
     m.addLayer({ id: "storm", type: "circle", source: "storm", paint: { "circle-radius": 9, "circle-color": "#ef4444", "circle-stroke-color": "#fff", "circle-stroke-width": 2.5 } });
+    // §8.5a issue flags (map pins for open issues at a site)
+    m.addLayer({ id: "issueflags", type: "circle", source: "issueflags", paint: {
+      "circle-radius": ["match", ["get", "sev"], "high", 9, "med", 7, 5], "circle-color": "#f59e0b",
+      "circle-stroke-color": "#7f1d1d", "circle-stroke-width": 2.5, "circle-opacity": 0.9 } });
+    m.addLayer({ id: "issueflags-x", type: "symbol", source: "issueflags",
+      layout: { "text-field": "!", "text-font": ["Noto Sans Regular"], "text-size": 14 }, paint: { "text-color": "#7f1d1d" } });
   }
 
   function update(m: MLMap) {
@@ -126,6 +132,13 @@ export function ProjectorMap({ frame, layers }: { frame: any; layers: Record<str
     S("impact", fc((frame.impact ?? []).map((mi: any) => ({ type: "Feature", properties: { ratio: mi.ratio, band: mi.band }, geometry: { type: "Point", coordinates: [mi.lon, mi.lat] } }))));
     S("shelters", fc((frame.shelters ?? []).map((s: any) => ({ type: "Feature", properties: { coverage: s.coverage }, geometry: { type: "Point", coordinates: [s.lon, s.lat] } }))));
     S("shipments", fc((frame.shipments ?? []).map((s: any) => ({ type: "Feature", properties: { actor: s.actor }, geometry: { type: "Point", coordinates: s.pos } }))));
+    // issue flags at their site (open issues only); offset so overlapping flags fan out
+    const siteById = new Map(g.sites.map((s) => [s.id, s]));
+    const seen = new Map<string, number>();
+    S("issueflags", fc((issues ?? []).filter((i) => i.status === "open" && i.site && siteById.has(i.site)).map((i) => {
+      const s = siteById.get(i.site)!; const n = seen.get(i.site) ?? 0; seen.set(i.site, n + 1);
+      return { type: "Feature", properties: { sev: i.severity, type: i.type }, geometry: { type: "Point", coordinates: [s.lon + 0.03 + n * 0.02, s.lat + 0.03] } };
+    })));
     // corner-legend toggles
     const gov = layers.gov !== false, ngo = layers.ngo !== false, co = layers.companies !== false;
     vis("sites", gov || ngo || co);

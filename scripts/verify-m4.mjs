@@ -60,8 +60,9 @@ await pr.waitForFunction(() => window.__projmapReady === true, { timeout: 12000 
 const mapReady = await pr.evaluate(() => window.__projmapReady === true);
 const canvas = await pr.locator(".proj-map canvas").count();
 const legend = await pr.locator(".proj-maplegend label").count();
-console.log("projector metrics:", metrics, "mapReady:", mapReady, "canvas:", canvas, "legend:", legend);
-pass = pass && metrics>=4 && mapReady && canvas>=1 && legend===5;
+const issueFlags = await pr.evaluate(() => window.__projmap?.getSource?.("issueflags")?._data?.features?.length ?? 0);
+console.log("projector metrics:", metrics, "mapReady:", mapReady, "canvas:", canvas, "legend:", legend, "issueFlags:", issueFlags);
+pass = pass && metrics>=4 && mapReady && canvas>=1 && legend===5 && issueFlags>=1;
 // /cards
 const cp = await ctx.newPage();
 await cp.goto("http://localhost:8080/cards", { waitUntil: "domcontentloaded" });

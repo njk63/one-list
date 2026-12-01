@@ -65,6 +65,7 @@ export interface GameState {
   bulletins: Bulletin[];
   commitmentResponses: Record<string, CommitResponse>;
   uncoveredRaised: Set<string>;
+  overdueRaised: Set<string>;
   scheduled: Scheduled[];
   log: GameEvent[];
   seq: number;
@@ -97,7 +98,7 @@ export function initGame(scn: Scenario): GameState {
     pledges: Object.fromEntries(scn.pledges.map((p) => [p.id, { status: "filed" }])),
     shipments: [], needs: [], injectsFired: [], priceFlags: [], recalls: [],
     duplicateCount: 0, strandedTrucks: 0,
-    issues: [], offers: [], bulletins: [], commitmentResponses: {}, uncoveredRaised: new Set(),
+    issues: [], offers: [], bulletins: [], commitmentResponses: {}, uncoveredRaised: new Set(), overdueRaised: new Set(),
     scheduled: [], log: [], seq: 0,
     graph: new RoadGraph(scn, roadStatus), approvedDest, siteById, queuedDuringFreeze: [],
   };
@@ -133,6 +134,14 @@ function addOffer(st: GameState, company: string, commodity: ScCommodity, qty: n
   emit(st, company, "OFFER", { id: offer.id, company, commodity, qty, from: fromSiteId });
   return offer;
 }
+// §8.2/§8.3 strand a truck and raise the engine issue (blocked road / in-zone).
+function strand(st: GameState, sh: Shipment, reason: string) {
+  sh.status = "stranded"; st.strandedTrucks++;
+  emit(st, "ENGINE", "STRANDED", { shipmentId: sh.id, reason });
+  raiseIssue(st, { type: "blocked_road", severity: "high", owners: ["G3", "G1"], shipmentId: sh.id, site: sh.toSiteId,
+    text: `${sh.id} stranded (${reason}): ${sh.commodity}×${sh.qty} → ${sh.toSiteId}` });
+}
+
 // coverage of a shelter now, across the scored commodities (0..1)
 function shelterCoverageNow(st: GameState, shelterId: string): number {
   const nd = st.needs.find((n) => n.shelterId === shelterId); if (!nd) return 1;
@@ -190,6 +199,14 @@ function setColor(st: GameState, color: ScColor) {
   addBulletin(st, "color", `Signal is now ${color}. Commitments for ${color} are due.`);
   if (color === "YELLOW") st.waiversActive = st.waiversActive || false; // activated by G4/bot, not automatic
   releasePledges(st);
+  // §8.5a overdue: a commitment refused ("cannot") is now past its color deadline.
+  for (const p of st.scn.pledges) {
+    if (st.pledges[p.id]?.status === "cannot" && COLOR_RANK[color] > COLOR_RANK[p.releaseColor] && !st.overdueRaised.has(p.id)) {
+      st.overdueRaised.add(p.id);
+      raiseIssue(st, { type: "overdue", severity: "high", owners: ["G1", "P4"], pledgeId: p.id,
+        text: `Commitment ${p.id} (${p.company} ${p.commodity}×${p.qty}) overdue — refused and now past ${p.releaseColor}` });
+    }
+  }
   if (color === "ORANGE") raiseUncoveredAtOrange(st);
 }
 
@@ -228,6 +245,8 @@ function createShipment(st: GameState, a: { ownerRole: string; commodity: ScComm
   st.shipments.push(sh);
   emit(st, a.ownerRole, "DISPATCH", { shipmentId: id, from: a.fromSiteId, to: a.toSiteId, commodity: a.commodity, qty: a.qty });
   if (hours != null) schedule(st, sh.etaT, "ARRIVE", { shipmentId: id });
+  else raiseIssue(st, { type: "blocked_road", severity: "high", owners: ["G3", "G1"], shipmentId: id, site: a.toSiteId,
+    text: `No open route for ${id}: ${a.commodity}×${a.qty} → ${a.toSiteId}` });
   return sh;
 }
 
@@ -238,7 +257,7 @@ function arrive(st: GameState, shipmentId: string) {
   const to = st.siteById.get(sh.toSiteId)!;
   const zone = zoneOf(st.scn, to.lat, to.lon);
   if (st.landfallDone === false && st.color === "RED" && zone.inZone && sh.etaT > st.landfallGameT - 6) {
-    sh.status = "stranded"; st.strandedTrucks++; emit(st, "ENGINE", "STRANDED", { shipmentId }); return;
+    strand(st, sh, "arrived after H-6 into the impact zone"); return;
   }
   sh.status = "arrived"; sh.arriveT = st.t;
   const byH0 = sh.etaT <= st.landfallGameT;
@@ -272,6 +291,8 @@ function applyInjectEffect(st: GameState, e: any) {
       break;
     case "recall": {
       st.recalls.push({ role: e.role, fraction: e.fraction });
+      raiseIssue(st, { type: "capacity_recall", severity: "high", owners: [e.role, "G1"],
+        text: `Capacity clause: ${e.role} recalls ${Math.round(e.fraction * 100)}% of undispatched pledged stock` });
       // recall uncommitted (unreleased) stock at the role's sites: reduce confirmed stock
       for (const s of st.scn.sites) if (s.role === e.role) {
         const bag = st.stock[s.id]; if (!bag) continue;
@@ -323,7 +344,7 @@ function doLandfall(st: GameState) {
     if (sh.status !== "in_transit") continue;
     const to = st.siteById.get(sh.toSiteId)!;
     if (zoneOf(st.scn, to.lat, to.lon).inCore || zoneOf(st.scn, to.lat, to.lon).inZone) {
-      sh.status = "stranded"; st.strandedTrucks++; emit(st, "ENGINE", "STRANDED", { shipmentId: sh.id });
+      strand(st, sh, "in transit into the zone at landfall");
     }
   }
 }
@@ -477,7 +498,11 @@ function doDispatch(st: GameState, a: GameAction): ActionResult {
   if (dest.kind === "shelter") {
     const need = st.needs.find((n) => n.shelterId === destId)?.byCommodity[commodity] ?? 0;
     const have = (st.deliveredTotal[destId]?.[commodity] ?? 0) + inbound(st, destId, commodity);
-    if (need > 0 && have >= need) { st.duplicateCount++; }
+    if (need > 0 && have >= need) {
+      st.duplicateCount++;
+      raiseIssue(st, { type: "duplicate", severity: "low", owners: ["G1"], site: destId,
+        text: `Duplicate inbound to ${destId}: ${commodity} already ≥100% covered` });
+    }
   }
   const sh = createShipment(st, { ownerRole: a.actor, commodity, qty, fromSiteId, toSiteId: destId });
   // decrement source stock if tracked (pledge releases are pre-agreed and not stock-limited)
