@@ -50,6 +50,12 @@ const disc = (gD.issues ?? []).some(i => i.type === "discrepancy");
 const recv = (gD.shipments ?? []).some(s => s.qty === 40 && s.receivedQty === 28);
 console.log("discrepancy issue:", disc, "40/28 shipment:", recv);
 pass = pass && disc && recv;
+// R9: EOC board = four spec columns
+const eocHeads = await p.locator(".eoc-cols .eoc-h").allInnerTexts();
+const wanted = ["NEEDS UNCOVERED", "REQUESTS PENDING", "ISSUES OPEN", "COMMITMENTS LATE"];
+const eocOk = eocHeads.length===4 && wanted.every((w,i)=>eocHeads[i].toUpperCase().startsWith(w));
+console.log("eoc columns:", JSON.stringify(eocHeads));
+pass = pass && eocOk;
 // /projector (R3: map left + rail)
 const pr = await ctx.newPage();
 pr.on("console", m => m.type()==="error" && console.log("  proj err:", m.text()));

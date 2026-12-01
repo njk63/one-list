@@ -17,6 +17,7 @@ export interface Frame {
   strandedSoFar: number; duplicatesSoFar: number; pledgesReleased: number; pledgesTotal: number;
   injectsFired: string[]; needsApproved: boolean;
   roadStatus: Record<string, string>; // live road id → open|slow|blocked (projector road styling)
+  waiversActive: boolean; routingOrder: boolean; routingDecision: string | null; // EOC board "requests pending"
 }
 
 export interface Timeline {
@@ -55,6 +56,7 @@ function snapshot(st: GameState): Frame {
     strandedSoFar: st.strandedTrucks, duplicatesSoFar: st.duplicateCount,
     pledgesReleased, pledgesTotal: st.scn.pledges.length, injectsFired: [...st.injectsFired], needsApproved: st.needsApproved,
     roadStatus: Object.fromEntries(st.roadStatus),
+    waiversActive: st.waiversActive, routingOrder: st.routingOrder, routingDecision: st.routingDecision,
   };
 }
 

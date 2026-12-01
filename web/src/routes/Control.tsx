@@ -89,15 +89,7 @@ export function Control() {
 
       <OffersPanel snap={snap} run={run} />
 
-      <section className="card">
-        <h3>EOC board</h3>
-        <div className="eoc-cols">
-          <div><div className="eoc-h">Needs uncovered</div>{f.shelters.filter((s: any) => s.coverage < 0.999).sort((a: any, b: any) => a.coverage - b.coverage).slice(0, 6).map((s: any) => <div key={s.id} className="eoc-item">{s.name.replace("Shelter · ", "")} <span className="pill">{pct(s.coverage)}</span></div>)}{f.shelters.every((s: any) => s.coverage >= 0.999) && <div className="eoc-item">all covered</div>}</div>
-          <div><div className="eoc-h">Pledges</div>{["GREEN", "YELLOW", "AFTER"].map((c) => { const ps = snap.pledges.filter((p: any) => p.releaseColor === c); const rel = ps.filter((p: any) => p.status === "released").length; return <div key={c} className="eoc-item">{c}: {rel}/{ps.length} released</div>; })}</div>
-          <div><div className="eoc-h">Issues</div><div className="eoc-item">Stranded trucks: {snap.scores.trucksStranded}</div><div className="eoc-item">Rejected actions: {snap.log.filter((e) => e.type === "REJECTED").length}</div><div className="eoc-item">Zone losses: {snap.log.filter((e) => e.type === "ZONE_LOSS").length}</div></div>
-          <div><div className="eoc-h">Injects fired</div>{snap.injectsFired.length ? snap.injectsFired.map((id) => <div key={id} className="eoc-item">{id}</div>) : <div className="eoc-item">none</div>}</div>
-        </div>
-      </section>
+      <EocBoard snap={snap} />
 
       <section className="card">
         <h3>Event log (latest) · {snap.logLen} total</h3>
@@ -149,6 +141,59 @@ function OffersPanel({ snap, run }: { snap: any; run: (t: string, p?: any) => vo
               )}
             </div>
           ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// §8.5a R9: EOC Operations Board — the four spec columns. Exceptions first; the
+// on-track majority in each column collapses to a count.
+function EocBoard({ snap }: { snap: any }) {
+  const f = snap.frame;
+  const uncovered = f.shelters.filter((s: any) => s.coverage < 0.999).sort((a: any, b: any) => a.coverage - b.coverage);
+  const covered = f.shelters.length - uncovered.length;
+
+  // Requests pending = government decisions/allocations awaiting action.
+  const requests: string[] = [];
+  if (!f.needsApproved) requests.push("Needs list awaiting EOC approval");
+  if (["YELLOW", "ORANGE", "RED", "AFTER"].includes(f.color) && !f.waiversActive) requests.push("Zone-entry waiver awaiting G4");
+  if (f.routingOrder && (!f.routingDecision || f.routingDecision === "")) requests.push("SEDENA routing order awaiting G1 ruling");
+  for (const o of (snap.offers ?? [])) if (o.status === "open") requests.push(`Offer ${o.commodity}×${o.qty} (${o.company}) awaiting allocation`);
+
+  const openIssues = (snap.issues ?? []).filter((i: any) => i.status === "open");
+  const exceptions = openIssues.filter((i: any) => i.severity !== "low");
+  const lowCount = openIssues.length - exceptions.length;
+
+  // Commitments late = refused ("cannot") or partial; released/filed are on track.
+  const late = snap.pledges.filter((p: any) => p.status === "cannot" || p.response?.response === "partial");
+  const onTrack = snap.pledges.length - late.length;
+
+  return (
+    <section className="card">
+      <h3>EOC Operations Board</h3>
+      <div className="eoc-cols">
+        <div>
+          <div className="eoc-h">Needs uncovered ({uncovered.length})</div>
+          {uncovered.slice(0, 7).map((s: any) => <div key={s.id} className="eoc-item ex">{s.name.replace("Shelter · ", "")} <span className="pill">{pct(s.coverage)}</span></div>)}
+          {covered > 0 && <div className="eoc-item eoc-count">{covered} covered ✓</div>}
+          {uncovered.length === 0 && <div className="eoc-item">all shelters covered</div>}
+        </div>
+        <div>
+          <div className="eoc-h">Requests pending ({requests.length})</div>
+          {requests.slice(0, 8).map((r, i) => <div key={i} className="eoc-item ex">{r}</div>)}
+          {requests.length === 0 && <div className="eoc-item eoc-count">none pending</div>}
+        </div>
+        <div>
+          <div className="eoc-h">Issues open ({openIssues.length})</div>
+          {exceptions.slice(0, 8).map((i: any) => <div key={i.id} className="eoc-item ex"><span className={"sev sev-" + i.severity}>{i.type}</span> {i.text}</div>)}
+          {lowCount > 0 && <div className="eoc-item eoc-count">{lowCount} low-severity</div>}
+          {openIssues.length === 0 && <div className="eoc-item eoc-count">none open</div>}
+        </div>
+        <div>
+          <div className="eoc-h">Commitments late ({late.length})</div>
+          {late.map((p: any) => <div key={p.id} className="eoc-item ex">{p.id} {p.company} {p.commodity}×{p.qty} <span className="mini bad">{p.response?.response ?? p.status}</span></div>)}
+          <div className="eoc-item eoc-count">{onTrack} on track</div>
         </div>
       </div>
     </section>
