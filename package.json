@@ -19,7 +19,7 @@
     "fetch:hurdat": "tsx scripts/fetch-hurdat.ts",
     "fetch:populations": "tsx scripts/fetch-populations.ts",
     "fetch:risk": "tsx scripts/fetch-risk.ts",
-    "fetch:all": "npm run fetch:geodata && npm run fetch:hurdat && npm run fetch:populations && npm run fetch:risk && npm run fetch:osm",
+    "fetch:all": "npm run fetch:geodata && npm run fetch:hurdat && npm run fetch:populations && npm run fetch:risk && npm run fetch:osm && npm run fetch:homedepot",
     "build:baseline": "tsx scripts/build-baseline.ts",
     "baseline": "npm run fetch:all ; npm run build:baseline",
     "dev:web": "npm -w @one-list/web run dev",
@@ -27,7 +27,8 @@
     "build": "npm -w @one-list/web run build",
     "start": "node --import tsx server/src/index.ts",
     "test": "vitest run",
-    "reference-run": "tsx scripts/reference-run.ts"
+    "reference-run": "tsx scripts/reference-run.ts",
+    "fetch:homedepot": "tsx scripts/fetch-homedepot-mx.ts"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.11",
