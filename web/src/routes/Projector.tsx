@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useGame } from "../game/gameStore";
 import { ProjectorMap } from "../map/ProjectorMap";
 import { levelForEvent, VERIF_CLASS } from "../verification";
+import { fmtH } from "../format";
 
 const SIAT: Record<string, string> = { BLUE: "#2563EB", GREEN: "#16A34A", YELLOW: "#EAB308", ORANGE: "#EA580C", RED: "#DC2626", AFTER: "#64748B" };
 const BAND: Record<string, string> = { BLUE: "72+ h", GREEN: "72–24 h", YELLOW: "60–12 h", ORANGE: "36–6 h", RED: "under 18 h", AFTER: "impact → recovery" };
@@ -27,7 +28,7 @@ export function Projector() {
         <div className="proj-brand">ONE LIST · Readiness Pact Platform <span className="proto">(prototype)</span></div>
         <div className="proj-colorbox" style={{ background: SIAT[f.color] }}>
           <span className="proj-color" style={{ color: f.color === "YELLOW" ? "#111" : "#fff" }}>{f.color} · {BAND[f.color]}</span>
-          <span className="proj-h" style={{ color: f.color === "YELLOW" ? "#111" : "#fff" }}>H{f.hMinus <= 0 ? "" : "+"}{f.hMinus} · Cat {f.category}</span>
+          <span className="proj-h" style={{ color: f.color === "YELLOW" ? "#111" : "#fff" }}>{fmtH(f.hMinus)} · Cat {f.category}</span>
         </div>
         {round && <div className="proj-round">Round {round.n}/4</div>}
         {snap.clock.frozen && <div className="proj-frozen">PLATFORM FROZEN · network down</div>}
@@ -62,7 +63,7 @@ export function Projector() {
                 <div key={e.seq} className="pl-row">
                   <span className="pl-kind">{kindLabel(e.type)}</span>
                   <span>{detail(e)} <span className={"pl-badge " + VERIF_CLASS[lvl]}>{lvl}</span></span>
-                  <span className="pl-time">H{Math.round(e.t - 76)}</span>
+                  <span className="pl-time">{fmtH(e.t - 76)}</span>
                 </div>
               );
             })}
@@ -70,7 +71,7 @@ export function Projector() {
         </div>
       </div>
 
-      <div className="proj-ticker">{ticker.map((e) => `${e.actor} ${e.type} ${detail(e)} · H${Math.round(e.t - 76)}`).join("   —   ")}</div>
+      <div className="proj-ticker">{ticker.map((e) => `${e.actor} ${e.type} ${detail(e)} · ${fmtH(e.t - 76)}`).join("   —   ")}</div>
       <div className="proj-badge">Illustrative scenario · fictional storm · no organization has committed to these figures</div>
     </div>
   );

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useGame } from "../game/gameStore";
 import { RoleConsole } from "./RoleConsole";
+import { fmtH } from "../format";
 
 const SIAT: Record<string, string> = { BLUE: "#2563EB", GREEN: "#16A34A", YELLOW: "#EAB308", ORANGE: "#EA580C", RED: "#DC2626", AFTER: "#64748B" };
 
@@ -23,7 +24,7 @@ export function Control() {
         <a href="/">← Map</a>
         <h1 style={{ margin: 0 }}>Control</h1>
         <span className="color-chip" style={{ background: SIAT[f.color], color: f.color === "YELLOW" ? "#111" : "#fff" }}>{f.color}</span>
-        <span className="tabular">H{f.hMinus <= 0 ? "" : "+"}{f.hMinus} · Cat {f.category} · {snap.clock.playing ? "running" : "paused"} ×{snap.clock.rate}{snap.clock.frozen ? " · FROZEN" : ""}</span>
+        <span className="tabular">{fmtH(f.hMinus)} · Cat {f.category} · {snap.clock.playing ? "running" : "paused"} ×{snap.clock.rate}{snap.clock.frozen ? " · FROZEN" : ""}</span>
         <span className="pill">{connected ? "live" : "offline"} · {snap.runId}</span>
         <label style={{ marginLeft: "auto" }}>PIN <input value={pin} onChange={(e) => setPin(e.target.value)} style={{ width: 80 }} /></label>
       </div>
@@ -41,7 +42,7 @@ export function Control() {
             <label>Rate <input type="range" min={1} max={6} value={snap.clock.rate} onChange={(e) => run("setRate", { rate: +e.target.value })} /> {snap.clock.rate} gh/min</label>
           </div>
           <div className="btns">
-            <label>Jump to H <input type="number" defaultValue={f.hMinus} id="jumpH" style={{ width: 70 }} /></label>
+            <label>Jump to H <input type="number" defaultValue={Math.round(f.hMinus)} id="jumpH" style={{ width: 70 }} /></label>
             <button className="btn ghost" onClick={() => run("jump", { H: +(document.getElementById("jumpH") as HTMLInputElement).value })}>Jump</button>
             <label title="Bots fill empty seats"><input type="checkbox" checked={snap.clock.botsOn} onChange={(e) => run("bots", { on: e.target.checked })} /> bots</label>
           </div>

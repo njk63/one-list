@@ -4,6 +4,7 @@
 // the current color, with everything else one menu deep, grouped Respond / Update /
 // Report / Log (§8.5c). Each action flows through the engine and is logged.
 import { useState } from "react";
+import { fmtH } from "../format";
 
 const SIAT: Record<string, string> = { BLUE: "#2563EB", GREEN: "#16A34A", YELLOW: "#EAB308", ORANGE: "#EA580C", RED: "#DC2626", AFTER: "#64748B" };
 const ORDER = ["BLUE", "GREEN", "YELLOW", "ORANGE", "RED", "AFTER"];
@@ -89,7 +90,7 @@ export function RoleConsole({ snap, run }: { snap: any; run: Run }) {
       {/* Glance strip */}
       <div className="glance">
         <span className="color-chip" style={{ background: SIAT[color], color: color === "YELLOW" ? "#111" : "#fff" }}>{color}</span>
-        <span className="tabular">H{f.hMinus <= 0 ? "" : "+"}{f.hMinus}</span>
+        <span className="tabular">{fmtH(f.hMinus)}</span>
         {glance.map(([k, v]) => <span key={k} className="glance-num"><b>{v}</b> <span className="glance-k">{k}</span></span>)}
       </div>
 

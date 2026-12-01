@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useGame } from "../game/gameStore";
 import { levelForEvent, VERIF_CLASS } from "../verification";
+import { fmtH } from "../format";
 
 // Append-only event ledger (§8.5b): time, actor, action, detail, verification —
 // one badge vocabulary (see verification.ts), shared with The List and popups.
@@ -21,11 +22,10 @@ export function Log() {
         <tbody>
           {rows.map((e) => {
             const level = levelForEvent(e);
-            const hMinus = Math.round(e.t - 76);
             return (
               <tr key={e.seq}>
                 <td>{e.seq}</td>
-                <td className="tabular">H{hMinus <= 0 ? "" : "+"}{hMinus}</td>
+                <td className="tabular">{fmtH(e.t - 76)}</td>
                 <td>{e.actor}</td>
                 <td>{e.type}</td>
                 <td style={{ color: "var(--muted)" }}>{JSON.stringify(e.payload).slice(0, 80)}</td>

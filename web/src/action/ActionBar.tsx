@@ -1,4 +1,5 @@
 import { useStore } from "../store";
+import { fmtH } from "../format";
 
 const SIAT: Record<string, string> = { BLUE: "#2563EB", GREEN: "#16A34A", YELLOW: "#EAB308", ORANGE: "#EA580C", RED: "#DC2626", AFTER: "#64748B" };
 const pct = (n: number) => `${Math.round(n * 100)}%`;
@@ -26,7 +27,7 @@ export function ActionBar() {
         <button className="btn" onClick={togglePlay}>{playing ? "⏸ Pause" : "▶ Auto-play"}</button>
         <button className="btn ghost" onClick={() => step(1)} title="Next">⏭ Next</button>
         <span className="color-chip" style={{ background: SIAT[f.color], color: f.color === "YELLOW" ? "#111" : "#fff" }}>{f.color}</span>
-        <span className="tabular" style={{ minWidth: 92 }}>H{f.hMinus <= 0 ? "" : "+"}{f.hMinus} · Cat {f.category}</span>
+        <span className="tabular" style={{ minWidth: 92 }}>{fmtH(f.hMinus)} · Cat {f.category}</span>
         {f.frozen && <span className="badge" style={{ background: "#334155" }}>Platform frozen</span>}
         <input className="scrub" type="range" min={0} max={tl.frames.length - 1} value={i} onChange={(e) => setFrame(+e.target.value)} />
         <label className="ai-toggle" title="Toggle the §9.1/§9.2 AI layer">
