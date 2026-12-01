@@ -11,7 +11,11 @@ One milestone per session. Update this file before ending every session (see CLA
 | M3 | Action engine + presenter + Review | ✅ Done |
 | M4 | Team-run Control | ✅ Done |
 
-**ALL M1–M4 + Review rounds 2–10 (R3–R37, Q4) + DESIGN.md restyle DONE.** (M5–M8 optional.)
+**ALL M1–M4 + Review rounds 2–11 (R3–R39, Q4) + DESIGN.md restyle DONE.** (M5–M8 optional.)
+**R38**: no site codes in user-facing text — inject 2 text names the shelters (Ciudad Renacimiento,
+Coyuca de Benítez); role cards name sites (Chilpancingo staging, Acapulco plant…); Control log renders
+`fmtEvent`. **R39**: cross-border summary shows "n/a" not 0 for missing data — `pallets()`/population
+return null (→ n/a) when no site in scope has a value; real counts stay counts. Both in UI, 41/41 Vitest.
 
 **Resume note (for a fresh session)**: M4 + REVIEW.md rounds 2–10 (R3–R37) + Answer Q4 + the full
 docs/DESIGN.md restyle + restyle-review polish done, committed one-per-item, pushed. 41/41 Vitest;
