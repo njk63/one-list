@@ -29,6 +29,14 @@ const menus = await p.locator(".menu-h").count();
 const worklist = await p.locator(".worklist .wl-col").count();
 console.log("roleconsole:", rc, "glance:", glance, "menus:", menus, "wl-cols:", worklist);
 pass = pass && rc===1 && glance>=3 && menus===4 && worklist===3;
+// R11: a non-G1 role has no color-override control in its task list
+await p.locator(".roleconsole select").first().selectOption("N1");
+await p.waitForTimeout(150);
+const n1Override = await p.locator(".pinned", { hasText: "Override" }).count();
+await p.locator(".roleconsole select").first().selectOption("G1");
+await p.waitForTimeout(150);
+console.log("N1 override controls:", n1Override, "(want 0)");
+pass = pass && n1Override===0;
 // R6: post an Offer (as a company) and allocate it (as G1) from the UI
 await p.locator(".roleconsole select").first().selectOption("P3");
 await p.waitForTimeout(150);

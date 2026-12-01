@@ -189,6 +189,16 @@ describe("test 6 · hard rules (§8.1)", () => {
     const good = applyAction(st, { type: "DISPATCH", actor: "N1", payload: { fromSiteId: "CRM-ACA", toSiteId: "ACA-01", commodity: "WAT", qty: 2 } });
     expect(good.ok).toBe(true);
   });
+  it("only G1 may override the color; other roles are rejected (R11)", () => {
+    const st = initGame(scn);
+    const bad = applyAction(st, { type: "OVERRIDE_COLOR", actor: "N1", payload: { color: "YELLOW" } });
+    expect(bad.ok).toBe(false);
+    expect(bad.reason).toMatch(/G1/);
+    expect(st.color).toBe("BLUE"); // unchanged
+    const good = applyAction(st, { type: "OVERRIDE_COLOR", actor: "G1", payload: { color: "YELLOW" } });
+    expect(good.ok).toBe(true);
+    expect(st.color).toBe("YELLOW");
+  });
   it("rejects dispatch into the impact zone at Red", () => {
     const st = fresh("RED");
     const r = applyAction(st, { type: "DISPATCH", actor: "N1", payload: { fromSiteId: "CRM-ACA", toSiteId: "ACA-01", commodity: "WAT", qty: 2 } });

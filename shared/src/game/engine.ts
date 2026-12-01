@@ -361,7 +361,11 @@ export function applyAction(st: GameState, a: GameAction): ActionResult {
     case "DISPATCH": return doDispatch(st, a);
     case "RELEASE_PLEDGE": firePledge(st, a.payload.pledgeId); return { ok: true };
     case "APPROVE_NEEDS": st.needsApproved = true; emit(st, a.actor, "APPROVE_NEEDS", {}); return { ok: true };
-    case "OVERRIDE_COLOR": setColor(st, a.payload.color); emit(st, a.actor, "OVERRIDE_COLOR", a.payload); return { ok: true };
+    // §8.5d reserved power: only the EOC (G1) can override the signal. Control
+    // acts as G1 for this; any other role is rejected and logged (R11).
+    case "OVERRIDE_COLOR":
+      if (a.actor !== "G1") return reject(st, a, "only the EOC (G1) can override the color");
+      setColor(st, a.payload.color); emit(st, a.actor, "OVERRIDE_COLOR", a.payload); return { ok: true };
     case "ISSUE_WAIVER": st.waiversActive = true; emit(st, a.actor, "ISSUE_WAIVER", {}); return { ok: true };
     case "SECURE_WAREHOUSE": st.securedWarehouses.add(a.payload.siteId); emit(st, a.actor, "SECURE_WAREHOUSE", a.payload); return { ok: true };
     case "FIRE_INJECT": fireInject(st, a.payload.id); return { ok: true };
