@@ -22,6 +22,13 @@ await p.waitForTimeout(300);
 const g2 = await fetch("http://localhost:8080/api/game").then(x=>x.json());
 console.log("after UI dispatch logLen", g2.logLen, "(was", err0+")");
 pass = pass && g2.logLen > err0;
+// R4: actor task list (glance + pinned + work list + grouped menus)
+const rc = await p.locator(".roleconsole").count();
+const glance = await p.locator(".glance .glance-num").count();
+const menus = await p.locator(".menu-h").count();
+const worklist = await p.locator(".worklist .wl-col").count();
+console.log("roleconsole:", rc, "glance:", glance, "menus:", menus, "wl-cols:", worklist);
+pass = pass && rc===1 && glance>=3 && menus===4 && worklist===3;
 // /projector (R3: map left + rail)
 const pr = await ctx.newPage();
 pr.on("console", m => m.type()==="error" && console.log("  proj err:", m.text()));

@@ -13,8 +13,11 @@ export interface GameSnap {
   log: { seq: number; t: number; actor: string; type: string; payload: any }[];
   logLen: number;
   pledges: any[];
+  issues: any[];
+  offers: any[];
+  bulletins: any[];
   roles: { id: string; name: string; actor: string; table: string }[];
-  sites: { id: string; name: string; kind: string; actor: string }[];
+  sites: { id: string; name: string; kind: string; actor: string; role?: string; municipality?: string }[];
   rounds: any[];
   injects: { id: string; title: string; text: string; round: number }[];
   injectsFired: string[];

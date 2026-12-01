@@ -14,15 +14,27 @@ export type ShipmentStatus = "loading" | "in_transit" | "arrived" | "stranded" |
 export interface Shipment {
   id: string; ownerRole: string; actor: string; commodity: ScCommodity; qty: number;
   fromSiteId: string; toSiteId: string; departT: number; etaT: number; status: ShipmentStatus;
-  pledgeId?: string; toKind: string; duplicate?: boolean;
+  pledgeId?: string; offerId?: string; toKind: string; duplicate?: boolean;
+  arriveT?: number; receivedQty?: number; receiverVerdict?: "accepted" | "rejected";
 }
+
+// ── §8.5a coordination records ───────────────────────────────────────────────
+export type IssueType = "shortfall" | "blocked_road" | "uncovered_need" | "duplicate" | "discrepancy" | "capacity_recall" | "overdue";
+export interface Issue {
+  id: string; type: IssueType; severity: "low" | "med" | "high"; owners: string[];
+  text: string; t: number; status: "open" | "resolved"; site?: string; shipmentId?: string; pledgeId?: string;
+}
+export interface Offer { id: string; company: string; commodity: ScCommodity; qty: number; fromSiteId: string; t: number; status: "open" | "allocated"; toSiteId?: string }
+export interface Bulletin { id: string; t: number; kind: string; text: string }
+export interface CommitResponse { response: "meet" | "exceed" | "partial" | "cannot"; qty?: number; reason?: string; t: number }
 
 export interface GameEvent { seq: number; t: number; actor: string; type: string; payload: any }
 interface Scheduled { t: number; seq: number; type: string; data: any }
 
 export interface GameAction {
   type: "DISPATCH" | "RELEASE_PLEDGE" | "APPROVE_NEEDS" | "OVERRIDE_COLOR" | "ISSUE_WAIVER" |
-        "SECURE_WAREHOUSE" | "FIRE_INJECT" | "FREEZE" | "UNFREEZE" | "ROUTING_DECISION";
+        "SECURE_WAREHOUSE" | "FIRE_INJECT" | "FREEZE" | "UNFREEZE" | "ROUTING_DECISION" |
+        "COMMIT_RESPONSE" | "ALLOCATE_OFFER" | "LOG_RECEIPT" | "RECORD";
   actor: string; // role id or CONTROL/BOT
   payload?: any;
 }
@@ -48,6 +60,11 @@ export interface GameState {
   recalls: { role: string; fraction: number }[];
   duplicateCount: number;
   strandedTrucks: number;
+  issues: Issue[];
+  offers: Offer[];
+  bulletins: Bulletin[];
+  commitmentResponses: Record<string, CommitResponse>;
+  uncoveredRaised: Set<string>;
   scheduled: Scheduled[];
   log: GameEvent[];
   seq: number;
@@ -79,7 +96,9 @@ export function initGame(scn: Scenario): GameState {
     roadStatus, stock, deliveredTotal: {}, deliveredByH0: {},
     pledges: Object.fromEntries(scn.pledges.map((p) => [p.id, { status: "filed" }])),
     shipments: [], needs: [], injectsFired: [], priceFlags: [], recalls: [],
-    duplicateCount: 0, strandedTrucks: 0, scheduled: [], log: [], seq: 0,
+    duplicateCount: 0, strandedTrucks: 0,
+    issues: [], offers: [], bulletins: [], commitmentResponses: {}, uncoveredRaised: new Set(),
+    scheduled: [], log: [], seq: 0,
     graph: new RoadGraph(scn, roadStatus), approvedDest, siteById, queuedDuringFreeze: [],
   };
   st.needs = computeNeeds(scn, st.forecastCategory, st.occupancyMult);
@@ -97,6 +116,44 @@ export function initGame(scn: Scenario): GameState {
 const cmp = (a: Scheduled, b: Scheduled) => a.t - b.t || a.seq - b.seq;
 function schedule(st: GameState, t: number, type: string, data: any) { st.scheduled.push({ t, seq: st.seq++, type, data }); }
 function emit(st: GameState, actor: string, type: string, payload: any) { st.log.push({ seq: st.seq++, t: st.t, actor, type, payload }); }
+
+// ── coordination-record helpers (§8.5a) ──────────────────────────────────────
+function raiseIssue(st: GameState, i: Omit<Issue, "id" | "t" | "status">): Issue {
+  const issue: Issue = { id: `I${st.seq}`, t: st.t, status: "open", ...i };
+  st.issues.push(issue);
+  emit(st, "ENGINE", "ISSUE", { id: issue.id, type: issue.type, severity: issue.severity, owners: issue.owners, text: issue.text, site: issue.site });
+  return issue;
+}
+function addBulletin(st: GameState, kind: string, text: string) {
+  st.bulletins.push({ id: `B${st.seq}`, t: st.t, kind, text });
+}
+function addOffer(st: GameState, company: string, commodity: ScCommodity, qty: number, fromSiteId: string): Offer {
+  const offer: Offer = { id: `O${st.seq}`, company, commodity, qty, fromSiteId, t: st.t, status: "open" };
+  st.offers.push(offer);
+  emit(st, company, "OFFER", { id: offer.id, company, commodity, qty, from: fromSiteId });
+  return offer;
+}
+// coverage of a shelter now, across the scored commodities (0..1)
+function shelterCoverageNow(st: GameState, shelterId: string): number {
+  const nd = st.needs.find((n) => n.shelterId === shelterId); if (!nd) return 1;
+  let need = 0, del = 0;
+  for (const c of ["WAT", "FOD", "HYG", "NFI", "GEN"]) {
+    const n = nd.byCommodity[c] ?? 0; need += n; del += Math.min(n, st.deliveredTotal[shelterId]?.[c] ?? 0);
+  }
+  return need ? del / need : 1;
+}
+// §8.5a engine-raised: a shelter still uncovered when the signal reaches Orange.
+function raiseUncoveredAtOrange(st: GameState) {
+  for (const s of st.scn.sites) {
+    if (s.kind !== "shelter") continue;
+    if (st.uncoveredRaised.has(s.id)) continue;
+    if (shelterCoverageNow(st, s.id) < 0.999) {
+      st.uncoveredRaised.add(s.id);
+      raiseIssue(st, { type: "uncovered_need", severity: "high", owners: ["G1", "P4"], site: s.id,
+        text: `${s.name.replace("Shelter · ", "")} still uncovered at Orange (${Math.round(shelterCoverageNow(st, s.id) * 100)}%)` });
+    }
+  }
+}
 
 function addStock(st: GameState, site: string, c: string, qty: number) { (st.stock[site] ??= emptyC())[c] = (st.stock[site]?.[c] ?? 0) + qty; }
 function deliver(st: GameState, shelter: string, c: string, qty: number, byH0: boolean) {
@@ -130,27 +187,31 @@ function setColor(st: GameState, color: ScColor) {
   if (COLOR_RANK[color] < COLOR_RANK[st.color]) return; // never step backwards automatically
   st.color = color;
   emit(st, "ENGINE", "COLOR", { color });
+  addBulletin(st, "color", `Signal is now ${color}. Commitments for ${color} are due.`);
   if (color === "YELLOW") st.waiversActive = st.waiversActive || false; // activated by G4/bot, not automatic
   releasePledges(st);
+  if (color === "ORANGE") raiseUncoveredAtOrange(st);
 }
 
-// Fire every standing pledge whose release color has been reached (§6.7).
+// Fire every standing pledge whose release color has been reached (§6.7). With no
+// company response by the color's deadline, the pledge fires as signed (§8.5e).
 function releasePledges(st: GameState) {
   for (const p of st.scn.pledges) {
     const ps = st.pledges[p.id];
     if (ps.status !== "filed") continue;
-    if (COLOR_RANK[st.color] >= COLOR_RANK[p.releaseColor]) firePledge(st, p.id);
+    if (COLOR_RANK[st.color] >= COLOR_RANK[p.releaseColor]) firePledge(st, p.id, { noResponse: true });
   }
 }
 
-export function firePledge(st: GameState, pledgeId: string) {
+export function firePledge(st: GameState, pledgeId: string, opts: { qty?: number; noResponse?: boolean } = {}) {
   const p = st.scn.pledges.find((x) => x.id === pledgeId);
   const ps = st.pledges[pledgeId];
   if (!p || !ps || ps.status !== "filed") return;
+  const qty = opts.qty ?? p.qty;
   ps.status = "released"; ps.releasedAtT = st.t;
-  emit(st, p.company, "PLEDGE_RELEASED", { pledgeId });
+  emit(st, p.company, "PLEDGE_RELEASED", { pledgeId, qty, noResponse: !!opts.noResponse });
   if (p.commodity === "TRUCK") return; // standby trucks, not a goods shipment
-  createShipment(st, { ownerRole: p.company, commodity: p.commodity, qty: p.qty, fromSiteId: p.fromSiteId, toSiteId: p.toSiteId, pledgeId });
+  createShipment(st, { ownerRole: p.company, commodity: p.commodity, qty, fromSiteId: p.fromSiteId, toSiteId: p.toSiteId, pledgeId });
 }
 
 function createShipment(st: GameState, a: { ownerRole: string; commodity: ScCommodity; qty: number; fromSiteId: string; toSiteId: string; pledgeId?: string }): Shipment | null {
@@ -179,7 +240,7 @@ function arrive(st: GameState, shipmentId: string) {
   if (st.landfallDone === false && st.color === "RED" && zone.inZone && sh.etaT > st.landfallGameT - 6) {
     sh.status = "stranded"; st.strandedTrucks++; emit(st, "ENGINE", "STRANDED", { shipmentId }); return;
   }
-  sh.status = "arrived";
+  sh.status = "arrived"; sh.arriveT = st.t;
   const byH0 = sh.etaT <= st.landfallGameT;
   if (sh.toKind === "shelter") deliver(st, sh.toSiteId, sh.commodity, sh.qty, byH0);
   else addStock(st, sh.toSiteId, sh.commodity, sh.qty);
@@ -286,6 +347,10 @@ export function applyAction(st: GameState, a: GameAction): ActionResult {
     case "FREEZE": freeze(st, a.payload.hours ?? 6); return { ok: true };
     case "UNFREEZE": unfreeze(st); return { ok: true };
     case "ROUTING_DECISION": st.routingDecision = a.payload.decision; if (a.payload.decision !== "accept") st.routingOrder = a.payload.decision === "negotiate"; emit(st, a.actor, "ROUTING_DECISION", a.payload); return { ok: true };
+    // Generic typed record (§8.5c Update/Report/Log menu actions that have no
+    // dedicated engine effect): logged with provenance so every action is on the
+    // ledger even when its operational effect is narrative in the demo.
+    case "RECORD": emit(st, a.actor, "RECORD", { record: a.payload?.record, detail: a.payload?.detail }); return { ok: true };
   }
   return { ok: false, reason: "unknown action" };
 }

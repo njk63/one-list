@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { useGame } from "../game/gameStore";
+import { RoleConsole } from "./RoleConsole";
 
 const SIAT: Record<string, string> = { BLUE: "#2563EB", GREEN: "#16A34A", YELLOW: "#EAB308", ORANGE: "#EA580C", RED: "#DC2626", AFTER: "#64748B" };
-const COMMODITIES = ["WAT", "FOD", "HYG", "NFI", "GEN", "SAW"];
-const COLORS = ["BLUE", "GREEN", "YELLOW", "ORANGE", "RED", "AFTER"];
 
 export function Control() {
   const { snap, connected, pin, setPin, connect, control } = useGame();
@@ -65,7 +64,7 @@ export function Control() {
           </div>
         </section>
 
-        <ActAsRole snap={snap} run={run} />
+        <RoleConsole snap={snap} run={run} />
 
         <section className="card">
           <h3>Scores (pact vs today)</h3>
@@ -106,43 +105,6 @@ export function Control() {
         </div>
       </section>
     </div>
-  );
-}
-
-function ActAsRole({ snap, run }: { snap: any; run: (t: string, p?: any) => void }) {
-  const [role, setRole] = useState("N1");
-  const [from, setFrom] = useState("CRM-CHI");
-  const [to, setTo] = useState("ACA-01");
-  const [commodity, setCommodity] = useState("WAT");
-  const [qty, setQty] = useState(10);
-  return (
-    <section className="card">
-      <h3>Act as role</h3>
-      <div className="btns">
-        <select value={role} onChange={(e) => setRole(e.target.value)}>
-          {snap.roles.map((r: any) => <option key={r.id} value={r.id}>{r.id} · {r.name}</option>)}
-        </select>
-      </div>
-      <div className="btns" style={{ gap: 6 }}>
-        <button className="btn ghost" onClick={() => run("act", { type: "APPROVE_NEEDS", actor: role })}>Approve needs</button>
-        <button className="btn ghost" onClick={() => run("act", { type: "ISSUE_WAIVER", actor: role })}>Issue waiver</button>
-      </div>
-      <div className="btns" style={{ gap: 6 }}>
-        {COLORS.map((c) => <button key={c} className="btn ghost" style={{ padding: "4px 7px" }} onClick={() => run("act", { type: "OVERRIDE_COLOR", actor: role, payload: { color: c } })}>{c[0] + c.slice(1, 3)}</button>)}
-      </div>
-      <div className="btns" style={{ gap: 6 }}>
-        {["accept", "negotiate", "reject"].map((d) => <button key={d} className="btn ghost" onClick={() => run("act", { type: "ROUTING_DECISION", actor: role, payload: { decision: d } })}>Routing: {d}</button>)}
-      </div>
-      <div style={{ marginTop: 8, fontSize: 12, color: "var(--muted)" }}>Dispatch</div>
-      <div className="btns" style={{ gap: 4, flexWrap: "wrap" }}>
-        <select value={from} onChange={(e) => setFrom(e.target.value)} style={{ maxWidth: 150 }}>{snap.sites.map((s: any) => <option key={s.id} value={s.id}>{s.id}</option>)}</select>
-        →
-        <select value={to} onChange={(e) => setTo(e.target.value)} style={{ maxWidth: 150 }}>{snap.sites.map((s: any) => <option key={s.id} value={s.id}>{s.id}</option>)}</select>
-        <select value={commodity} onChange={(e) => setCommodity(e.target.value)}>{COMMODITIES.map((c) => <option key={c}>{c}</option>)}</select>
-        <input type="number" value={qty} onChange={(e) => setQty(+e.target.value)} style={{ width: 60 }} />
-        <button className="btn" onClick={() => run("act", { type: "DISPATCH", actor: role, payload: { fromSiteId: from, toSiteId: to, commodity, qty } })}>Dispatch</button>
-      </div>
-    </section>
   );
 }
 
