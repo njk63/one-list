@@ -36,10 +36,7 @@ codes/all-caps/emoji (issue text names the commodity+destination, inject names i
 4", "Signal is now Orange", "Pact members only", full role names). **R33**: WCAG-AA contrast (brighter
 ink/haze, 90%-opaque glass, no opacity on text).
 
-## Restyle to DESIGN.md (2026-12-01) — condensed; see git 13b2b7f…82ac46d
-
-7-step build order: tokens+fonts · shared `components/design.tsx` · graphite `map/basemap.ts` · Explore
-floating rail/sheet/bottom bar + Explore/Scenario split · projector mockup · Control three columns.
+## Restyle to DESIGN.md (2026-12-01) — condensed; see git 13b2b7f…82ac46d. 7-step build order: tokens+fonts · shared `components/design.tsx` · graphite `map/basemap.ts` · Explore floating rail/sheet/bottom bar + Explore/Scenario split · projector mockup · Control three columns.
 
 ---
 
