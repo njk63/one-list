@@ -13,12 +13,11 @@ One milestone per session. Update this file before ending every session (see CLA
 
 **ALL M1–M4 + Review rounds 2–6 (R3–R21, Q4) DONE — lean-plan build complete.** (M5–M8 optional.)
 
-**Resume note (for a fresh session)**: everything through M4 + REVIEW.md rounds 2–6 (R3–R21) + Answer Q4
-are done, committed one-per-item, and pushed. 37/37 Vitest pass; Playwright verify-m4 / verify-action /
-verify-control / verify-map all pass. Reference run: 83% vs 0%, stranded 0, pledges 100%, recalled 0.
-Lean-plan build is complete; per the reviewer, next items are design/visual/usability changes from Nick's
-own testing (freeze Thu Dec 3 after the 8 pm dry run, bug-fixes only after). Process unchanged: new review
-notes land in `docs/REVIEW.md` (fix OPEN first); questions → `docs/QUESTIONS.md`; commit/push small+often.
+**Resume note (for a fresh session)**: M4 + REVIEW.md rounds 2–6 (R3–R21) + Answer Q4 done, committed
+one-per-item, pushed. 37/37 Vitest; Playwright verify-m4/action/control/map all pass. Reference run: 83%
+vs 0%, stranded 0, pledges 100%, recalled 0. Lean-plan build complete; per the reviewer, next are
+design/visual/usability changes from Nick's testing (freeze Thu Dec 3 after the 8 pm dry run, bug-fixes
+only after). Process: new notes land in `docs/REVIEW.md` (fix OPEN first); commit/push small+often.
 
 ---
 
