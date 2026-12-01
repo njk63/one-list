@@ -34,17 +34,12 @@ pass; Playwright verify-m4 / verify-action / verify-control / verify-map all pas
   water" / "11 pallets of water", "1 generator" / "20 generators". Also wordified the EOC
   "Requests pending" offer line.
 
-## Review round 3 — R12–R16 (2026-12-01, projector polish) — condensed; see git 27b2ab9…3c04f88
+## Review round 3 — R12–R16 (2026-12-01) — condensed; see git 27b2ab9…3c04f88
 
-One commit per item, Vitest + Playwright green each. Shared web formatter `web/src/format.ts`.
-
-- **R12** (27b2ab9): one `fmtH()` rounds game time to whole hours ("H-7") — killed "H-6.8000…" float
-  noise everywhere. **R13** (fc3d705): ticker → plain-language `fmtEvent()`; engine logs one REJECTED
-  per (actor, reason, color); bots memoize rejected dispatches (`botDispatch`) so they stop retrying.
-- **R14** (e4e7373): The List, task-list commitments, EOC "late", Offers read as words (owner · item ·
-  qty+unit · site · badge · time) via `pledgeLabel`/`qtyItem`/`eventKind`. **R15** (cc6b70a): RED round
-  (n=3.5) shows "Landfall", not "Round 3.5/4". **R16** (3c04f88): superseded by R17 — the capacity
-  recall now only touches GEN/NFI (was any commodity incl. chainsaws).
+Projector polish, shared web formatter `web/src/format.ts`. **R12**: `fmtH()` rounds game time to whole
+hours everywhere. **R13**: ticker → plain-language `fmtEvent()`; one REJECTED per (actor, reason, color);
+bots stop retrying rejected dispatches. **R14**: The List / commitments / EOC / Offers in words
+(`pledgeLabel`/`qtyItem`/`eventKind`). **R15**: RED round shows "Landfall". **R16**: superseded by R17.
 
 ---
 
