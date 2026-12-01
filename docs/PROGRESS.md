@@ -11,23 +11,42 @@ One milestone per session. Update this file before ending every session (see CLA
 | M3 | Action engine + presenter + Review | ✅ Done |
 | M4 | Team-run Control | ✅ Done |
 
-**ALL M1–M4 + Review rounds 2–6 (R3–R21, Q4) DONE — lean-plan build complete.** (M5–M8 optional.)
+**ALL M1–M4 + Review rounds 2–7 (R3–R23, Q4) DONE — lean-plan build complete.** (M5–M8 optional.)
 
-**Resume note (for a fresh session)**: M4 + REVIEW.md rounds 2–6 (R3–R21) + Answer Q4 done, committed
-one-per-item, pushed. 37/37 Vitest; Playwright verify-m4/action/control/map all pass. Reference run: 83%
+**Resume note (for a fresh session)**: M4 + REVIEW.md rounds 2–7 (R3–R23) + Answer Q4 done, committed
+one-per-item, pushed. 40/40 Vitest; Playwright verify-m4/action/control/map all pass. Reference run: 83%
 vs 0%, stranded 0, pledges 100%, recalled 0. Lean-plan build complete; per the reviewer, next are
 design/visual/usability changes from Nick's testing (freeze Thu Dec 3 after the 8 pm dry run, bug-fixes
 only after). Process: new notes land in `docs/REVIEW.md` (fix OPEN first); commit/push small+often.
 
 ---
 
+## Workshop hosting (R22)
+
+- **Primary**: the free Render URL (auto-deploys from `main`). Open `/control` and `/projector`
+  **~10 min before** the session to wake the instance; a client keep-alive (GET `/api/health` every 5 min
+  while either is open) holds it awake. **Never push to `main` during a live session** — a push redeploys
+  and resets the instance.
+- **Backup (no network needed)**: run `npm start` on the Control laptop and drag the `/projector` window
+  onto the projector display.
+
+## Review round 7 — R22–R23 (2026-12-01)
+
+- **R22** (1597deb): hosting back to Render `plan: free` (team won't pay); added GET `/api/health` + a
+  client keep-alive (every 5 min from `/control`//`/projector`) so the free instance doesn't sleep. Runbook
+  above.
+- **R23** (081ae2d): a Red-rule truck that can't arrive before H-6 now stops in place as **held** (new
+  status) at its H-6 position, not stranded on the spot; the H0 sweep strands it only if that position is
+  in the **core** zone, else it stays held. `shipmentVerification` held→Stale; +3 tests. Reference numbers
+  unchanged.
+
+---
+
 ## Review round 6 — R21 (2026-12-01)
 
-**R21** (d5d6830): H0 stranding now follows §8.3/§8.6(3) strictly — a truck is stranded only if (A) its
-current position OR destination is inside the **core** (hurricane-force) zone and not arrived (added
-`shipmentPos`; removed the plain inZone), or (B) it was stopped by a blocked road (`blockedRoad` flag)
-inside the TS-force zone. R20's recovery-convoy exclusion kept. Reference numbers unchanged → not
-regenerated. +5 tests.
+**R21** (d5d6830): H0 stranding follows §8.3/§8.6(3) strictly — stranded only if (A) position OR
+destination is in the **core** zone and not arrived (`shipmentPos`; removed plain inZone), or (B) stopped
+by a blocked road (`blockedRoad`) in the TS-force zone. R20 recovery-convoy exclusion kept. +5 tests.
 
 ---
 
@@ -78,30 +97,17 @@ Commitments Matrix, funder map, per-line AI review, hash chain.
   **`/cards`** (14 printable role cards). Done gate headless-verified (`scripts/verify-m4.mjs` +
   `verify-control.mjs`). The richer typed records deferred by Q6 were then built in review rounds 2–6.
 
-## M3 — Action engine (2026-12-01)
+## M3 — Action engine (2026-12-01) — condensed
 
-- **M3a ✅**: `data/scenario-delta26.json` (full §5–6: clock/rounds, forecast track, 8 municipalities,
-  road graph, 30 sites, holdings, 13 pledges, conversions, 4 injects, roles). `shared/src/scenario.ts`
-  (zod schema + loader with readable field errors + cross-ref checks). Vitest wired (`npm test`,
-  `vitest.config.ts`). **Test 1 passes** (schema loads; broken copy + dangling refs fail readably).
-- **M3b–d ✅ (engine)**: `shared/src/game/` — deterministic engine (seeded RNG, event queue, no
-  Date.now/Math.random): clock/colors, road graph + Dijkstra routing (reroute on block), §6.5 needs,
-  §9.1 impact, standing-pledge auto-fire → shipments, last-mile, landfall losses + stranding (§8.3),
-  §8.6 four metrics, §8.7 today-baseline, §8.1 hard-rule checks. Policy + pact-ideal bots (§8.8).
-  Headless runner + `scripts/reference-run.ts` → `data/reference-run.json`. **Reference run: pact 83% /
-  today 0% before landfall, stranded 3, pledges kept 100%.** **Vitest: 14 tests pass — acceptance 1, 2,
-  3, 4, 6.** (`npm test`)
-- **M3e ✅ (web Action mode)**: `shared/src/game/timeline.ts` builds a deterministic playback timeline
-  (the pact-ideal reference run) client-side from `/api/scenario/delta26`. Topbar Explore/Action/Review
-  switch; `web/src/action/` (useAction controller + ActionBar). Map overlays update per frame:
-  **§9.1 impact bubbles (AI-layer violet tag, toggleable)**, shelter coverage pins (red→green),
-  moving shipment dots, storm position + forecast track. Bottom bar: color timeline, Step / Auto-play /
-  scrub, **§9.2 needs AI-draft → EOC-approved** status, score strip (shelter needs met now + before
-  landfall **pact vs today**, stranded, pledges, duplicates), inject banners, illustrative badge.
-  Review loads the run paused at landfall. **Headless-verified (Playwright)**: impact/shelters/shipments/
-  storm/track all render in Action mode (`scripts/verify-action.mjs`).
-- **M3 done gate met**: acceptance tests 2,3,4,6 pass + bots finish a headless game with scores.
-  (Q4/Q5 logged; Q4 later resolved to null+n/a per the reviewer — see Review round 2.)
+- **M3a** `data/scenario-delta26.json` (full §5–6) + `shared/src/scenario.ts` (zod schema/loader, test 1).
+- **M3b–d** deterministic engine `shared/src/game/` (seeded RNG, event queue): clock/colors, Dijkstra
+  routing, §6.5 needs, §9.1 impact, standing-pledge auto-fire, last-mile, landfall losses/stranding,
+  §8.6 four metrics, §8.7 today-baseline, §8.1 hard rules; policy + pact-ideal bots; headless runner +
+  `reference-run.ts`. **Acceptance 1–4, 6 pass.**
+- **M3e** web Action mode: `timeline.ts` deterministic playback; Explore/Action/Review switch;
+  `web/src/action/` map overlays (impact bubbles, coverage pins, moving shipments, storm+track), bottom
+  bar (timeline, Step/Auto-play/scrub, §9.2 needs AI-draft→EOC-approved, score strip pact-vs-today,
+  injects, illustrative badge). Headless-verified (`verify-action.mjs`). (Q4/Q5 logged; Q4 → null+n/a.)
 
 ## M2 fixes (2026-12-01, autopilot) — condensed; see git c39cdde/debb145
 
