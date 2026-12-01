@@ -7,9 +7,57 @@ One milestone per session. Update this file before ending every session (see CLA
 | # | Milestone | State |
 |---|---|---|
 | M1 | Regional baseline data | ✅ Done (+ gap fixes) |
-| M2 | Explore map | 🔵 In progress |
-| M3 | Action engine + presenter + Review | ⬜ |
+| M2 | Explore map | ✅ Done |
+| M3 | Action engine + presenter + Review | ⬜ Next |
 | M4 | Team-run Control | ⬜ |
+
+---
+
+## M2 — Explore map ✅ (2026-12-01)
+
+**Server** (`server/`, Express + better-sqlite3, no runtime network): serves the built web app,
+`/geo/*` static, and a read API — `GET /api/meta` (countries, layers, sources, admin areas),
+`/api/sites.geojson` (5152 sites), `/api/country/:code` (annex + counts), `/api/versions`, and
+PIN-protected `POST /api/admin/site` which mutates the live row **and appends a baseline version**
+(audit: who/when/what). SPA fallback for client routes.
+
+**Web** (`web/`, Vite + React 18 + MapLibre GL + Zustand; plain CSS, see deviation):
+- Full-screen MapLibre map. Basemap = OpenFreeMap dark (live); **offline fallback**: if the style
+  doesn't load in 6 s it re-inits with a local background style, and the admin-0 land fill + all data
+  layers render regardless, so the map works with no network (non-negotiable #1).
+- Left **layer panel** grouped by owner (Hazard · Government · NGOs · Companies · Pact) with toggles,
+  owner color, source id, and a **tier lock** on Member layers. Color-areas-by (population · risk ·
+  readiness tier · early-action; last two gated to Member). Admin-2-by-vulnerability toggle (lazy-loaded).
+- **Point clustering** below z7 (all sites in one clustered source; unclustered points colored by actor,
+  red ring = in impact zone). Hover tooltip; click site → **detail panel**; click country → **country
+  panel** (annex + per-kind counts + sources) that flies/zooms in.
+- **Cross-border summary**: shift-click countries or **draw a polygon** (turf point-in-polygon) → totals
+  (countries, admin-2 count, population, lead receivers, warehouse pallets, early-action plans N-of-M,
+  exception-lane) + per-kind site counts + CSV export.
+- **Access-tier switch** (Public/Member/EOC) hides Pact fields + locks Member layers/color-bys.
+- **URL state** (center/zoom/layers-off/tier/colorBy/selection) via the hash, so a view is shareable.
+- Persistent **illustrative badge**; regional-body outline (CDEMA/CEPREDENAC/both) under the Pact layer.
+- `/about` (what's real vs illustrative + full sources & layers tables) and `/admin` (PIN, edit/move a
+  site → new version, version-history table).
+
+**Deploy**: `render.yaml` (auto-deploy from main; `npm install --include=dev && npm run build` → `npm start`).
+`tsx` moved to runtime deps so `npm start` runs the TS server after Render prunes. Committed DB + geo =
+no fetch at deploy.
+
+**Verified**: typecheck (shared/scripts/server/web) + `vite build` clean; server API smoke-tested
+(meta, sites, country, geo static, SPA fallback, admin 401/200 + versioning + persistence). **Not
+verified**: live map *rendering* — no browser automation in this environment (Kapture extension absent).
+Confirm visually with `npm run dev:server` + `npm run dev:web` (or the hosted URL).
+
+**Deviations / shortcuts**
+- **Plain CSS instead of Tailwind** (§12.1 lists Tailwind): avoids a build-plugin dependency so the app
+  builds/runs offline first-try; palette matches §11 exactly. Revisit if Tailwind is wanted.
+- Area summary supports polygon + multi-country select; **forecast-cone / historical-track buffer**
+  selection deferred to M3 (cone is Action-mode). Polygon population uses country totals of touched
+  countries (sites have no admin-2 join client-side).
+- `/admin` edits mutate the live row + record a version (audit); **viewing an earlier version's rows**
+  (full row-level time-travel) is not implemented — noted for later.
+- Web bundle 991 KB (278 KB gz), mostly MapLibre — fine for laptop/projector; phone budget is M5.
 
 ---
 
@@ -40,69 +88,28 @@ DB now: sites=5152 (was 4276), sources=17. Rebuild unchanged commands (`fetch:os
 
 **What was built**
 
-- **Monorepo scaffold** (npm workspaces): root `package.json`, `tsconfig.base.json`, `.env.example`
-  (PORT/CONTROL_PIN/ROOM_CODE/GAME_RATE/ANTHROPIC_API_KEY placeholders), `.gitignore` updated for
-  SQLite sidecars. Workspaces: `shared`, `scripts` (server/web land in M2).
-- **`shared/src/types.ts`** — core enums (§12.3) + baseline-table types (Country, AdminArea, Site,
-  Holding, PledgeBaseline, Road, LayerRow, Source, BaselineVersion).
-- **Fetch scripts** (`scripts/`, each timeboxed, each records a `sources` row, each falls back per §6.0):
-  - `fetch-geodata.ts` — Natural Earth 10m (admin0/1, places, airports, ports, roads) clipped to the
-    region + geoBoundaries gbOpen ADM2 for all 13 MAIN countries. Emits GeoJSON to `data/geo/` plus
-    geometry-free sidecar tables (`data/raw/admin1-areas.json`, `admin2-areas.json`) so build-baseline
-    never parses big geometry.
-  - `fetch-hurdat.ts` — NHC HURDAT2 (discovers the latest Atlantic + NE-Pacific files dynamically),
-    keeps the named storms only.
-  - `fetch-osm.ts` — Overpass hospitals + brand stores, per-country timeout, endpoint fallback, skip on fail.
-  - `fetch-populations.ts` — DataMéxico/INEGI municipal population (timebox 30 min, null on fail).
-  - `fetch-risk.ts` — INFORM country-level risk → illustrative fallback (labeled).
-  - `optimize-geo.ts` — re-simplifies + quantizes coordinates (~100 m) to hold the ≤15 MB bundle target.
-- **`build-baseline.ts`** — creates the full SQLite schema (countries, admin_areas, sites, holdings,
-  pledges_baseline, roads, layers, sources, baseline_versions), seeds the §6.0 Country Readiness table
-  (`scripts/seed/countries.ts`, incl. `regionalBody` + early-action CHF) and regional hubs
-  (`scripts/seed/hubs.ts`), ingests all fetched data, writes **baseline version 1**. Degrades: runs
-  and produces a valid DB even with zero fetched data (every raw read guarded).
+- Monorepo scaffold (npm workspaces `shared`, `scripts`), `shared/src/types.ts` (core §12.3 enums +
+  baseline-table types), `.env.example`.
+- Fetch scripts (`scripts/`, each timeboxed, records a `sources` row, falls back per §6.0): `fetch-geodata`
+  (Natural Earth 10m admin0/1 + places/airports/ports/roads, clipped; geoBoundaries ADM2 ×13; emits
+  geometry-free sidecars so build never parses big geometry), `fetch-hurdat` (latest files auto-discovered;
+  named storms only), `fetch-osm`, `fetch-populations`, `fetch-risk`, `optimize-geo` (simplify + 0.001
+  precision → ≤15 MB bundle; admin-2 28 MB→2.1 MB).
+- `build-baseline` creates the full schema (countries, admin_areas, sites, holdings, pledges_baseline,
+  roads, layers, sources, baseline_versions), seeds the §6.0 Country Readiness table + hubs, writes
+  **version 1**, degrades to a valid DB with zero fetched data.
 
-**Where it lives**: `data/onelist.db` (1.9 MB, committed), `data/geo/*.geojson` (5.1 MB total, committed),
-raw downloads cached in `data/raw/` (gitignored).
+**Where it lives**: `data/onelist.db` + `data/geo/*.geojson` (committed, ~7 MB total); raw cache in
+`data/raw/` (gitignored). **All 5 historical tracks found**; country population from NE POP_EST (REAL).
 
-**Build result (this run)**
-- countries=14, admin_areas=5168 (231 admin-1 + 4937 admin-2), sites=4276
-  (14 EOC, 6 regional hubs, 3850 hospitals, 168 stores, 115 airports, 123 ports), layers=5, sources=15.
-- Historical tracks: Otis 2023, Melissa 2025, Julia 2022, Eta 2020, Iota 2020 — all 5 found.
-- Country population from Natural Earth POP_EST (REAL); risk index per country.
+**Fell back / failed** (recorded in `sources`): `datamexico-pop` → fallback (admin-2 pop = n/a; country
+totals from NE); `inform-risk` → labeled illustrative vulnerability (needs illustrative badge in UI).
+OSM coverage/partials: see the gap-fix section above (now 9 hospital + 8 store countries).
 
-**Data sources that fell back / failed**
-- `datamexico-pop` → **fallback**: DataMéxico API unreachable (endpoint shape uncertain). Admin-2
-  population left null → renders "n/a"; country totals come from Natural Earth. Revisit with a confirmed
-  DataMéxico cube/measure, or Kontur (HDX) per §6.0.
-- `inform-risk` → **illustrative**: INFORM API returned nothing usable; vulnerability is a labeled
-  illustrative index for all 13 countries (spec-sanctioned fallback). Must carry the illustrative badge in UI.
-- `osm-stores` → **partial**: Overpass was heavily 502/rate-limiting today. Stores fetched for BLZ, SLV, NIC
-  only (168). `osm-hospitals` partial too: MEX, GTM, SLV, HND, CRI (3850). Re-run `fetch-osm` when
-  Overpass is healthier to fill the rest; source rows mark these "may be incomplete".
+**Known quirks**: `roads`/`holdings`/`pledges_baseline` tables empty until M3/M4 (NE roads are the
+`data/geo/roads.geojson` layer only); geoBoundaries JAM ADM2 = 827 electoral units (source quirk, MEX=2457
+correct); Lesser Antilles = one grouped row `LCA_GROUP`; EOC/hub coords are "approx." capitals.
 
-**Deviations / shortcuts / known quirks**
-- `roads`, `holdings`, `pledges_baseline` tables are created but empty — populated from the scenario in M3/M4.
-  Natural Earth roads exist only as the `data/geo/roads.geojson` map layer for now.
-- geoBoundaries Jamaica ADM2 returns 827 units (electoral divisions, not the 14 parishes) — a source quirk,
-  accepted as-is. MEX=2457 municipios is correct.
-- Belize's `regionalBody` is listed under BOTH CDEMA and CEPREDENAC in §6.0; stored as **CDEMA** (full CDEMA
-  Participating State), single-valued. Revisit if the panel needs to show both.
-- `admin2.geojson` was 28 MB raw-simplified; `optimize-geo` (5% + 0.001 precision) cut it to 2.1 MB.
-- Lesser Antilles are one grouped country row (`LCA_GROUP`) per §6.0; EOC anchored at CDEMA CU, Barbados.
-- EOC/hub coordinates are capital/known-site approximations, tagged "approx." in `source_tag`.
-
-**Rebuild commands**
-```
-npm install
-npm run fetch:all      # or individually: fetch:geodata / fetch:hurdat / fetch:populations / fetch:risk / fetch:osm
-npx tsx scripts/optimize-geo.ts
-npm run build:baseline
-```
-(Fetches hit the network once at build time; the app never fetches at runtime except basemap tiles.)
-
-**Next steps (M2 — Explore map)**: read specs 01, 03, 02. Stand up server (Express + SQLite read) + web
-(Vite/React/MapLibre). Render the layers from `data/geo/` + DB; clustering; country panel (opens over the
-map) seeded from `countries`; cross-border area summary; access tiers; URL state; `/admin` (each edit →
-new baseline version); `/about` showing the `sources` table. Deploy to the hosted URL from M2 onward.
+**Rebuild**: `npm install && npm run fetch:all && npx tsx scripts/optimize-geo.ts && npm run build:baseline`
+(network only at build time; never at runtime except basemap tiles).
 Fill the `osm-stores`/`osm-hospitals` gaps by re-running `fetch-osm` when Overpass is up.

@@ -9,7 +9,9 @@
   },
   "workspaces": [
     "shared",
-    "scripts"
+    "scripts",
+    "server",
+    "web"
   ],
   "scripts": {
     "fetch:geodata": "tsx scripts/fetch-geodata.ts",
@@ -19,16 +21,22 @@
     "fetch:risk": "tsx scripts/fetch-risk.ts",
     "fetch:all": "npm run fetch:geodata && npm run fetch:hurdat && npm run fetch:populations && npm run fetch:risk && npm run fetch:osm",
     "build:baseline": "tsx scripts/build-baseline.ts",
-    "baseline": "npm run fetch:all ; npm run build:baseline"
+    "baseline": "npm run fetch:all ; npm run build:baseline",
+    "dev:web": "npm -w @one-list/web run dev",
+    "dev:server": "tsx watch server/src/index.ts",
+    "build": "npm -w @one-list/web run build",
+    "start": "node --import tsx server/src/index.ts"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.11",
+    "@types/express": "^5.0.0",
     "@types/node": "^22.10.0",
-    "tsx": "^4.19.2",
+    "mapshaper": "^0.6.102",
     "typescript": "^5.7.2"
   },
   "dependencies": {
     "better-sqlite3": "^11.7.0",
-    "mapshaper": "^0.6.102"
+    "express": "^4.21.2",
+    "tsx": "^4.19.2"
   }
 }

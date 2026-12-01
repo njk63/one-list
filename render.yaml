@@ -1,0 +1,21 @@
+# Render deploy (auto-deploys from main). Railway works too: it runs `npm start`
+# and provides $PORT the same way. The committed data/onelist.db + data/geo mean
+# no data fetch is needed at deploy time.
+services:
+  - type: web
+    name: one-list
+    runtime: node
+    plan: free
+    # --include=dev so Vite is available for the build (Render sets NODE_ENV=production).
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: CONTROL_PIN
+        sync: false        # set a real PIN in the Render dashboard
+      - key: ROOM_CODE
+        value: DELTA26
+      - key: GAME_RATE
+        value: "3"

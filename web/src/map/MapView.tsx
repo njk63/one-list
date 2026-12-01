@@ -1,0 +1,332 @@
+import { useEffect, useRef } from "react";
+import maplibregl, { Map as MLMap, GeoJSONSource, Popup, StyleSpecification } from "maplibre-gl";
+import { useStore } from "../store";
+import { sitesOnce } from "../api";
+import { ACTOR_COLOR, TIER_COLOR, LAYER_GROUPS, ramp } from "../colors";
+import type { CountryRow, AdminAreaRow } from "../types";
+
+const OPENFREEMAP = "https://tiles.openfreemap.org/styles/dark";
+const LAND = "#172036";
+const LAND_SELECTED = "#1f2d4d";
+
+function localStyle(): StyleSpecification {
+  return {
+    version: 8,
+    glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+    sources: {},
+    layers: [{ id: "bg", type: "background", paint: { "background-color": "#0b1220" } }],
+  };
+}
+
+// Which site kinds are currently visible, from the owner-group toggles.
+function enabledKinds(layerOn: Record<string, boolean>): string[] {
+  const out: string[] = [];
+  for (const g of LAYER_GROUPS) if (layerOn[g.id]) out.push(...g.kinds);
+  return out;
+}
+
+// Fill-color expression for the admin-0 choropleth given the color-by metric.
+function fillExpr(colorBy: string): any {
+  if (colorBy === "tier") {
+    return ["match", ["get", "tier"],
+      "Ready", TIER_COLOR.Ready, "Add a business seat", TIER_COLOR["Add a business seat"],
+      "Exception lane", TIER_COLOR["Exception lane"], LAND];
+  }
+  const prop = colorBy === "population" ? "pop_n" : colorBy === "risk" ? "risk" : colorBy === "early_action" ? "ea_n" : null;
+  if (!prop) return LAND;
+  const stops = [0, 0.25, 0.5, 0.75, 1];
+  const interp: any = ["interpolate", ["linear"], ["get", prop]];
+  for (const s of stops) interp.push(s, ramp(s));
+  // Missing data is stored as the sentinel -1 (MapLibre expressions don't take null).
+  return ["case", ["<", ["get", prop], 0], LAND, interp];
+}
+
+export function MapView() {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<MLMap | null>(null);
+  const popupRef = useRef<Popup | null>(null);
+  const readyRef = useRef(false);
+  const drawRef = useRef<{ on: boolean; pts: [number, number][] }>({ on: false, pts: [] });
+
+  // mount
+  useEffect(() => {
+    const st = useStore.getState();
+    let fellBack = false;
+
+    const make = (style: string | StyleSpecification) => new maplibregl.Map({
+      container: containerRef.current!,
+      style,
+      center: [st.view.lng, st.view.lat],
+      zoom: st.view.zoom,
+      attributionControl: { compact: true },
+    });
+
+    let map = make(OPENFREEMAP);
+    mapRef.current = map;
+    popupRef.current = new maplibregl.Popup({ closeButton: false, closeOnClick: false, maxWidth: "260px" });
+
+    const fallbackTimer = setTimeout(() => {
+      if (!fellBack && !map.isStyleLoaded()) {
+        fellBack = true;
+        useStore.getState().setBasemapOnline(false);
+        map.remove();
+        map = make(localStyle());
+        mapRef.current = map;
+        map.on("load", () => onLoad(map));
+      }
+    }, 6000);
+
+    const onLoad = async (m: MLMap) => {
+      clearTimeout(fallbackTimer);
+      try { await addData(m); } catch (e) { console.error("addData failed", e); }
+      readyRef.current = true;
+      wireInteractions(m);
+      applyAll(m);
+    };
+    map.on("load", () => { useStore.getState().setBasemapOnline(!fellBack); onLoad(map); });
+    map.on("error", (e) => { /* tile errors are non-fatal; land + data still render */ void e; });
+
+    return () => { clearTimeout(fallbackTimer); map.remove(); mapRef.current = null; readyRef.current = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ── load + merge data, add sources/layers ──────────────────────────────────
+  async function addData(m: MLMap) {
+    const meta = useStore.getState().meta!;
+    const countryByCode = new Map<string, CountryRow>(meta.countries.map((c) => [c.code, c]));
+    const areaById = new Map<string, AdminAreaRow>(meta.adminAreas.map((a) => [a.id, a]));
+
+    const [admin0, admin1, sites, tracks] = await Promise.all([
+      fetch("/geo/admin0.geojson").then((r) => r.json()),
+      fetch("/geo/admin1.geojson").then((r) => r.json()).catch(() => null),
+      fetch("/api/sites.geojson").then((r) => r.json()),
+      fetch("/geo/tracks.geojson").then((r) => r.json()).catch(() => null),
+    ]);
+
+    // merge country metrics into admin0, normalizing population + early-action to 0..1.
+    const pops = meta.countries.map((c) => c.population ?? 0).filter((v) => v > 0);
+    const maxLogPop = Math.log10(Math.max(10, ...pops));
+    const eas = meta.countries.map((c) => c.early_action_chf ?? 0).filter((v) => v > 0);
+    const maxEa = Math.max(1, ...eas);
+    for (const f of admin0.features) {
+      const iso = f.properties?.ADM0_A3 ?? f.properties?.adm0_a3;
+      const c = countryByCode.get(iso);
+      f.properties = f.properties || {};
+      f.properties.iso = iso;
+      if (c) {
+        f.properties.name = c.name; f.properties.tier = c.tier; f.properties.risk = c.risk_index ?? -1;
+        f.properties.body = c.regional_body ?? "";
+        f.properties.pop_n = c.population ? Math.log10(c.population) / maxLogPop : -1;
+        f.properties.ea_n = c.early_action_chf ? c.early_action_chf / maxEa : -1;
+        f.properties.inPact = 1;
+      } else { f.properties.inPact = 0; f.properties.pop_n = -1; f.properties.ea_n = -1; f.properties.risk = -1; f.properties.tier = ""; f.properties.body = ""; }
+    }
+
+    m.addSource("admin0", { type: "geojson", data: admin0 });
+    m.addLayer({ id: "admin0-fill", type: "fill", source: "admin0",
+      paint: { "fill-color": LAND, "fill-opacity": ["case", ["==", ["get", "inPact"], 1], 0.85, 0.5] } });
+    m.addLayer({ id: "admin0-line", type: "line", source: "admin0",
+      paint: { "line-color": "#334155", "line-width": 0.6 } });
+    // Pact: regional-body outline (CDEMA / CEPREDENAC / both).
+    m.addLayer({ id: "pact-body", type: "line", source: "admin0",
+      filter: ["!=", ["get", "body"], ""],
+      paint: { "line-width": 2.2, "line-color": ["match", ["get", "body"],
+        "CDEMA", "#22D3EE", "CEPREDENAC", "#F472B6", "CDEMA+CEPREDENAC", "#A78BFA", "#64748B"] } });
+
+    if (admin1) { m.addSource("admin1", { type: "geojson", data: admin1 });
+      m.addLayer({ id: "admin1-line", type: "line", source: "admin1", minzoom: 5,
+        paint: { "line-color": "#2b3a55", "line-width": 0.5 } }); }
+
+    // admin-2 choropleth (toggle), colored by vulnerability.
+    m.addSource("admin2", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    m.addLayer({ id: "admin2-fill", type: "fill", source: "admin2", layout: { visibility: "none" },
+      paint: { "fill-color": ["case", ["<", ["get", "vuln"], 0], LAND,
+        ["interpolate", ["linear"], ["get", "vuln"], 0, ramp(0.1), 0.5, ramp(0.5), 1, ramp(1)]], "fill-opacity": 0.6 } });
+
+    // hazard: historical tracks
+    if (tracks) { m.addSource("tracks", { type: "geojson", data: tracks });
+      m.addLayer({ id: "tracks-line", type: "line", source: "tracks",
+        paint: { "line-color": "#94A3B8", "line-width": 1.6, "line-dasharray": [2, 1.5], "line-opacity": 0.8 } });
+      m.addLayer({ id: "tracks-label", type: "symbol", source: "tracks",
+        layout: { "symbol-placement": "line", "text-field": ["concat", ["get", "name"], " ", ["get", "year"]], "text-size": 11 },
+        paint: { "text-color": "#cbd5e1", "text-halo-color": "#0b1220", "text-halo-width": 1 } }); }
+
+    // sites (clustered)
+    m.addSource("sites", { type: "geojson", data: sites, cluster: true, clusterRadius: 46, clusterMaxZoom: 6 });
+    m.addLayer({ id: "clusters", type: "circle", source: "sites", filter: ["has", "point_count"],
+      paint: { "circle-color": "#334155", "circle-stroke-color": "#64748B", "circle-stroke-width": 1,
+        "circle-radius": ["step", ["get", "point_count"], 14, 50, 18, 500, 24, 2000, 30] } });
+    m.addLayer({ id: "cluster-count", type: "symbol", source: "sites", filter: ["has", "point_count"],
+      layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 12 }, paint: { "text-color": "#F1F5F9" } });
+    m.addLayer({ id: "sites-pt", type: "circle", source: "sites", filter: ["!", ["has", "point_count"]],
+      paint: {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, 3, 10, 6],
+        "circle-color": ["match", ["get", "actor"], "GOV", ACTOR_COLOR.GOV, "NGO", ACTOR_COLOR.NGO, "COMPANY", ACTOR_COLOR.COMPANY, "#A78BFA"],
+        "circle-stroke-color": ["case", ["==", ["get", "inImpactZone"], true], "#EF4444", "#0b1220"],
+        "circle-stroke-width": ["case", ["==", ["get", "inImpactZone"], true], 1.6, 0.6],
+      } });
+
+    // store admin2 features for lazy toggle
+    (m as any)._areaById = areaById;
+  }
+
+  // lazy-load admin-2 geometry the first time it's shown
+  async function ensureAdmin2(m: MLMap) {
+    const src = m.getSource("admin2") as GeoJSONSource;
+    if ((m as any)._admin2Loaded) return;
+    (m as any)._admin2Loaded = true;
+    const fc = await fetch("/geo/admin2.geojson").then((r) => r.json());
+    const areaById: Map<string, AdminAreaRow> = (m as any)._areaById;
+    for (const f of fc.features) {
+      const a = areaById.get(f.properties?._id);
+      f.properties.vuln = a?.vulnerability ?? -1;
+      f.properties.pop = a?.population ?? -1;
+    }
+    src.setData(fc);
+  }
+
+  // ── interactions ────────────────────────────────────────────────────────────
+  function wireInteractions(m: MLMap) {
+    const sel = () => useStore.getState().select;
+
+    m.on("click", "clusters", (e) => {
+      if (drawRef.current.on) return;
+      const f = m.queryRenderedFeatures(e.point, { layers: ["clusters"] })[0];
+      const id = f.properties!.cluster_id;
+      (m.getSource("sites") as GeoJSONSource).getClusterExpansionZoom(id).then((z) => {
+        m.easeTo({ center: (f.geometry as any).coordinates, zoom: z });
+      });
+    });
+
+    m.on("mouseenter", "sites-pt", (e) => {
+      m.getCanvas().style.cursor = "pointer";
+      const f = e.features![0]; const p = f.properties as any;
+      const num = p.capacityPeople ? `${(+p.capacityPeople).toLocaleString()} people` : p.capacityPallets ? `${p.capacityPallets} pallets` : p.owner;
+      popupRef.current!.setLngLat((f.geometry as any).coordinates)
+        .setHTML(`<strong>${p.name}</strong><br>${p.owner !== "—" ? p.owner + " · " : ""}${num}`).addTo(m);
+    });
+    m.on("mouseleave", "sites-pt", () => { m.getCanvas().style.cursor = ""; popupRef.current!.remove(); });
+    m.on("click", "sites-pt", (e) => { if (drawRef.current.on) return; sel()({ type: "site", id: e.features![0].properties!.id }); });
+
+    m.on("click", "admin0-fill", (e) => {
+      if (drawRef.current.on) return;
+      const iso = e.features![0].properties!.iso as string;
+      const inPact = e.features![0].properties!.inPact;
+      if (!inPact) return;
+      if (e.originalEvent.shiftKey) useStore.getState().toggleSummaryCountry(iso);
+      else sel()({ type: "country", code: iso });
+    });
+    m.on("mouseenter", "admin0-fill", () => { if (!drawRef.current.on) m.getCanvas().style.cursor = "pointer"; });
+    m.on("mouseleave", "admin0-fill", () => { m.getCanvas().style.cursor = ""; });
+
+    // polygon draw for area summary
+    m.on("click", (e) => {
+      if (!drawRef.current.on) return;
+      drawRef.current.pts.push([e.lngLat.lng, e.lngLat.lat]);
+      updateDraw(m);
+    });
+    m.on("dblclick", (e) => {
+      if (!drawRef.current.on) return;
+      e.preventDefault();
+      finishDraw(m);
+    });
+
+    m.on("moveend", () => {
+      const c = m.getCenter();
+      useStore.getState().setView({ lng: c.lng, lat: c.lat, zoom: m.getZoom() });
+    });
+  }
+
+  function updateDraw(m: MLMap) {
+    const pts = drawRef.current.pts;
+    const data: GeoJSON.Feature = { type: "Feature", properties: {},
+      geometry: pts.length >= 3 ? { type: "Polygon", coordinates: [[...pts, pts[0]]] } : { type: "LineString", coordinates: pts } as any };
+    (m.getSource("draw") as GeoJSONSource).setData(data);
+  }
+  function finishDraw(m: MLMap) {
+    const pts = drawRef.current.pts;
+    if (pts.length >= 3) useStore.getState().setSummaryPolygon({ type: "Polygon", coordinates: [[...pts, pts[0]]] });
+    drawRef.current = { on: false, pts: [] };
+    (m.getSource("draw") as GeoJSONSource)?.setData({ type: "FeatureCollection", features: [] });
+    m.getCanvas().style.cursor = "";
+  }
+
+  // ── reactive styling from the store ─────────────────────────────────────────
+  function applyAll(m: MLMap) {
+    const s = useStore.getState();
+    // site visibility by owner group
+    const kinds = enabledKinds(s.layerOn);
+    m.setFilter("sites-pt", ["all", ["!", ["has", "point_count"]], ["in", ["get", "kind"], ["literal", kinds]]]);
+    // hazard
+    const hz = s.layerOn["layer-hazard"] ? "visible" : "none";
+    for (const id of ["tracks-line", "tracks-label"]) if (m.getLayer(id)) m.setLayoutProperty(id, "visibility", hz);
+    // pact body outline
+    if (m.getLayer("pact-body")) m.setLayoutProperty("pact-body", "visibility", s.layerOn["layer-pact"] ? "visible" : "none");
+    // choropleth
+    m.setPaintProperty("admin0-fill", "fill-color", fillExpr(s.colorBy));
+    // admin2
+    if (m.getLayer("admin2-fill")) m.setLayoutProperty("admin2-fill", "visibility", s.showAdmin2 ? "visible" : "none");
+  }
+
+  const layerOn = useStore((s) => s.layerOn);
+  const colorBy = useStore((s) => s.colorBy);
+  const showAdmin2 = useStore((s) => s.showAdmin2);
+  const selection = useStore((s) => s.selection);
+  const summaryCountries = useStore((s) => s.summaryCountries);
+
+  useEffect(() => { const m = mapRef.current; if (m && readyRef.current) applyAll(m);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layerOn, colorBy]);
+
+  useEffect(() => {
+    const m = mapRef.current; if (!m || !readyRef.current) return;
+    if (showAdmin2) ensureAdmin2(m).then(() => applyAll(m)); else applyAll(m);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showAdmin2]);
+
+  // highlight selected country + fly
+  useEffect(() => {
+    const m = mapRef.current; if (!m || !readyRef.current) return;
+    const code = selection?.type === "country" ? selection.code : null;
+    m.setPaintProperty("admin0-fill", "fill-opacity",
+      ["case", ["==", ["get", "iso"], code ?? "∅"], 1, ["case", ["==", ["get", "inPact"], 1], 0.85, 0.5]]);
+    if (selection?.type === "country") {
+      const meta = useStore.getState().meta!;
+      const c = meta.countries.find((x) => x.code === selection.code);
+      if (c) m.flyTo({ center: [c.eoc_lon, c.eoc_lat], zoom: Math.max(5.2, m.getZoom()) });
+    }
+    if (selection?.type === "site") {
+      const id = selection.id;
+      sitesOnce().then((fc) => {
+        const feat = fc.features.find((f) => (f.properties as any).id === id);
+        if (feat) m.flyTo({ center: (feat.geometry as any).coordinates, zoom: Math.max(9, m.getZoom()) });
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selection]);
+
+  // outline shift-click summary countries
+  useEffect(() => {
+    const m = mapRef.current; if (!m || !readyRef.current || !m.getLayer("admin0-line")) return;
+    m.setPaintProperty("admin0-line", "line-color",
+      summaryCountries.length ? ["case", ["in", ["get", "iso"], ["literal", summaryCountries]], "#EAB308", "#334155"] : "#334155");
+    m.setPaintProperty("admin0-line", "line-width",
+      summaryCountries.length ? ["case", ["in", ["get", "iso"], ["literal", summaryCountries]], 2.4, 0.6] : 0.6);
+  }, [summaryCountries]);
+
+  // expose a draw-start hook on window for the toolbar button
+  useEffect(() => {
+    (window as any).__startDraw = () => {
+      const m = mapRef.current; if (!m) return;
+      if (!m.getSource("draw")) {
+        m.addSource("draw", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+        m.addLayer({ id: "draw-fill", type: "fill", source: "draw", paint: { "fill-color": "#EAB308", "fill-opacity": 0.15 } });
+        m.addLayer({ id: "draw-line", type: "line", source: "draw", paint: { "line-color": "#EAB308", "line-width": 1.5 } });
+      }
+      drawRef.current = { on: true, pts: [] };
+      m.getCanvas().style.cursor = "crosshair";
+    };
+  }, []);
+
+  return <div id="map" ref={containerRef} />;
+}
