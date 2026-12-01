@@ -40,7 +40,10 @@ export function computeNeeds(scn: Scenario, category: number, occupancyMult: Rec
   return out;
 }
 
-export interface MuniImpact { code: string; name: string; lat: number; lon: number; affected: number; ratio: number; band: "Low" | "Moderate" | "High" | "Severe" }
+export type ImpactBand = "Low" | "Moderate" | "High" | "Severe" | "n/a";
+// affected is null where the municipality population was not fetched (Q4): the
+// shading still shows the storm band, but the people estimate renders "n/a".
+export interface MuniImpact { code: string; name: string; lat: number; lon: number; affected: number | null; ratio: number; band: ImpactBand; popMissing: boolean }
 
 // §9.1 AI-layer impact estimate per municipality (deterministic, documented).
 export function computeImpact(scn: Scenario, category: number): MuniImpact[] {
@@ -57,8 +60,9 @@ export function computeImpact(scn: Scenario, category: number): MuniImpact[] {
     if (best <= rHur) ratio = 0.55 * catScale;
     else if (best <= rTS) ratio = 0.25 * catScale * (1 - (best - rHur) / Math.max(1, rTS - rHur) * 0.5);
     else ratio = 0.05 * catScale * Math.max(0, 1 - (best - rTS) / 150);
-    const affected = Math.round(m.population * ratio * (0.6 + 0.4 * m.vulnerability));
-    const band = ratio >= 0.4 ? "Severe" : ratio >= 0.2 ? "High" : ratio >= 0.08 ? "Moderate" : "Low";
-    return { code: m.code, name: m.name, lat: m.lat, lon: m.lon, affected, ratio: +ratio.toFixed(3), band };
+    const popMissing = m.population == null;
+    const affected = popMissing ? null : Math.round(m.population! * ratio * (0.6 + 0.4 * m.vulnerability));
+    const band: ImpactBand = popMissing ? "n/a" : ratio >= 0.4 ? "Severe" : ratio >= 0.2 ? "High" : ratio >= 0.08 ? "Moderate" : "Low";
+    return { code: m.code, name: m.name, lat: m.lat, lon: m.lon, affected, ratio: +ratio.toFixed(3), band, popMissing };
   });
 }

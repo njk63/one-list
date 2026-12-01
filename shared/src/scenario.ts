@@ -17,7 +17,9 @@ const TrackPoint = z.object({
 });
 const Municipality = z.object({
   code: z.string(), name: z.string(), lat: z.number(), lon: z.number(),
-  population: z.number().nonnegative(), popSource: z.string(), vulnerability: z.number().min(0).max(1),
+  // Q4: FETCH populations we could not source are null and render "n/a"; never a
+  // recalled/invented value (org data rule). Only ACA/COY/CHI are REAL census.
+  population: z.number().nonnegative().nullable(), popSource: z.string(), vulnerability: z.number().min(0).max(1),
 });
 const Road = z.object({
   id: z.string(), name: z.string(), nodes: z.array(z.string()).min(2),

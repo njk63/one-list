@@ -259,6 +259,16 @@ export function MapView() {
         .setHTML(`<strong>${p.name}</strong><br>${p.owner !== "—" ? p.owner + " · " : ""}${num}`).addTo(m);
     });
     m.on("mouseleave", "sites-pt", () => { m.getCanvas().style.cursor = ""; popupRef.current!.remove(); });
+
+    // §9.1 AI-layer impact bubble: show the affected estimate, or "n/a" (Q4).
+    m.on("mouseenter", "act-impact", (e) => {
+      m.getCanvas().style.cursor = "pointer";
+      const p = e.features![0].properties as any;
+      const people = p.na ? "n/a (population not fetched)" : `${(+p.affected).toLocaleString()} people affected`;
+      popupRef.current!.setLngLat((e.features![0].geometry as any).coordinates)
+        .setHTML(`<strong>${p.name}</strong><br><span class="ai-tag">AI layer</span> ${p.band} · ${people}`).addTo(m);
+    });
+    m.on("mouseleave", "act-impact", () => { m.getCanvas().style.cursor = ""; popupRef.current!.remove(); });
     m.on("click", "sites-pt", (e) => { if (drawRef.current.on) return; sel()({ type: "site", id: e.features![0].properties!.id }); });
 
     m.on("click", "admin0-fill", (e) => {
@@ -400,7 +410,7 @@ export function MapView() {
     const S = (id: string, data: any) => (m.getSource(id) as GeoJSONSource)?.setData(data);
     S("act-track", { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: timeline.track.map((p) => [p.lon, p.lat]) } });
     S("act-storm", { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: stormAtH(timeline.track, f.hMinus) } });
-    S("act-impact", { type: "FeatureCollection", features: f.impact.map((mi) => ({ type: "Feature", properties: { affected: mi.affected, band: mi.band, name: mi.name }, geometry: { type: "Point", coordinates: [mi.lon, mi.lat] } })) });
+    S("act-impact", { type: "FeatureCollection", features: f.impact.map((mi: any) => ({ type: "Feature", properties: { affected: mi.affected ?? 0, na: !!mi.popMissing, band: mi.band, name: mi.name }, geometry: { type: "Point", coordinates: [mi.lon, mi.lat] } })) });
     S("act-shelters", { type: "FeatureCollection", features: f.shelters.map((s) => ({ type: "Feature", properties: { coverage: s.coverage, name: s.name }, geometry: { type: "Point", coordinates: [s.lon, s.lat] } })) });
     S("act-ship", { type: "FeatureCollection", features: f.shipments.map((s) => ({ type: "Feature", properties: { actor: s.actor }, geometry: { type: "Point", coordinates: s.pos } })) });
     // on first entry, frame the Guerrero theater
