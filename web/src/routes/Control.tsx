@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { useGame } from "../game/gameStore";
 import { RoleConsole } from "./RoleConsole";
 import { fmtH, makeFmtCtx, pledgeLabel, qtyItem } from "../format";
+import { stageVar, onStage, STAGE_META } from "../components/design";
 
-const SIAT: Record<string, string> = { BLUE: "#2563EB", GREEN: "#16A34A", YELLOW: "#EAB308", ORANGE: "#EA580C", RED: "#DC2626", AFTER: "#64748B" };
+const SIAT: Record<string, string> = { BLUE: "#2F6FEB", GREEN: "#1FA35B", YELLOW: "#E7B416", ORANGE: "#EA6A12", RED: "#D8322E", AFTER: "#8C96A3" };
 
 export function Control() {
   const { snap, connected, pin, setPin, connect, control } = useGame();
@@ -17,83 +18,97 @@ export function Control() {
 
   if (!snap) return <div className="page"><p><a href="/">← Map</a></p><h1>Control</h1><p>{connected ? "Loading game…" : "Connecting…"}</p></div>;
   const f = snap.frame;
+  const round = snap.rounds.find((r: any) => r.color === f.color);
+  const roundLabel = round ? (Number.isInteger(round.n) && round.n > 0 ? `Round ${round.n} of 4` : round.n === 3.5 ? "Landfall" : "") : "";
 
   return (
-    <div className="page control">
-      <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-        <a href="/">← Map</a>
-        <h1 style={{ margin: 0 }}>Control</h1>
-        <span className="color-chip" style={{ background: SIAT[f.color], color: f.color === "YELLOW" ? "#111" : "#fff" }}>{f.color}</span>
-        <span className="tabular">{fmtH(f.hMinus)} · Cat {f.category} · {snap.clock.playing ? "running" : "paused"} ×{snap.clock.rate}{snap.clock.frozen ? " · FROZEN" : ""}</span>
-        <span className="pill">{connected ? "live" : "offline"} · {snap.runId}</span>
-        <label style={{ marginLeft: "auto" }}>PIN <input value={pin} onChange={(e) => setPin(e.target.value)} style={{ width: 80 }} /></label>
+    <div className="control-page">
+      {/* Top bar: stage, time, and the one primary button (Next round) */}
+      <div className="glass ctrl-bar">
+        <a className="ctrl-home" href="/">Map</a>
+        <span className="color-chip" style={{ background: SIAT[f.color], color: onStage(f.color) }}>{STAGE_META[f.color]?.name ?? f.color}</span>
+        <span className="ctrl-h num">{fmtH(f.hMinus)}</span>
+        <span className="ctrl-sub">Cat {f.category}{roundLabel ? ` · ${roundLabel}` : ""}{snap.clock.frozen ? " · frozen" : ""}</span>
+        <button className="btn primary" onClick={() => run("nextRound")}>Next round</button>
+        <button className="btn ghost" onClick={() => run(snap.clock.playing ? "pause" : "play")}>{snap.clock.playing ? "Pause" : "Play"}</button>
+        <label className="ctrl-rate">Rate <input type="range" min={1} max={6} value={snap.clock.rate} onChange={(e) => run("setRate", { rate: +e.target.value })} /> <span className="num">{snap.clock.rate}</span></label>
+        <label className="ctrl-chk" title="Bots fill empty seats"><input type="checkbox" checked={snap.clock.botsOn} onChange={(e) => run("bots", { on: e.target.checked })} /> bots</label>
+        <span className="spacer" />
+        <span className="pill">{connected ? "live" : "offline"}</span>
+        <label className="ctrl-pin">PIN <input value={pin} onChange={(e) => setPin(e.target.value)} /></label>
+        <a className="btn ghost" href="/projector" target="_blank">Projector</a>
       </div>
-      {msg && <div className="notice" style={{ padding: "6px 10px" }}>{msg}</div>}
+      {msg && <div className="ctrl-msg">{msg}</div>}
 
-      <div className="ctrl-grid">
-        <section className="card">
-          <h3>Clock</h3>
-          <div className="btns">
-            <button className="btn" onClick={() => run(snap.clock.playing ? "pause" : "play")}>{snap.clock.playing ? "⏸ Pause" : "▶ Play"}</button>
-            <button className="btn ghost" onClick={() => run("step", { hours: 2 })}>Step +2h</button>
-            <button className="btn ghost" onClick={() => run("nextRound")}>Next round ▶</button>
+      <div className="ctrl-cols">
+        {/* Column 1: run of show */}
+        <section className="glass col">
+          <h3>Run of show</h3>
+          <div className="ros">
+            {snap.rounds.filter((r: any) => Number.isInteger(r.n)).map((r: any) => {
+              const cur = r.color === f.color;
+              const past = ["BLUE", "GREEN", "YELLOW", "ORANGE", "RED", "AFTER"].indexOf(f.color) > ["BLUE", "GREEN", "YELLOW", "ORANGE", "RED", "AFTER"].indexOf(r.color);
+              return (
+                <div key={r.n} className={"ros-row" + (cur ? " cur" : past ? " past" : "")}>
+                  <span className="ros-dot" style={{ background: SIAT[r.color] }} />
+                  <span className="ros-n num">{r.n}</span>
+                  <span className="ros-name">{STAGE_META[r.color]?.name ?? r.color}</span>
+                  {r.inject && <span className="ros-inj">{r.inject}</span>}
+                  <span className="ros-stat">{past ? "✓" : cur ? "now" : ""}</span>
+                </div>
+              );
+            })}
           </div>
-          <div className="btns">
-            <label>Rate <input type="range" min={1} max={6} value={snap.clock.rate} onChange={(e) => run("setRate", { rate: +e.target.value })} /> {snap.clock.rate} gh/min</label>
-          </div>
-          <div className="btns">
-            <label>Jump to H <input type="number" defaultValue={Math.round(f.hMinus)} id="jumpH" style={{ width: 70 }} /></label>
-            <button className="btn ghost" onClick={() => run("jump", { H: +(document.getElementById("jumpH") as HTMLInputElement).value })}>Jump</button>
-            <label title="Bots fill empty seats"><input type="checkbox" checked={snap.clock.botsOn} onChange={(e) => run("bots", { on: e.target.checked })} /> bots</label>
-          </div>
-          <div className="btns"><button className="btn" style={{ background: "#b91c1c" }} onClick={() => confirm("Reset to pre-game?") && run("reset")}>Reset</button></div>
-        </section>
-
-        <section className="card">
-          <h3>Injects & freeze</h3>
+          <div className="ctrl-sub2">Extra injects</div>
           <div className="btns">
             {snap.injects.map((inj) => (
-              <button key={inj.id} className="btn ghost" disabled={snap.injectsFired.includes(inj.id)}
-                title={inj.text} onClick={() => run("inject", { id: inj.id })}>
-                {snap.injectsFired.includes(inj.id) ? "✓ " : ""}{inj.id}: {inj.title}
+              <button key={inj.id} className="btn ghost xs" disabled={snap.injectsFired.includes(inj.id)} title={inj.text} onClick={() => run("inject", { id: inj.id })}>
+                {snap.injectsFired.includes(inj.id) ? "✓ " : ""}{inj.title}
               </button>
             ))}
           </div>
+          <div className="ctrl-sub2">Resilience & clock</div>
           <div className="btns">
-            <button className="btn ghost" onClick={() => run("freeze", { hours: 6 })}>Outage 6h</button>
-            <button className="btn ghost" onClick={() => run("unfreeze")}>Unfreeze</button>
+            <button className="btn ghost xs" onClick={() => run("freeze", { hours: 6 })}>Outage 6h</button>
+            <button className="btn ghost xs" onClick={() => run("unfreeze")}>Unfreeze</button>
+            <button className="btn ghost xs" title="Extra bank (§5.6): company logs 40, Cruz Roja logs 28 → Discrepancy" onClick={() => run("extraDiscrepancy")}>Extra: 40/28 discrepancy</button>
           </div>
           <div className="btns">
-            <button className="btn ghost" title="Extra bank (§5.6): sender logs 40, receiver logs 28 → Discrepancy" onClick={() => run("extraDiscrepancy")}>Extra: 40/28 discrepancy</button>
+            <button className="btn ghost xs" onClick={() => run("step", { hours: 2 })}>Step +2h</button>
+            <label className="ctrl-chk">Jump H <input type="number" defaultValue={Math.round(f.hMinus)} id="jumpH" style={{ width: 60 }} /></label>
+            <button className="btn ghost xs" onClick={() => run("jump", { H: +(document.getElementById("jumpH") as HTMLInputElement).value })}>Jump</button>
+            <button className="btn ghost xs danger" onClick={() => confirm("Reset to pre-game?") && run("reset")}>Reset</button>
           </div>
         </section>
 
+        {/* Column 2: act as role */}
         <RoleConsole snap={snap} run={run} />
 
-        <section className="card">
-          <h3>Scores (pact vs today)</h3>
-          <div className="kv">
-            <span className="k">Shelter needs met (H0)</span><span>{pct(snap.scores.shelterNeedsMetBeforeLandfall)} <span className="m-today">· today {pct(snap.today.shelterNeedsMetBeforeLandfall)}</span></span>
-            <span className="k">Trucks stranded</span><span>{snap.scores.trucksStranded} <span className="m-today">· today {snap.today.trucksStranded}</span></span>
-            <span className="k">Pledges kept</span><span>{pct(snap.scores.pledgesKept)}</span>
-            {snap.scores.pledgesRecalledUnits > 0 && <><span className="k">recalled (capacity clause)</span><span>{snap.scores.pledgesRecalledUnits} units</span></>}
-            <span className="k">Duplicates</span><span>{snap.scores.duplicateDeliveries}</span>
-            <span className="k">Needs list</span><span>{f.needsApproved ? "EOC-approved" : "AI draft (awaiting EOC)"}</span>
-          </div>
-          <div className="btns" style={{ marginTop: 8 }}>
-            <a className="btn ghost" href="/api/game/export.jsonl" download>Export events (.jsonl)</a>
-            <a className="btn ghost" href="/api/game/scores.csv" download>Scores (.csv)</a>
-            <a className="btn ghost" href="/log">Ledger</a>
-            <a className="btn ghost" href="/projector" target="_blank">Projector ↗</a>
-          </div>
-        </section>
+        {/* Column 3: EOC board + scores */}
+        <div className="col-eoc">
+          <EocBoard snap={snap} />
+          <section className="glass card">
+            <h3>Scores · pact vs today</h3>
+            <div className="kv">
+              <span className="k">Shelter needs met (H0)</span><span>{pct(snap.scores.shelterNeedsMetBeforeLandfall)} <span className="m-today">· today {pct(snap.today.shelterNeedsMetBeforeLandfall)}</span></span>
+              <span className="k">Trucks stranded</span><span>{snap.scores.trucksStranded} <span className="m-today">· today {snap.today.trucksStranded}</span></span>
+              <span className="k">Pledges kept</span><span>{pct(snap.scores.pledgesKept)}</span>
+              {snap.scores.pledgesRecalledUnits > 0 && <><span className="k">recalled (capacity clause)</span><span>{snap.scores.pledgesRecalledUnits} units</span></>}
+              <span className="k">Duplicates</span><span>{snap.scores.duplicateDeliveries}</span>
+              <span className="k">Needs list</span><span>{f.needsApproved ? "EOC-approved" : "AI draft (awaiting EOC)"}</span>
+            </div>
+            <div className="btns" style={{ marginTop: 8 }}>
+              <a className="btn ghost xs" href="/api/game/export.jsonl" download>Events .jsonl</a>
+              <a className="btn ghost xs" href="/api/game/scores.csv" download>Scores .csv</a>
+              <a className="btn ghost xs" href="/log">Ledger</a>
+            </div>
+          </section>
+        </div>
       </div>
 
       <OffersPanel snap={snap} run={run} />
 
-      <EocBoard snap={snap} />
-
-      <section className="card">
+      <section className="glass card">
         <h3>Event log (latest) · {snap.logLen} total</h3>
         <div className="logfeed">
           {snap.log.slice(-14).reverse().map((e) => (

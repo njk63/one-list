@@ -30,15 +30,15 @@ const worklist = await p.locator(".worklist .wl-col").count();
 console.log("roleconsole:", rc, "glance:", glance, "menus:", menus, "wl-cols:", worklist);
 pass = pass && rc===1 && glance>=3 && menus===4 && worklist===3;
 // R11: a non-G1 role has no color-override control in its task list
-await p.locator(".roleconsole select").first().selectOption("N1");
+await p.locator(`.role-tab[data-role="N1"]`).click();
 await p.waitForTimeout(150);
 const n1Override = await p.locator(".pinned", { hasText: "Override" }).count();
-await p.locator(".roleconsole select").first().selectOption("G1");
+await p.locator(`.role-tab[data-role="G1"]`).click();
 await p.waitForTimeout(150);
 console.log("N1 override controls:", n1Override, "(want 0)");
 pass = pass && n1Override===0;
 // R6: post an Offer (as a company) and allocate it (as G1) from the UI
-await p.locator(".roleconsole select").first().selectOption("P3");
+await p.locator(`.role-tab[data-role="P3"]`).click();
 await p.waitForTimeout(150);
 await p.locator(".menu-h", { hasText: "Report" }).click();
 await p.getByRole("button", { name: "Post Offer" }).first().click();
@@ -68,15 +68,15 @@ pass = pass && eocOk;
 const pr = await ctx.newPage();
 pr.on("console", m => m.type()==="error" && console.log("  proj err:", m.text()));
 await pr.goto("http://localhost:8080/projector", { waitUntil: "domcontentloaded" });
-await pr.waitForSelector(".pm-val", { timeout: 8000 });
-const metrics = await pr.locator(".pm-val").count();
+await pr.waitForSelector(".proj-scores .score .v", { timeout: 8000 });
+const metrics = await pr.locator(".proj-scores .score .v").count();
 await pr.waitForFunction(() => window.__projmapReady === true, { timeout: 12000 }).catch(()=>{});
 const mapReady = await pr.evaluate(() => window.__projmapReady === true);
 const canvas = await pr.locator(".proj-map canvas").count();
-const legend = await pr.locator(".proj-maplegend label").count();
+const legend = await pr.locator(".proj-legend .ramp i").count();   // AI impact ramp steps
 const issueFlags = await pr.evaluate(() => window.__projmap?.getSource?.("issueflags")?._data?.features?.length ?? 0);
 console.log("projector metrics:", metrics, "mapReady:", mapReady, "canvas:", canvas, "legend:", legend, "issueFlags:", issueFlags);
-pass = pass && metrics>=4 && mapReady && canvas>=1 && legend===5 && issueFlags>=1;
+pass = pass && metrics>=4 && mapReady && canvas>=1 && legend===4 && issueFlags>=1;
 // /cards
 const cp = await ctx.newPage();
 await cp.goto("http://localhost:8080/cards", { waitUntil: "domcontentloaded" });

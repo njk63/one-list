@@ -79,13 +79,24 @@ export function RoleConsole({ snap, run }: { snap: any; run: Run }) {
       ? [["Needs list", f.needsApproved ? "approved" : "AI draft"], ["Issues", `${myIssues.length}`], ["Shelters uncovered", `${uncovered}`]]
       : [["Shelters uncovered", `${uncovered}`], ["Incoming", `${myPledges.filter((p: any) => p.status === "released").length}`], ["Issues", `${myIssues.length}`]];
 
+  const GROUPS: [string, string][] = [["GOV", "Gov"], ["NGO", "NGOs"], ["COMPANY", "Companies"]];
   return (
-    <section className="card roleconsole">
-      <h3>Act as role · task list</h3>
-      <div className="btns">
-        <select value={role} onChange={(e) => { setRole(e.target.value); setOpen(null); }}>
-          {snap.roles.map((x: any) => <option key={x.id} value={x.id}>{x.id} · {x.name}</option>)}
-        </select>
+    <section className="glass card roleconsole">
+      <h3>Act as role</h3>
+      <div className="role-tabs">
+        {GROUPS.map(([g, label]) => {
+          const rs = snap.roles.filter((x: any) => x.actor === g);
+          if (!rs.length) return null;
+          return (
+            <div key={g} className="role-grp">
+              <span className="role-grp-l">{label}</span>
+              {rs.map((x: any) => (
+                <button key={x.id} data-role={x.id} className={"role-tab" + (role === x.id ? " on" : "")} title={x.name}
+                  onClick={() => { setRole(x.id); setOpen(null); }}>{x.name.replace(/\s*\(.*\)\s*$/, "").split(" ").slice(0, 2).join(" ")}</button>
+              ))}
+            </div>
+          );
+        })}
       </div>
 
       {/* Glance strip */}
