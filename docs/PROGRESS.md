@@ -11,54 +11,57 @@ One milestone per session. Update this file before ending every session (see CLA
 | M3 | Action engine + presenter + Review | ✅ Done |
 | M4 | Team-run Control | ✅ Done |
 
-**ALL M1–M4 DONE + Review round 2 (R3–R11, Q4) DONE.** (M5–M8 optional per the lean plan.)
+**ALL M1–M4 DONE + Review rounds 2 (R3–R11, Q4) and 3 (R12–R16) DONE.** (M5–M8 optional per the lean plan.)
 
-**Resume note (for a fresh session)**: everything through M4 + the reviewer's REVIEW.md round-2 items
-(R3–R11) and Answer Q4 are done, committed one-per-item, and pushed. 25/25 Vitest pass; Playwright
+**Resume note (for a fresh session)**: everything through M4 + REVIEW.md round-2 (R3–R11) and round-3
+(R12–R16) + Answer Q4 are done, committed one-per-item, and pushed. 26/26 Vitest pass; Playwright
 verify-m4 / verify-action / verify-control / verify-map all pass. Next review notes (if any) land in
 `docs/REVIEW.md`; fix OPEN items first. Process unchanged: questions → `docs/QUESTIONS.md` (+`// Q<n>`),
 commit/push small+often, no loops/wakeups.
 
 ---
 
-## Review round 2 — R3–R11 + Q4 (2026-12-01, autopilot)
+## Review round 3 — R12–R16 (2026-12-01, projector polish before Wed Dec 2)
 
-Built the full M4 coordination layer the reviewer required (Q6 had deferred it). One commit per item,
-each with Vitest + Playwright green before pushing. Engine coordination records live in `shared/src/game/
-engine.ts`; the Control task-list UI in `web/src/routes/RoleConsole.tsx`; the projector map in
-`web/src/map/ProjectorMap.tsx`; badge vocabulary in `web/src/verification.ts`.
+One commit per item, each Vitest + Playwright green before pushing. Shared web formatter in
+`web/src/format.ts`; engine changes in `shared/src/game/{engine,bots,scoring}.ts`.
 
-- **Q4** (679f4c4): the 5 unsourced FETCH municipality populations → `null` (schema nullable); §9.1
-  `computeImpact` returns `affected:null` + band "n/a" + `popMissing`; impact popups show
-  "n/a (population not fetched)". ACA/COY/CHI keep REAL census. Shelter scoring (capacity) unaffected.
-- **R3** (87f6184): `/projector` map on the left (§10.1) driven by the LIVE game frame — storm track +
-  cone + wind circle, AI-layer impact shading, shelter coverage fill, moving trucks, live road status,
-  sites by actor, corner legend toggles, AI/Pact one-line legend. Added live `roadStatus` to the Frame.
-- **R4** (ca8aac4): Actor task list (RoleConsole) — Glance strip, 2–3 pinned actions per color, Work list
-  (commitments due this/next color, issues assigned, bulletins), grouped Respond/Update/Report/Log
-  (§8.5c). Engine foundation: `issues[]/offers[]/bulletins[]/commitmentResponses`, `raiseIssue`/
-  `addBulletin`/`addOffer`, COLOR bulletins, uncovered-at-Orange issue, generic `RECORD` action,
-  "no response: fired as signed" flag.
-- **R5** (9f9115c): `COMMIT_RESPONSE` — meet / exceed(+Offer) / partial(reduced + shortfall Issue to
-  P4+G1) / cannot(shortfall Issue). +3 tests.
-- **R6** (031b363): Offers column beside Pledges on The List; `POST_OFFER` + `ALLOCATE_OFFER` (G1-only)
-  creates the shipment. +2 tests.
-- **R7** (00fdf7f): two-party handoff `LOG_RECEIPT` → Corroborated / Discrepancy(to P4+N1) / grace →
-  Unverified; `shipmentVerification`; extra-bank "40/28" Control button (`seedDiscrepancyDemo`). +2 tests.
-- **R8** (bb61649): engine-raised typed issues complete — blocked_road (strand), duplicate,
-  capacity_recall (INJ3), overdue (refused commitment past its color); issue flags on the projector map.
-  +3 tests. Reference-run.json regenerated (83% / 0% / stranded 3 / pledges 100%).
-- **R9** (70b3e85): EOC board = the four spec columns (Needs uncovered · Requests pending · Issues open ·
-  Commitments late), exceptions first, on-track collapses to a count. Added waiver/routing to the Frame.
-- **R10** (22fb445): one badge vocabulary (Estimated·Confirmed·Corroborated·AI draft·Disputed·Stale·
-  Unverified·Auto-adopted) via `verification.ts`, applied to /log, The List rows, and site popups.
-- **R11** (3af4a28): engine rejects `OVERRIDE_COLOR` from non-G1 (logged); UI offers override only to G1.
-  +1 rules test.
+- **R12** (27b2ab9): one shared `fmtH()` rounds game time to whole hours ("H-7") — killed the
+  "H-6.8000…" float noise on /projector, Control, the role Glance strip, The List, ticker, /log.
+- **R13** (fc3d705): ticker renders plain-language sentences via `fmtEvent()` (not raw JSON). Engine
+  `reject()` logs one REJECTED per (actor, reason, color) + `rejectedKeys`; bots memoize a rejected
+  dispatch per color/destination (`botDispatch`) so they stop retrying. +1 test (26 total).
+- **R14** (e4e7373): The List, task-list commitments, EOC "late", Offers panel read as words — owner,
+  item, qty+unit, site name, badge, time ("Walmart de México moved 40 pallets of food → Cruz Roja
+  Staging Chilpancingo · Confirmed"; "Home Depot Mexico: 60 chainsaws → Cruz Roja Warehouse Acapulco").
+  `pledgeLabel`/`qtyItem`/`eventKind` in format.ts; dropped dead `kindLabel`/`detail`.
+- **R15** (cc6b70a): RED round carries n=3.5 → the projector header now shows "Landfall", not
+  "Round 3.5/4" (integer rounds keep "Round N/4").
+- **R16** (3c04f88): capacity recall (INJ3) now reduces pledges kept — engine tracks `recalledPledgeQty`,
+  firePledge fires the reduced qty, `score()` exposes `pledgesRecalledUnits`. Projector + Control show
+  "recalled (capacity clause): 24 units" under Pledges kept. Reference run 100% → 96%; regenerated
+  `data/reference-run.json` (83% / 0% / stranded 3 / pledges 96% / recalled 24).
+
+---
+
+## Review round 2 — R3–R11 + Q4 (2026-12-01) — condensed; see git 679f4c4…3af4a28
+
+Built the full M4 coordination layer the reviewer required (Q6 had deferred it), one commit per item,
+Vitest + Playwright green each. Engine coordination records in `shared/src/game/engine.ts`; Control
+task-list UI in `RoleConsole.tsx`; projector map in `ProjectorMap.tsx`; badges in `verification.ts`.
+
+- **Q4** (679f4c4): 5 unsourced FETCH municipality pops → `null`; §9.1 impact shows "n/a (population not
+  fetched)". ACA/COY/CHI keep REAL census. **R3** (87f6184): /projector live map (track+cone+wind, AI
+  impact shading, coverage fill, moving trucks, road status, legend). **R4** (ca8aac4): actor task list —
+  Glance, pinned actions, Work list, grouped menus; engine issues/offers/bulletins/responses foundation.
+- **R5** (9f9115c): `COMMIT_RESPONSE` meet/exceed(+Offer)/partial/cannot (+shortfall Issue). **R6**
+  (031b363): Offers column + `POST_OFFER`/`ALLOCATE_OFFER` (G1). **R7** (00fdf7f): two-party `LOG_RECEIPT`
+  → Corroborated/Discrepancy/Unverified; 40/28 button. **R8** (bb61649): engine-raised typed issues
+  (blocked_road/duplicate/capacity_recall/overdue) + map flags.
+- **R9** (70b3e85): EOC board = four spec columns, exceptions first. **R10** (22fb445): one badge
+  vocabulary on /log, The List, popups. **R11** (3af4a28): only G1 may OVERRIDE_COLOR (engine + UI).
 
 Skipped per REVIEW.md: Commitments Matrix, funder map, per-line AI review, hash chain.
-`scripts/verify-m4.mjs` now also asserts: projector map + legend + issue flags, role console
-(glance/worklist/menus), offer post+allocate, 40/28 discrepancy, EOC four columns, /log vocabulary,
-non-G1 override hidden.
 
 ---
 
