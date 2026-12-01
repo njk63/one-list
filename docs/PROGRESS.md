@@ -11,28 +11,33 @@ One milestone per session. Update this file before ending every session (see CLA
 | M3 | Action engine + presenter + Review | ✅ Done |
 | M4 | Team-run Control | ✅ Done |
 
-**ALL M1–M4 + Review rounds 2–8 (R3–R26, Q4) + DESIGN.md restyle DONE.** (M5–M8 optional.)
+**ALL M1–M4 + Review rounds 2–9 (R3–R33, Q4) + DESIGN.md restyle DONE.** (M5–M8 optional.)
 
-**Resume note (for a fresh session)**: M4 + REVIEW.md rounds 2–8 (R3–R26) + Answer Q4 + the full
-docs/DESIGN.md restyle done, committed one-per-item, pushed. 41/41 Vitest; Playwright
-verify-m4/action/control/map all pass. Reference run: 83% vs 0%, stranded 0, pledges 100%, recalled 0.
-**Pending**: re-run `npm run fetch:homedepot && npm run build:baseline` for Home Depot Mexico stores (R24)
-once Overpass is responsive. Process: new notes land in `docs/REVIEW.md` (fix OPEN first); commit/push
-small+often; keep PROGRESS under 150 lines (check before committing).
+**Resume note (for a fresh session)**: M4 + REVIEW.md rounds 2–9 (R3–R33) + Answer Q4 + the full
+docs/DESIGN.md restyle + restyle-review polish done, committed one-per-item, pushed. 41/41 Vitest;
+Playwright verify-m4/action/control/map all pass; screenshots in `docs/design/screenshots/`. Reference
+run: 83% vs 0%, stranded 0, pledges 100%, recalled 0. **Pending**: re-run `npm run fetch:homedepot && npm
+run build:baseline` for Home Depot Mexico stores (R24) once Overpass is responsive. Process: new notes land
+in `docs/REVIEW.md` (fix OPEN first); commit/push small+often; keep PROGRESS under 150 lines.
 
 ---
 
-## Restyle to DESIGN.md (2026-12-01) — graphite "instrument" look, Explore/Scenario split
+## Restyle review — R27–R33 (2026-12-01)
 
-Followed DESIGN.md's 7-step build order, one commit each; no engine/test changes. (1) `web/src/tokens.css`
-+ bundled Archivo fonts; legacy CSS vars remapped onto the tokens. (2) Shared pieces in
-`components/design.tsx` (StageBlock, StageTimeline, Ticker, ImpactLegend, VerifBadge) + CSS. (3)
-`map/basemap.ts` graphite basemap for MapView + ProjectorMap; white storm graphics, violet AI impact,
-coast strip. (4) Explore = full-bleed map + floating wordmark/search/segment, Windy layer rail, right
-sheet, bottom bar (shade-by · past storms · Start); Scenario adds the stage block + stage timeline. (5)
-Projector rebuilt to the mockup (stage hero, scores rail, inject lower-third, legend, timeline, ticker).
-(6) Control = three columns (run of show · act as role w/ role tabs · EOC board), stage bar, Next round
-primary. (7) Screenshots in `docs/design/screenshots/`. Updated verify-m4/action selectors to the new UI.
+Polish against DESIGN.md + the mockups, one commit each; no engine/test changes. **R27**: projector list
+at most 2 rows, fixed height. **R28**: AI impact as shaded admin-2 municipality polygons (4 violet steps +
+outline) via `map/impact.ts`, in projector + Scenario; class from the §9.1 `ratio` so n/a-population munis
+still shade. **R29**: projector framing (center -100.25, 15.95, zoom 6.75) + numbered track-point
+day/time labels. **R30**: natural sentences in list/ticker ("moved … to the Pie de la Cuesta shelter"),
+no arrows/middle-dots. **R31**: Explore region framing, note moved into the shade-by panel, Companies
+split by brand with DCs/plants Public. **R32**: Control sentence-case + words (no codes/all-caps; full
+role names; site/commodity-name pickers). **R33**: WCAG-AA contrast (brighter `--ink`/`--haze`, 90%-opaque
+glass; no opacity on text).
+
+## Restyle to DESIGN.md (2026-12-01) — condensed; see git 13b2b7f…82ac46d
+
+7-step build order: tokens+fonts · shared `components/design.tsx` · graphite `map/basemap.ts` · Explore
+floating rail/sheet/bottom bar + Explore/Scenario split · projector mockup · Control three columns.
 
 ---
 
