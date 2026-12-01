@@ -255,8 +255,12 @@ export function MapView() {
       m.getCanvas().style.cursor = "pointer";
       const f = e.features![0]; const p = f.properties as any;
       const num = p.capacityPeople ? `${(+p.capacityPeople).toLocaleString()} people` : p.capacityPallets ? `${p.capacityPallets} pallets` : p.owner;
+      // §8.5b verification badge (one vocabulary): a confirmed real site vs a
+      // pre-season self-reported estimate.
+      const level = p.real ? "Confirmed" : "Estimated";
+      const cls = p.real ? "status-ok" : "status-fallback";
       popupRef.current!.setLngLat((f.geometry as any).coordinates)
-        .setHTML(`<strong>${p.name}</strong><br>${p.owner !== "—" ? p.owner + " · " : ""}${num}`).addTo(m);
+        .setHTML(`<strong>${p.name}</strong><br>${p.owner !== "—" ? p.owner + " · " : ""}${num}<br><span class="${cls}">${level}</span>${p.sourceTag ? ` · <span style="color:var(--muted)">${p.sourceTag}</span>` : ""}`).addTo(m);
     });
     m.on("mouseleave", "sites-pt", () => { m.getCanvas().style.cursor = ""; popupRef.current!.remove(); });
 

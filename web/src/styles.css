@@ -166,6 +166,7 @@ a { color: var(--ngo); }
 .pl-head { color: var(--muted); font-size: 18px; margin-bottom: 8px; }
 .pl-row { display: grid; grid-template-columns: 96px 1fr 64px; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 20px; }
 .pl-kind { color: var(--ngo); } .pl-time { color: var(--muted); text-align: right; }
+.pl-badge { font-size: 14px; border: 1px solid currentColor; border-radius: 4px; padding: 0 5px; margin-left: 4px; }
 .proj-ticker { padding: 10px 24px; border-top: 1px solid var(--line); color: var(--muted); font-size: 18px; white-space: nowrap; overflow: hidden; }
 .proj-badge { padding: 6px 24px 12px; color: var(--muted); font-size: 16px; }
 .proj-round { background: var(--panel); border: 1px solid var(--line); padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 20px; }

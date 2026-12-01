@@ -1,21 +1,9 @@
 import { useEffect, useState } from "react";
 import { useGame } from "../game/gameStore";
+import { levelForEvent, VERIF_CLASS } from "../verification";
 
-// Append-only event ledger (§8.5b): time, actor, action, detail, verification.
-const VERIF: Record<string, { label: string; cls: string }> = {
-  PLEDGE_RELEASED: { label: "Confirmed", cls: "status-ok" },
-  DISPATCH: { label: "Confirmed", cls: "status-ok" },
-  ARRIVED: { label: "Delivered, unverified", cls: "status-fallback" },
-  STRANDED: { label: "Disputed", cls: "status-failed" },
-  ZONE_LOSS: { label: "Engine", cls: "status-illustrative" },
-  REJECTED: { label: "Rejected (rule)", cls: "status-failed" },
-  INJECT: { label: "Control", cls: "status-illustrative" },
-  COLOR: { label: "Engine", cls: "status-illustrative" },
-  APPROVE_NEEDS: { label: "EOC-approved", cls: "status-real" },
-  ISSUE_WAIVER: { label: "Confirmed", cls: "status-ok" },
-  LANDFALL: { label: "Engine", cls: "status-illustrative" },
-};
-
+// Append-only event ledger (§8.5b): time, actor, action, detail, verification —
+// one badge vocabulary (see verification.ts), shared with The List and popups.
 export function Log() {
   const { snap, connect } = useGame();
   const [filter, setFilter] = useState("");
@@ -32,7 +20,7 @@ export function Log() {
         <thead><tr><th>#</th><th>Game&nbsp;H</th><th>Actor</th><th>Action</th><th>Detail</th><th>Verification</th></tr></thead>
         <tbody>
           {rows.map((e) => {
-            const v = VERIF[e.type] ?? { label: "Logged", cls: "" };
+            const level = levelForEvent(e);
             const hMinus = Math.round(e.t - 76);
             return (
               <tr key={e.seq}>
@@ -41,7 +29,7 @@ export function Log() {
                 <td>{e.actor}</td>
                 <td>{e.type}</td>
                 <td style={{ color: "var(--muted)" }}>{JSON.stringify(e.payload).slice(0, 80)}</td>
-                <td className={v.cls}>{v.label}</td>
+                <td className={VERIF_CLASS[level]}>{level}</td>
               </tr>
             );
           })}

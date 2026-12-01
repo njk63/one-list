@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useGame } from "../game/gameStore";
 import { ProjectorMap } from "../map/ProjectorMap";
+import { levelForEvent, VERIF_CLASS } from "../verification";
 
 const SIAT: Record<string, string> = { BLUE: "#2563EB", GREEN: "#16A34A", YELLOW: "#EAB308", ORANGE: "#EA580C", RED: "#DC2626", AFTER: "#64748B" };
 const BAND: Record<string, string> = { BLUE: "72+ h", GREEN: "72–24 h", YELLOW: "60–12 h", ORANGE: "36–6 h", RED: "under 18 h", AFTER: "impact → recovery" };
@@ -55,13 +56,16 @@ export function Projector() {
           </div>
           <div className="proj-list">
             <div className="pl-head">The List · latest</div>
-            {listRows.map((e) => (
-              <div key={e.seq} className="pl-row">
-                <span className="pl-kind">{kindLabel(e.type)}</span>
-                <span>{detail(e)}</span>
-                <span className="pl-time">H{Math.round(e.t - 76)}</span>
-              </div>
-            ))}
+            {listRows.map((e) => {
+              const lvl = levelForEvent(e);
+              return (
+                <div key={e.seq} className="pl-row">
+                  <span className="pl-kind">{kindLabel(e.type)}</span>
+                  <span>{detail(e)} <span className={"pl-badge " + VERIF_CLASS[lvl]}>{lvl}</span></span>
+                  <span className="pl-time">H{Math.round(e.t - 76)}</span>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>

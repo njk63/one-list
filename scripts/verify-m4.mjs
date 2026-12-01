@@ -80,7 +80,11 @@ const lp = await ctx.newPage();
 await lp.goto("http://localhost:8080/log", { waitUntil: "domcontentloaded" });
 await lp.waitForSelector("table tbody tr", { timeout: 8000 });
 const rows = await lp.locator("table tbody tr").count();
-console.log("log rows:", rows);
-pass = pass && rows>10;
+// R10: verification column uses only the one badge vocabulary
+const VOCAB = ["Estimated","Confirmed","Corroborated","AI draft","Disputed","Stale","Unverified","Auto-adopted"];
+const badges = [...new Set(await lp.locator("table tbody tr td:last-child").allInnerTexts())];
+const vocabOk = badges.length>0 && badges.every(b => VOCAB.includes(b.trim()));
+console.log("log rows:", rows, "badge set:", JSON.stringify(badges), "vocabOk:", vocabOk);
+pass = pass && rows>10 && vocabOk;
 console.log(pass ? "M4 SURFACES PASS" : "M4 SURFACES FAIL");
 await b.close(); process.exit(pass?0:1);
