@@ -11,28 +11,35 @@ One milestone per session. Update this file before ending every session (see CLA
 | M3 | Action engine + presenter + Review | ✅ Done |
 | M4 | Team-run Control | ✅ Done |
 
-**ALL M1–M4 DONE + Review rounds 2 (R3–R11, Q4), 3 (R12–R16), 4 (R17–R18) DONE.** (M5–M8 optional.)
+**ALL M1–M4 DONE + Review rounds 2 (R3–R11, Q4), 3 (R12–R16), 4 (R17–R18), 5 (R19–R20) DONE.** (M5–M8 opt.)
 
-**Resume note (for a fresh session)**: everything through M4 + REVIEW.md round-2 (R3–R11), round-3
-(R12–R16), round-4 (R17–R18) + Answer Q4 are done, committed one-per-item, and pushed. 30/30 Vitest
-pass; Playwright verify-m4 / verify-action / verify-control / verify-map all pass. Next review notes
-(if any) land in `docs/REVIEW.md`; fix OPEN items first. Process unchanged: questions →
+**Resume note (for a fresh session)**: everything through M4 + REVIEW.md rounds 2–5 (R3–R20) + Answer Q4
+are done, committed one-per-item, and pushed. 32/32 Vitest pass; Playwright verify-m4 / verify-action /
+verify-control / verify-map all pass. Reference run: 83% vs 0%, stranded 0, pledges 100%, recalled 0.
+Next review notes (if any) land in `docs/REVIEW.md`; fix OPEN items first. Process unchanged: questions →
 `docs/QUESTIONS.md` (+`// Q<n>`), commit/push small+often, no loops/wakeups.
 
 ---
 
-## Review round 4 — R17–R18 (2026-12-01)
+## Review round 5 — R19–R20 (2026-12-01)
 
-- **R17** (766344e): scoped the capacity clause (§8.1) to Home Depot's *undispatched* pledged generators
-  and tarps (GEN/NFI) only — never chainsaws. On INJ3 the engine opens a `RecallDecision` (targetUnits =
-  40% of the still-filed GEN/NFI pool), P1 gets a task-list widget to cancel which units
-  (`RECALL_CHOICE`), and if unresolved by the deadline the engine auto-adopts proportionally
-  (`RECALL_AUTOADOPTED`). 40% cut to unpledged store/DC stock unchanged. Pact-ideal pool is 0 (goods
-  already out by H-18) → recalled 0, pledges kept back to **100%**; regenerated `reference-run.json`.
-  +4 engine tests (30 total). This resolves the R16 judgment call.
-- **R18** (f058b44): pluralized unit words via one helper (`itemWords` in format.ts) — "1 pallet of
-  water" / "11 pallets of water", "1 generator" / "20 generators". Also wordified the EOC
-  "Requests pending" offer line.
+- **R19** (57b60d6): cap the capacity-clause choice at N units — `doRecallChoice` trims the last selected
+  pledge so the recalled total never exceeds `targetUnits` (cancelling more would break a pledge, which
+  the score would mislabel as a recall). +1 test (picks totalling 80 → recalled exactly 50).
+- **R20** (abd97dc): pact-ideal strands **0** trucks (was 3). Bots (`safeToDispatch`) hold any truck that
+  can't reach an in-zone destination before H-6; and the landfall sweep (`doLandfall`) no longer strands
+  convoys that depart at/after landfall — the 3 were the AFTER recovery pledges (P11/P13/P14) firing at
+  H0 and caught by a tie-timing artifact. Shelter needs still 83% (60–90% kept); regenerated
+  `reference-run.json`. +1 test; test 2 bounds unchanged.
+
+## Review round 4 — R17–R18 (2026-12-01) — condensed; see git 766344e…f058b44
+
+- **R17** (766344e): scoped the capacity clause (§8.1) to Home Depot's *undispatched* GEN/NFI pledges only
+  (never chainsaws). INJ3 opens a `RecallDecision` (40% of the still-filed GEN/NFI pool); P1 chooses which
+  units via a task-list widget (`RECALL_CHOICE`), else the engine auto-adopts proportionally. Unpledged
+  store/DC 40% cut unchanged. Pact-ideal pool 0 → recalled 0, pledges 100%. +4 tests. Resolves R16.
+- **R18** (f058b44): pluralized unit words via one helper (`itemWords`) — "1 pallet of water" /
+  "11 pallets". Also wordified the EOC offer line.
 
 ## Review round 3 — R12–R16 (2026-12-01) — condensed; see git 27b2ab9…3c04f88
 
