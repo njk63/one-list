@@ -1,100 +1,74 @@
 import { useEffect, useState } from "react";
-import buffer from "@turf/buffer";
-import { useStore, type ColorBy } from "../store";
-import { LAYER_GROUPS } from "../colors";
-import { tracksOnce } from "../api";
-
-const TRACK_BUFFER_KM = 150; // Q1: storm-corridor width; spec's "61 admin-2" readout is illustrative, not a target
+import { useStore } from "../store";
+import { LAYER_GROUPS, KIND_LABEL } from "../colors";
+import { sitesOnce } from "../api";
 
 const RANK = { PUBLIC: 0, MEMBER: 1, EOC: 2 } as const;
-const COLORBY: { id: ColorBy; label: string; member?: boolean }[] = [
-  { id: "none", label: "None" },
-  { id: "population", label: "Population" },
-  { id: "risk", label: "Vulnerability" },
-  { id: "tier", label: "Readiness tier", member: true },
-  { id: "early_action", label: "Early-action CHF", member: true },
-];
+// Sub-kinds that are Member-tier (shown with a lock until the tier switch allows).
+const MEMBER_KINDS = new Set(["warehouse", "dc", "plant"]);
+const SWATCH: Record<string, string> = { Hazard: "rgba(255,255,255,.18)", Government: "var(--gov)", NGOs: "var(--ngo)", Companies: "var(--company)", Pact: "rgba(150,195,235,.5)" };
+const TOG_CLASS: Record<string, string> = { Government: "gov", NGOs: "", Companies: "co", Pact: "" };
 
+// Layer rail (DESIGN Explore mockup): one pill per owner group with a round
+// swatch and a count; a group opens to its sub-layers. Toggling the group or any
+// of its sub-rows flips the whole owner layer (the engine toggles by owner).
 export function LayerPanel() {
   const meta = useStore((s) => s.meta)!;
-  const setSummaryPolygon = useStore((s) => s.setSummaryPolygon);
-  const [tracks, setTracks] = useState<{ name: string; year: number; feat: any }[]>([]);
-  useEffect(() => {
-    tracksOnce().then((fc) => setTracks(fc.features.map((f) => ({ name: (f.properties as any).name, year: (f.properties as any).year, feat: f }))))
-      .catch(() => setTracks([]));
-  }, []);
-  const useTrackBuffer = (t: { name: string; year: number; feat: any }) => {
-    const buffered = buffer(t.feat, TRACK_BUFFER_KM, { units: "kilometers" }) as any;
-    if (buffered?.geometry) setSummaryPolygon(buffered.geometry, `${t.name} ${t.year} track buffer (${TRACK_BUFFER_KM} km)`);
-  };
   const layerOn = useStore((s) => s.layerOn);
   const toggleLayer = useStore((s) => s.toggleLayer);
   const tier = useStore((s) => s.tier);
-  const colorBy = useStore((s) => s.colorBy);
-  const setColorBy = useStore((s) => s.setColorBy);
-  const showAdmin2 = useStore((s) => s.showAdmin2);
-  const setShowAdmin2 = useStore((s) => s.setShowAdmin2);
-  const online = useStore((s) => s.basemapOnline);
-  const layerMeta = new Map(meta.layers.map((l) => [l.id, l]));
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [open, setOpen] = useState<string>("layer-companies");
   const myRank = RANK[tier];
+  const layerMeta = new Map(meta.layers.map((l) => [l.id, l]));
+
+  useEffect(() => {
+    sitesOnce().then((fc) => {
+      const c: Record<string, number> = {};
+      for (const f of fc.features) { const k = (f.properties as any).kind; if (k) c[k] = (c[k] ?? 0) + 1; }
+      setCounts(c);
+    }).catch(() => {});
+  }, []);
 
   return (
-    <div className="layer-panel">
-      <div className="group-title">Layers · by owner</div>
+    <div className="rail">
       {LAYER_GROUPS.map((g) => {
         const lm = layerMeta.get(g.id);
-        const needRank = lm ? RANK[lm.owner_tier as keyof typeof RANK] ?? 0 : 0;
+        const needRank = lm ? (RANK[lm.owner_tier as keyof typeof RANK] ?? 0) : 0;
         const locked = myRank < needRank;
-        const on = layerOn[g.id] && !locked;
+        const on = !!layerOn[g.id] && !locked;
+        const isOpen = open === g.id;
+        const groupCount = g.kinds.reduce((s, k) => s + (counts[k] ?? 0), 0);
+        const descriptor = g.id === "layer-hazard" ? "5 past storms" : g.id === "layer-pact" ? "tiers, regional bodies" : `${groupCount.toLocaleString()} sites`;
+        if (!isOpen) {
+          return (
+            <div key={g.id} className={"pillbox grp" + (on ? "" : " off")} title={lm?.contents} onClick={() => setOpen(g.id)}>
+              <span className="sw" style={{ background: SWATCH[g.group] }} />
+              {g.group}
+              <span className="cnt">{locked ? <span className="lock">🔒 {lm?.owner_tier}</span> : descriptor}</span>
+            </div>
+          );
+        }
         return (
-          <div className="layer-row" key={g.id} onClick={() => !locked && toggleLayer(g.id)} title={lm?.contents}>
-            <input type="checkbox" checked={!!on} disabled={locked} readOnly />
-            <span className="dot" style={{ background: g.color }} />
-            <span className="name">{g.group}{locked && <span className="lock"> 🔒 {lm?.owner_tier}</span>}</span>
+          <div key={g.id} className="glass open">
+            <div className="head" onClick={() => setOpen("")}>
+              <span className="sw" style={{ background: SWATCH[g.group] }} />{g.group}
+            </div>
+            {g.kinds.length === 0 && <div className="sub"><span className={"tog" + (on ? " on" : "")} onClick={() => !locked && toggleLayer(g.id)} />Readiness tiers & regional bodies</div>}
+            {g.kinds.map((k) => {
+              const memberLock = MEMBER_KINDS.has(k) && myRank < 1;
+              return (
+                <div key={k} className="sub" onClick={() => !locked && !memberLock && toggleLayer(g.id)}>
+                  <span className={"tog" + (on && !memberLock ? " on " + TOG_CLASS[g.group] : "")} />
+                  {KIND_LABEL[k] ?? k}
+                  {k === "store" && g.id === "layer-companies" && <span className="sub-warn">Home Depot MX incomplete</span>}
+                  {memberLock ? <span className="sublock">Member</span> : <span className="n num">{(counts[k] ?? 0).toLocaleString()}</span>}
+                </div>
+              );
+            })}
           </div>
         );
       })}
-      {LAYER_GROUPS.map((g) => {
-        const lm = layerMeta.get(g.id);
-        return lm ? <div className="src" key={"s" + g.id} style={{ fontSize: 10, color: "var(--muted)", paddingLeft: 26 }}>{g.group}: {lm.source_id}</div> : null;
-      })}
-
-      <div className="group-title">Color areas by</div>
-      <div className="colorby">
-        {COLORBY.map((c) => {
-          const locked = c.member && myRank < 1;
-          return <button key={c.id} className={colorBy === c.id ? "on" : ""} disabled={locked}
-            title={locked ? "Member tier" : ""} onClick={() => setColorBy(c.id)}>{c.label}{locked ? " 🔒" : ""}</button>;
-        })}
-      </div>
-      {colorBy === "risk" && <div className="src" style={{ fontSize: 10, color: "var(--muted)", paddingLeft: 2 }}>Vulnerability is country level, illustrative (INFORM). Municipalities are n/a.</div>}
-
-      <div className="group-title">Detail</div>
-      <div className="layer-row" onClick={() => setShowAdmin2(!showAdmin2)}>
-        <input type="checkbox" checked={showAdmin2} readOnly />
-        <span className="name">Municipalities (admin-2) · vulnerability n/a</span>
-      </div>
-
-      <div className="group-title">Area summary</div>
-      <div style={{ fontSize: 12, color: "var(--muted)" }}>
-        Shift-click countries, or
-        <button className="link" style={{ marginLeft: 4 }} onClick={() => (window as any).__startDraw?.()}>draw a polygon</button>
-        <div style={{ marginTop: 2 }}>double-click to finish the polygon.</div>
-      </div>
-      {tracks.length > 0 && (
-        <div style={{ marginTop: 6 }}>
-          <div style={{ fontSize: 12, color: "var(--muted)" }}>Or a historical track buffer ({TRACK_BUFFER_KM} km):</div>
-          <div className="colorby">
-            {tracks.map((t) => (
-              <button key={t.name + t.year} onClick={() => useTrackBuffer(t)}>{t.name} {t.year}</button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div className="src-tag" style={{ marginTop: 10 }}>
-        Basemap: {online ? "live (OpenFreeMap)" : "offline fallback"} · baseline v{meta.version}
-      </div>
     </div>
   );
 }

@@ -2,6 +2,9 @@ import { useState } from "react";
 import { useStore } from "../store";
 import { sitesOnce } from "../api";
 
+// Floating top controls (DESIGN Explore mockup): wordmark + search pill + mode
+// segment top-left; access tier top-right. The segment reads Explore / Scenario /
+// Review ("action" stays the internal mode id so the engine is untouched).
 export function Topbar() {
   const mode = useStore((s) => s.mode);
   const setMode = useStore((s) => s.setMode);
@@ -26,27 +29,28 @@ export function Topbar() {
   }
 
   return (
-    <div className="topbar">
-      <div className="brand">One List <small>regional readiness map</small></div>
-      <div className="seg" title="Explore · Action (run Delta-26) · Review (replay)">
-        <button className={mode === "explore" ? "on" : ""} onClick={() => setMode("explore")}>Explore</button>
-        <button className={mode === "action" ? "on" : ""} onClick={() => setMode("action")}>Action</button>
-        <button className={mode === "review" ? "on" : ""} onClick={() => setMode("review")}>Review</button>
+    <>
+      <div className="ex-top">
+        <div className="ex-wm">One List</div>
+        <form className="pillbox ex-search" onSubmit={search}>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          <input type="search" placeholder="Search a place, organization, or site" value={q} onChange={(e) => setQ(e.target.value)} />
+        </form>
+        <div className="pillbox ex-seg" title="Explore · Scenario (run Delta-26) · Review (replay)">
+          <button className={mode === "explore" ? "on" : ""} onClick={() => setMode("explore")}>Explore</button>
+          <button className={mode === "action" ? "on" : ""} onClick={() => setMode("action")}>Scenario</button>
+          <button className={mode === "review" ? "on" : ""} onClick={() => setMode("review")}>Review</button>
+        </div>
       </div>
-      <form onSubmit={search}>
-        <input type="search" placeholder="Search place, organization, site ID…" value={q} onChange={(e) => setQ(e.target.value)} />
-      </form>
-      <div className="spacer" />
-      <span className="badge illus-badge" title="Every number is illustrative.">
-        Illustrative scenario · fictional storm · no organization has committed to these figures
-      </span>
-      <div className="seg" title="Access tier — hides or reveals Member/EOC fields and layers">
+      <div className="pillbox ex-seg ex-tier" title="Access tier — hides or reveals Member/EOC fields and layers">
         {([["PUBLIC", "Public"], ["MEMBER", "Member"], ["EOC", "EOC"]] as const).map(([t, label]) => (
           <button key={t} className={tier === t ? "on" : ""} onClick={() => setTier(t)}>{label}</button>
         ))}
       </div>
-      <a href="/about" className="pill">About</a>
-      <a href="/admin" className="pill">Admin</a>
-    </div>
+      <div className="ex-links">
+        <a className="pillbox" href="/about">About</a>
+        <a className="pillbox" href="/admin">Admin</a>
+      </div>
+    </>
   );
 }
