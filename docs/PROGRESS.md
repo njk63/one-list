@@ -6,10 +6,33 @@ One milestone per session. Update this file before ending every session (see CLA
 
 | # | Milestone | State |
 |---|---|---|
-| M1 | Regional baseline data | ✅ Done (this session) |
-| M2 | Explore map | ⬜ Next |
+| M1 | Regional baseline data | ✅ Done (+ gap fixes) |
+| M2 | Explore map | 🔵 In progress |
 | M3 | Action engine + presenter + Review | ⬜ |
 | M4 | Team-run Control | ⬜ |
+
+---
+
+## M1 gap fixes (2026-12-01, committed separately before M2)
+
+1. **Incremental fetch-osm** (`fetch-osm.ts`): now merges with the cache and never re-queries a country
+   that already has data. Re-ran for the gaps. Overpass was heavily 502-ing again but coverage grew to
+   hospitals=4354 (9 countries: MEX,GTM,SLV,HND,CRI,BLZ,NIC,CUB,JAM) and stores=505 (8 countries). **Still
+   missing** — hospitals: PAN,HTI,DOM,BHS; stores: MEX,GTM,HTI,DOM,BHS. Re-run `fetch-osm` to fill (it skips
+   what's cached). Raw cache stays raw; normalization happens at ingest.
+2. **Store brand normalization** (`scripts/lib/brands.ts`, applied in build-baseline): owner → canonical
+   brand+banner (`Home Depot Mexico`; `Walmart de México y Centroamérica · <banner>`); CEDIs → `kind=dc`;
+   false matches dropped. 497/505 kept, 8 dropped (Paiz-surname businesses + substring hits like
+   "municiPALIdad"/"Dipali"). NB: `\b` fails on the accented "í" — classifier uses `\p{L}` letter
+   boundaries with the `u` flag.
+3. **Guerrero sites** (`scripts/seed/guerrero.ts`): 30 §6.3 sites seeded as baseline (12 shelters, Home Depot
+   Acapulco stores [REAL], WM/KOF/Carrier sites, NGO/staging, priority power). Holdings (§6.6) + pledges
+   (§6.7) stay for M3. source_id `seed-guerrero`.
+4. **Belize dual regional body**: `regionalBody = "CDEMA+CEPREDENAC"` (type widened in shared).
+5. **National Red Cross HQs**: 13 `office` sites at each capital (EOC coords + small offset), tagged
+   "approx.", source_id `seed-redcross`.
+
+DB now: sites=5152 (was 4276), sources=17. Rebuild unchanged commands (`fetch:osm` is now incremental).
 
 ---
 

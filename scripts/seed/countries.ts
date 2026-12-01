@@ -30,7 +30,7 @@ export const COUNTRY_SEED: CountrySeed[] = [
     businessSeatToday: "Not found", tier: "Add a business seat", regionalBody: "CEPREDENAC", earlyActionChf: 547206, earlyActionSource: "IFRC early-action plan (CHF)" },
   { code: "BLZ", name: "Belize", eocAgency: "NEMO", eocCity: "Belmopan", eocLat: 17.2514, eocLon: -88.7705,
     convener: "Chamber (NEMO MOU, 2023)", leadReceiver: "Belize Red Cross", backupReceiver: null,
-    businessSeatToday: "Partial (Chamber–NEMO MOU, 2023)", tier: "Ready", regionalBody: "CDEMA", earlyActionChf: null, earlyActionSource: null },
+    businessSeatToday: "Partial (Chamber–NEMO MOU, 2023)", tier: "Ready", regionalBody: "CDEMA+CEPREDENAC", earlyActionChf: null, earlyActionSource: null },
   { code: "SLV", name: "El Salvador", eocAgency: "Civil Protection", eocCity: "San Salvador", eocLat: 13.6929, eocLon: -89.2182,
     convener: null, leadReceiver: "Salvadoran Red Cross", backupReceiver: "Comandos de Salvamento",
     businessSeatToday: "Not found", tier: "Add a business seat", regionalBody: "CEPREDENAC", earlyActionChf: 219174, earlyActionSource: "IFRC early-action plan (CHF)" },

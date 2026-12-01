@@ -10,7 +10,9 @@ import { DB_PATH, RAW, GEO, MANIFEST, MAIN, log, nowIso } from "./lib/util.js";
 import type { Manifest } from "./lib/util.js";
 import type { Source } from "@one-list/shared";
 import { COUNTRY_SEED } from "./seed/countries.js";
-import { HUB_SEED } from "./seed/hubs.js";
+import { HUB_SEED, RED_CROSS_SOCIETIES } from "./seed/hubs.js";
+import { GUERRERO_SITES } from "./seed/guerrero.js";
+import { classifyStore } from "./lib/brands.js";
 
 function readJsonSafe<T>(path: string, fallback: T): T {
   try { return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) as T : fallback; }
@@ -99,6 +101,8 @@ function main() {
     for (const s of collectSources()) putSource(s);
     putSource({ id: "seed-country-readiness", name: "Team Country Readiness table + NGO Stakeholder Map", url: null, fetchedAt: asOf, license: "Team research (real entities)", note: "REAL entities; EOC coordinates approx.", status: "real" });
     putSource({ id: "seed-regional-hubs", name: "Regional NGO hubs (team docs)", url: null, fetchedAt: asOf, license: "Team research (real entities)", note: "REAL entities; coordinates approx.", status: "real" });
+    putSource({ id: "seed-redcross", name: "National Red Cross society HQs", url: null, fetchedAt: asOf, license: "Team research (real entities)", note: "REAL societies; HQ coordinates approx. (capital)", status: "real" });
+    putSource({ id: "seed-guerrero", name: "Delta-26 Guerrero drill-down sites (§6.3)", url: null, fetchedAt: asOf, license: "Spec seed", note: "Home Depot Acapulco stores REAL; shelters/DCs/NGO sites illustrative", status: "real" });
     putSource({ id: "seed-layer-registry", name: "One List layer registry (§6.0)", url: null, fetchedAt: asOf, license: "Spec", note: "Map layer definitions", status: "real" });
   })();
 
@@ -172,7 +176,7 @@ function main() {
   const insSite = db.prepare(`INSERT OR IGNORE INTO sites VALUES
     (@id,@name,@owner,@actor,@kind,@lat,@lon,@municipality,@country_code,
      @capacity_pallets,@capacity_people,@in_impact_zone,@real,@source_tag,@source_id,@as_of)`);
-  let nEoc = 0, nHub = 0, nHosp = 0, nStore = 0, nAir = 0, nPort = 0;
+  let nEoc = 0, nHub = 0, nHosp = 0, nStore = 0, nAir = 0, nPort = 0, nDropped = 0, nDc = 0, nGuer = 0, nRc = 0;
   db.transaction(() => {
     // EOC per country (approx. coords) from the seed table.
     for (const c of COUNTRY_SEED) {
@@ -197,14 +201,18 @@ function main() {
         capacity_pallets: null, capacity_people: null, in_impact_zone: 0, real: 1,
         source_tag: "OpenStreetMap, may be incomplete", source_id: "osm-hospitals", as_of: asOf }); nHosp++;
     });
-    // Brand stores (OSM).
+    // Brand stores (OSM) — normalized: owner→canonical brand+banner, CEDIs→dc,
+    // false positives (e.g. "Paiz" surname) dropped (gap 2).
     const stores = readJsonSafe<Array<any>>(join(RAW, "stores.json"), []);
     if (stores.length) ensureSource("osm-stores", "OpenStreetMap brand stores (Overpass)", "ok");
     stores.forEach((s, i) => {
-      insSite.run({ id: `store-${s.country}-${i}`, name: s.name, owner: s.brand ?? s.name, actor: "COMPANY", kind: "store",
+      const c = classifyStore(s.name, s.brand);
+      if (!c.keep) { nDropped++; return; }
+      insSite.run({ id: `store-${s.country}-${i}`, name: s.name, owner: c.owner, actor: "COMPANY", kind: c.kind,
         lat: s.lat, lon: s.lon, municipality: "", country_code: s.country,
         capacity_pallets: null, capacity_people: null, in_impact_zone: 0, real: 1,
-        source_tag: "OpenStreetMap, may be incomplete", source_id: "osm-stores", as_of: asOf }); nStore++;
+        source_tag: "OpenStreetMap, may be incomplete", source_id: "osm-stores", as_of: asOf });
+      if (c.kind === "dc") nDc++; else nStore++;
     });
     // Airports + ports (Natural Earth point layers) → sites, in-region only.
     const airports = readJsonSafe<{ features?: any[] }>(join(GEO, "airports.geojson"), {});
@@ -223,8 +231,28 @@ function main() {
         in_impact_zone: 0, real: 1, source_tag: "Natural Earth 10m", source_id: "ne-ports", as_of: asOf }); nPort++;
     });
     if (nPort) ensureSource("ne-ports", "Natural Earth 10m — Ports", "ok");
+
+    // National Red Cross society HQs (gap 5) — at each capital (EOC coords) with a
+    // small offset so they don't sit exactly on the EOC pin; tagged "approx."
+    for (const c of COUNTRY_SEED) {
+      const society = RED_CROSS_SOCIETIES[c.code];
+      if (!society) continue;
+      insSite.run({ id: `rc-${c.code}`, name: `${society} — National HQ`, owner: society, actor: "NGO", kind: "office",
+        lat: c.eocLat + 0.04, lon: c.eocLon + 0.04, municipality: c.eocCity, country_code: c.code,
+        capacity_pallets: null, capacity_people: null, in_impact_zone: 0, real: 1,
+        source_tag: "National Red Cross society HQ (approx. coords)", source_id: "seed-redcross", as_of: asOf }); nRc++;
+    }
+
+    // Guerrero drill-down sites (gap 3, §6.3). Holdings/pledges load in M3.
+    for (const g of GUERRERO_SITES) {
+      insSite.run({ id: g.id, name: g.name, owner: g.owner, actor: g.actor, kind: g.kind,
+        lat: g.lat, lon: g.lon, municipality: g.municipality, country_code: "MEX",
+        capacity_pallets: g.capacityPallets ?? null, capacity_people: g.capacityPeople ?? null,
+        in_impact_zone: g.inImpactZone ? 1 : 0, real: g.real ? 1 : 0,
+        source_tag: g.sourceTag, source_id: "seed-guerrero", as_of: asOf }); nGuer++;
+    }
   })();
-  log(`  sites: ${nEoc} EOC, ${nHub} hubs, ${nHosp} hospitals, ${nStore} stores, ${nAir} airports, ${nPort} ports`);
+  log(`  sites: ${nEoc} EOC, ${nHub} hubs, ${nRc} Red Cross HQ, ${nHosp} hospitals, ${nStore} stores, ${nDc} DCs (${nDropped} store matches dropped), ${nAir} airports, ${nPort} ports, ${nGuer} Guerrero`);
 
   // ── layer registry (§6.0). ensureSource() guarantees each referenced id exists. ──
   const tracks = readJsonSafe<any[]>(join(RAW, "tracks.json"), []);

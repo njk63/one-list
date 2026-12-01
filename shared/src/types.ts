@@ -23,8 +23,9 @@ export type Tier = "PUBLIC" | "MEMBER" | "EOC" | "OWNER_ONLY";
 // ── Baseline tables (§6.0, §12.1) ───────────────────────────────────────────
 // Readiness tier per country (§6.0).
 export type ReadinessTier = "Ready" | "Add a business seat" | "Exception lane";
-// Regional support body that proposes to the national EOC (§8.5d).
-export type RegionalBody = "CDEMA" | "CEPREDENAC" | null;
+// Regional support body that proposes to the national EOC (§8.5d). Belize belongs
+// to both CDEMA and CEPREDENAC, so the combined value is allowed (§6.0).
+export type RegionalBody = "CDEMA" | "CEPREDENAC" | "CDEMA+CEPREDENAC" | null;
 
 export interface Country {
   code: string;            // ISO-3166 alpha-3 (e.g. "MEX")
@@ -63,7 +64,7 @@ export interface AdminArea {
 
 export type SiteKind =
   | "shelter" | "warehouse" | "store" | "dc" | "plant"
-  | "staging" | "hospital" | "cell" | "collection" | "eoc" | "hub" | "port" | "airport";
+  | "staging" | "hospital" | "cell" | "collection" | "eoc" | "hub" | "port" | "airport" | "office";
 
 export interface Site {
   id: string;

@@ -32,3 +32,22 @@ export const HUB_SEED: HubSeed[] = [
     lat: 10.6549, lon: -61.5019, municipality: "Port of Spain", countryCode: "TTO",
     note: "Sub-regional focal point" },
 ];
+
+// National Red Cross society HQs (§6.0 NGO layer). REAL societies; build-baseline
+// places each at its country's capital (from the EOC coords) with a small offset,
+// tagged "approx." Keyed by ISO-3 country code.
+export const RED_CROSS_SOCIETIES: Record<string, string> = {
+  MEX: "Cruz Roja Mexicana",
+  GTM: "Cruz Roja Guatemalteca",
+  BLZ: "Belize Red Cross",
+  SLV: "Cruz Roja Salvadoreña",
+  HND: "Cruz Roja Hondureña",
+  NIC: "Cruz Roja Nicaragüense",
+  CRI: "Cruz Roja Costarricense",
+  PAN: "Cruz Roja Panameña",
+  CUB: "Cruz Roja Cubana",
+  JAM: "Jamaica Red Cross",
+  HTI: "Croix-Rouge Haïtienne",
+  DOM: "Cruz Roja Dominicana",
+  BHS: "Bahamas Red Cross",
+};
