@@ -7,11 +7,12 @@
 import { useEffect, useRef, useState } from "react";
 import maplibregl, { Map as MLMap, GeoJSONSource, StyleSpecification } from "maplibre-gl";
 import { fetchScenario } from "../api";
+import { restyleBasemap, GRAPHITE_LAND } from "./basemap";
 
 const OPENFREEMAP = "https://tiles.openfreemap.org/styles/dark";
-const ACTOR_COLOR: Record<string, string> = { GOV: "#E2E8F0", NGO: "#22D3EE", COMPANY: "#F472B6", CONTROL: "#8B5CF6" };
+const ACTOR_COLOR: Record<string, string> = { GOV: "#F2F4F7", NGO: "#2CC9E0", COMPANY: "#F06AAE", CONTROL: "#8B5CF6" };
 function localStyle(): StyleSpecification {
-  return { version: 8, glyphs: "/fonts/{fontstack}/{range}.pbf", sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": "#0b1220" } }] };
+  return { version: 8, glyphs: "/fonts/{fontstack}/{range}.pbf", sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": GRAPHITE_LAND } }] };
 }
 
 // Scenario geometry the projector needs (static; fetched once).
@@ -64,6 +65,7 @@ export function ProjectorMap({ frame, layers, issues }: { frame: any; layers: Re
     });
     let map = make(OPENFREEMAP); mapRef.current = map;
     const onLoad = async (m: MLMap) => {
+      restyleBasemap(m);
       try { geoRef.current = normalize(await fetchScenario("delta26")); } catch (e) { console.error("proj scenario", e); }
       addLayers(m); readyRef.current = true; update(m); force((n) => n + 1);
       (window as any).__projmap = m; (window as any).__projmapReady = true;
@@ -83,34 +85,39 @@ export function ProjectorMap({ frame, layers, issues }: { frame: any; layers: Re
   function addLayers(m: MLMap) {
     const empty = { type: "FeatureCollection", features: [] } as any;
     for (const id of ["cone", "track", "tscircle", "roads", "impact", "shelters", "shipments", "sites", "storm", "issueflags"]) m.addSource(id, { type: "geojson", data: empty });
-    m.addLayer({ id: "cone", type: "fill", source: "cone", paint: { "fill-color": "#f87171", "fill-opacity": 0.08 } });
+    // Storm graphics are white (never compete with the stage color): cone 13% fill,
+    // white track, white TS-force ring. AI impact is violet; shelters/trucks keep
+    // status/actor colors with a white outline.
+    m.addLayer({ id: "cone", type: "fill", source: "cone", paint: { "fill-color": "#ffffff", "fill-opacity": 0.13 } });
+    m.addLayer({ id: "cone-edge", type: "line", source: "cone", paint: { "line-color": "rgba(255,255,255,0.7)", "line-width": 1.6 } });
     m.addLayer({ id: "roads", type: "line", source: "roads", paint: {
-      "line-width": 3, "line-color": ["match", ["get", "status"], "blocked", "#dc2626", "slow", "#eab308", "#64748b"],
+      "line-width": 3, "line-color": ["match", ["get", "status"], "blocked", "#D8322E", "slow", "#E7B416", "rgba(255,255,255,0.4)"],
       "line-dasharray": ["case", ["==", ["get", "status"], "slow"], ["literal", [2, 1.5]], ["literal", [1, 0]]] } });
-    m.addLayer({ id: "tscircle", type: "line", source: "tscircle", paint: { "line-color": "#f87171", "line-width": 1.4, "line-dasharray": [1, 1] } });
-    m.addLayer({ id: "track", type: "line", source: "track", paint: { "line-color": "#f87171", "line-width": 2.4, "line-dasharray": [2, 1] } });
+    m.addLayer({ id: "tscircle", type: "line", source: "tscircle", paint: { "line-color": "rgba(255,255,255,0.45)", "line-width": 1.4, "line-dasharray": [1, 1] } });
+    m.addLayer({ id: "track", type: "line", source: "track", paint: { "line-color": "#ffffff", "line-width": 2.5 } });
     m.addLayer({ id: "impact", type: "circle", source: "impact", paint: {
       "circle-radius": ["interpolate", ["linear"], ["get", "ratio"], 0, 10, 0.55, 44],
-      "circle-color": ["match", ["get", "band"], "Severe", "#7f1d1d", "High", "#b45309", "Moderate", "#a16207", "n/a", "#475569", "#334155"],
-      "circle-opacity": 0.45, "circle-stroke-color": "#8B5CF6", "circle-stroke-width": 2 } });
+      "circle-color": ["match", ["get", "band"], "Severe", "#7C3AED", "High", "#8B5CF6", "Moderate", "#A78BFA", "n/a", "#5B626C", "#C4B5FD"],
+      "circle-opacity": 0.45, "circle-stroke-color": "rgba(196,181,253,.6)", "circle-stroke-width": 2 } });
     m.addLayer({ id: "sites", type: "circle", source: "sites", paint: {
-      "circle-radius": 5, "circle-color": ["match", ["get", "actor"], "GOV", ACTOR_COLOR.GOV, "NGO", ACTOR_COLOR.NGO, "COMPANY", ACTOR_COLOR.COMPANY, "#A78BFA"],
-      "circle-stroke-color": "#0b1220", "circle-stroke-width": 1 } });
+      "circle-radius": 5, "circle-color": ["match", ["get", "actor"], "GOV", ACTOR_COLOR.GOV, "NGO", ACTOR_COLOR.NGO, "COMPANY", ACTOR_COLOR.COMPANY, "#8B5CF6"],
+      "circle-stroke-color": "rgba(0,0,0,.55)", "circle-stroke-width": 1 } });
     // shelters: a coverage "fill bar" — outer ring = need, inner dot = coverage color
-    m.addLayer({ id: "shelters-ring", type: "circle", source: "shelters", paint: { "circle-radius": 11, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#e2e8f0", "circle-stroke-width": 2 } });
+    m.addLayer({ id: "shelters-ring", type: "circle", source: "shelters", paint: { "circle-radius": 11, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#F2F4F7", "circle-stroke-width": 2 } });
     m.addLayer({ id: "shelters", type: "circle", source: "shelters", paint: {
       "circle-radius": ["interpolate", ["linear"], ["get", "coverage"], 0, 3, 1, 10],
-      "circle-color": ["interpolate", ["linear"], ["get", "coverage"], 0, "#DC2626", 0.5, "#EAB308", 1, "#16A34A"] } });
+      "circle-color": ["interpolate", ["linear"], ["get", "coverage"], 0, "#F0524D", 0.5, "#F2A93B", 1, "#34C77B"] } });
     m.addLayer({ id: "shipments", type: "circle", source: "shipments", paint: {
-      "circle-radius": 5, "circle-color": ["match", ["get", "actor"], "GOV", ACTOR_COLOR.GOV, "NGO", ACTOR_COLOR.NGO, "COMPANY", ACTOR_COLOR.COMPANY, "#fff"],
-      "circle-stroke-color": "#0b1220", "circle-stroke-width": 1.5 } });
-    m.addLayer({ id: "storm", type: "circle", source: "storm", paint: { "circle-radius": 9, "circle-color": "#ef4444", "circle-stroke-color": "#fff", "circle-stroke-width": 2.5 } });
-    // §8.5a issue flags (map pins for open issues at a site)
+      "circle-radius": 6, "circle-color": ["match", ["get", "actor"], "GOV", ACTOR_COLOR.GOV, "NGO", ACTOR_COLOR.NGO, "COMPANY", ACTOR_COLOR.COMPANY, "#fff"],
+      "circle-stroke-color": "#ffffff", "circle-stroke-width": 2 } });
+    m.addLayer({ id: "storm-glow", type: "circle", source: "storm", paint: { "circle-radius": 22, "circle-color": "rgba(255,255,255,0.3)", "circle-blur": 1 } });
+    m.addLayer({ id: "storm", type: "circle", source: "storm", paint: { "circle-radius": 8, "circle-color": "#ffffff", "circle-stroke-color": "rgba(255,255,255,.55)", "circle-stroke-width": 3 } });
+    // §8.5a issue flags (map pins for open issues at a site) — amber "!" flags
     m.addLayer({ id: "issueflags", type: "circle", source: "issueflags", paint: {
-      "circle-radius": ["match", ["get", "sev"], "high", 9, "med", 7, 5], "circle-color": "#f59e0b",
-      "circle-stroke-color": "#7f1d1d", "circle-stroke-width": 2.5, "circle-opacity": 0.9 } });
+      "circle-radius": ["match", ["get", "sev"], "high", 9, "med", 7, 5], "circle-color": "#F2A93B",
+      "circle-stroke-color": "rgba(0,0,0,.5)", "circle-stroke-width": 2, "circle-opacity": 0.95 } });
     m.addLayer({ id: "issueflags-x", type: "symbol", source: "issueflags",
-      layout: { "text-field": "!", "text-font": ["Noto Sans Regular"], "text-size": 14 }, paint: { "text-color": "#7f1d1d" } });
+      layout: { "text-field": "!", "text-font": ["Noto Sans Regular"], "text-size": 14 }, paint: { "text-color": "#1B1D20" } });
   }
 
   function update(m: MLMap) {
@@ -143,7 +150,7 @@ export function ProjectorMap({ frame, layers, issues }: { frame: any; layers: Re
     const gov = layers.gov !== false, ngo = layers.ngo !== false, co = layers.companies !== false;
     vis("sites", gov || ngo || co);
     m.setFilter("sites", ["in", ["get", "actor"], ["literal", [gov ? "GOV" : "_", ngo ? "NGO" : "_", co ? "COMPANY" : "_"]]]);
-    for (const id of ["track", "cone", "tscircle", "storm"]) vis(id, layers.forecast !== false);
+    for (const id of ["track", "cone", "cone-edge", "tscircle", "storm-glow", "storm"]) vis(id, layers.forecast !== false);
     vis("impact", layers.impact !== false);
   }
 

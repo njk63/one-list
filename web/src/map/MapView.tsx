@@ -3,11 +3,12 @@ import maplibregl, { Map as MLMap, GeoJSONSource, Popup, StyleSpecification } fr
 import { useStore } from "../store";
 import { sitesOnce } from "../api";
 import { ACTOR_COLOR, TIER_COLOR, LAYER_GROUPS, ramp } from "../colors";
+import { restyleBasemap, css, GRAPHITE_LAND } from "./basemap";
 import type { CountryRow, AdminAreaRow } from "../types";
 
 const OPENFREEMAP = "https://tiles.openfreemap.org/styles/dark";
-const LAND = "#172036";
-const LAND_SELECTED = "#1f2d4d";
+const LAND = GRAPHITE_LAND;       // --ground
+const LAND_SELECTED = "#464c55";
 
 // Offline style points glyphs at the bundled Noto Sans PBFs in web/public/fonts,
 // so symbol layers (labels, cluster counts) render with no network (fix 1).
@@ -17,7 +18,7 @@ function localStyle(): StyleSpecification {
     version: 8,
     glyphs: "/fonts/{fontstack}/{range}.pbf",
     sources: {},
-    layers: [{ id: "bg", type: "background", paint: { "background-color": "#0b1220" } }],
+    layers: [{ id: "bg", type: "background", paint: { "background-color": LAND } }],
   };
 }
 
@@ -81,6 +82,7 @@ export function MapView() {
 
     const onLoad = async (m: MLMap) => {
       clearTimeout(fallbackTimer);
+      restyleBasemap(m);
       try { await addData(m); } catch (e) { console.error("addData failed", e); }
       readyRef.current = true;
       wireInteractions(m);
@@ -131,16 +133,16 @@ export function MapView() {
     m.addLayer({ id: "admin0-fill", type: "fill", source: "admin0",
       paint: { "fill-color": LAND, "fill-opacity": ["case", ["==", ["get", "inPact"], 1], 0.85, 0.5] } });
     m.addLayer({ id: "admin0-line", type: "line", source: "admin0",
-      paint: { "line-color": "#334155", "line-width": 0.6 } });
+      paint: { "line-color": "#5B626C", "line-width": 0.6 } });
     // Pact: regional-body outline (CDEMA / CEPREDENAC / both).
     m.addLayer({ id: "pact-body", type: "line", source: "admin0",
       filter: ["!=", ["get", "body"], ""],
       paint: { "line-width": 2.2, "line-color": ["match", ["get", "body"],
-        "CDEMA", "#22D3EE", "CEPREDENAC", "#F472B6", "CDEMA+CEPREDENAC", "#A78BFA", "#64748B"] } });
+        "CDEMA", "#2CC9E0", "CEPREDENAC", "#F06AAE", "CDEMA+CEPREDENAC", "#8B5CF6", "#5B626C"] } });
 
     if (admin1) { m.addSource("admin1", { type: "geojson", data: admin1 });
       m.addLayer({ id: "admin1-line", type: "line", source: "admin1", minzoom: 5,
-        paint: { "line-color": "#2b3a55", "line-width": 0.5 } }); }
+        paint: { "line-color": "rgba(255,255,255,0.08)", "line-width": 0.5 } }); }
 
     // admin-2 choropleth (toggle), colored by vulnerability.
     m.addSource("admin2", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
@@ -151,60 +153,64 @@ export function MapView() {
     // hazard: historical tracks
     if (tracks) { m.addSource("tracks", { type: "geojson", data: tracks });
       m.addLayer({ id: "tracks-line", type: "line", source: "tracks",
-        paint: { "line-color": "#94A3B8", "line-width": 1.6, "line-dasharray": [2, 1.5], "line-opacity": 0.8 } });
+        paint: { "line-color": "rgba(255,255,255,0.35)", "line-width": 1.4, "line-dasharray": [2, 2], "line-opacity": 0.85 } });
       m.addLayer({ id: "tracks-label", type: "symbol", source: "tracks",
         layout: { "symbol-placement": "line", "text-font": GLYPH_FONT, "text-field": ["concat", ["get", "name"], " ", ["get", "year"]], "text-size": 11 },
-        paint: { "text-color": "#cbd5e1", "text-halo-color": "#0b1220", "text-halo-width": 1 } }); }
+        paint: { "text-color": "#C3CAD2", "text-halo-color": "rgba(20,22,26,.7)", "text-halo-width": 1 } }); }
 
     // current area-summary shape (drawn polygon or historical-track buffer)
     m.addSource("summary-area", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-    m.addLayer({ id: "summary-fill", type: "fill", source: "summary-area", paint: { "fill-color": "#EAB308", "fill-opacity": 0.12 } });
-    m.addLayer({ id: "summary-line", type: "line", source: "summary-area", paint: { "line-color": "#EAB308", "line-width": 1.5, "line-dasharray": [2, 1] } });
+    m.addLayer({ id: "summary-fill", type: "fill", source: "summary-area", paint: { "fill-color": "#ffffff", "fill-opacity": 0.1 } });
+    m.addLayer({ id: "summary-line", type: "line", source: "summary-area", paint: { "line-color": "rgba(255,255,255,0.7)", "line-width": 1.5, "line-dasharray": [2, 1] } });
 
     // sites (clustered)
     m.addSource("sites", { type: "geojson", data: sites, cluster: true, clusterRadius: 46, clusterMaxZoom: 6 });
     m.addLayer({ id: "clusters", type: "circle", source: "sites", filter: ["has", "point_count"],
-      paint: { "circle-color": "#334155", "circle-stroke-color": "#64748B", "circle-stroke-width": 1,
+      paint: { "circle-color": "rgba(28,31,36,.85)", "circle-stroke-color": "rgba(255,255,255,.35)", "circle-stroke-width": 1,
         "circle-radius": ["step", ["get", "point_count"], 14, 50, 18, 500, 24, 2000, 30] } });
     m.addLayer({ id: "cluster-count", type: "symbol", source: "sites", filter: ["has", "point_count"],
-      layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": GLYPH_FONT, "text-size": 12 }, paint: { "text-color": "#F1F5F9" } });
+      layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": GLYPH_FONT, "text-size": 12 }, paint: { "text-color": "#EEF1F4" } });
     m.addLayer({ id: "sites-pt", type: "circle", source: "sites", filter: ["!", ["has", "point_count"]],
       paint: {
         "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, 3, 10, 6],
-        "circle-color": ["match", ["get", "actor"], "GOV", ACTOR_COLOR.GOV, "NGO", ACTOR_COLOR.NGO, "COMPANY", ACTOR_COLOR.COMPANY, "#A78BFA"],
-        "circle-stroke-color": ["case", ["==", ["get", "inImpactZone"], true], "#EF4444", "#0b1220"],
-        "circle-stroke-width": ["case", ["==", ["get", "inImpactZone"], true], 1.6, 0.6],
+        "circle-color": ["match", ["get", "actor"], "GOV", ACTOR_COLOR.GOV, "NGO", ACTOR_COLOR.NGO, "COMPANY", ACTOR_COLOR.COMPANY, css("--ai") || "#8B5CF6"],
+        "circle-stroke-color": ["case", ["==", ["get", "inImpactZone"], true], "#D8322E", "rgba(0,0,0,.55)"],
+        "circle-stroke-width": ["case", ["==", ["get", "inImpactZone"], true], 1.6, 0.8],
       } });
 
     // ── Action-mode overlays (hidden until Action/Review) ─────────────────────
     const empty = { type: "FeatureCollection", features: [] } as any;
     m.addSource("act-track", { type: "geojson", data: empty });
     m.addLayer({ id: "act-track-line", type: "line", source: "act-track", layout: { visibility: "none" },
-      paint: { "line-color": "#f87171", "line-width": 2, "line-dasharray": [2, 1] } });
+      paint: { "line-color": "#ffffff", "line-width": 2.5 } });
+    // AI impact: violet only (storm graphics stay white so they never compete).
     m.addSource("act-impact", { type: "geojson", data: empty });
     m.addLayer({ id: "act-impact", type: "circle", source: "act-impact", layout: { visibility: "none" },
       paint: {
         "circle-radius": ["interpolate", ["linear"], ["get", "affected"], 0, 6, 200000, 34],
-        "circle-color": ["match", ["get", "band"], "Severe", "#7f1d1d", "High", "#b45309", "Moderate", "#a16207", "#334155"],
-        "circle-opacity": 0.5, "circle-stroke-color": "#8B5CF6", "circle-stroke-width": 1.5,
+        "circle-color": ["match", ["get", "band"], "Severe", "#7C3AED", "High", "#8B5CF6", "Moderate", "#A78BFA", "#C4B5FD"],
+        "circle-opacity": 0.5, "circle-stroke-color": "rgba(196,181,253,.6)", "circle-stroke-width": 1.5,
       } });
     m.addSource("act-shelters", { type: "geojson", data: empty });
     m.addLayer({ id: "act-shelters", type: "circle", source: "act-shelters", layout: { visibility: "none" },
       paint: {
         "circle-radius": 7,
-        "circle-color": ["interpolate", ["linear"], ["get", "coverage"], 0, "#DC2626", 0.5, "#EAB308", 1, "#16A34A"],
-        "circle-stroke-color": "#0b1220", "circle-stroke-width": 1.5,
+        "circle-color": ["interpolate", ["linear"], ["get", "coverage"], 0, "#F0524D", 0.5, "#F2A93B", 1, "#34C77B"],
+        "circle-stroke-color": "rgba(0,0,0,.5)", "circle-stroke-width": 1.5,
       } });
     m.addSource("act-ship", { type: "geojson", data: empty });
     m.addLayer({ id: "act-ship", type: "circle", source: "act-ship", layout: { visibility: "none" },
       paint: {
-        "circle-radius": 4,
+        "circle-radius": 5,
         "circle-color": ["match", ["get", "actor"], "GOV", ACTOR_COLOR.GOV, "NGO", ACTOR_COLOR.NGO, "COMPANY", ACTOR_COLOR.COMPANY, "#fff"],
-        "circle-stroke-color": "#0b1220", "circle-stroke-width": 1,
+        "circle-stroke-color": "#ffffff", "circle-stroke-width": 2,
       } });
+    // Current storm position: white ring with a soft glow (the one allowed glow).
     m.addSource("act-storm", { type: "geojson", data: empty });
+    m.addLayer({ id: "act-storm-glow", type: "circle", source: "act-storm", layout: { visibility: "none" },
+      paint: { "circle-radius": 20, "circle-color": "rgba(255,255,255,0.28)", "circle-blur": 1 } });
     m.addLayer({ id: "act-storm", type: "circle", source: "act-storm", layout: { visibility: "none" },
-      paint: { "circle-radius": 8, "circle-color": "#ef4444", "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
+      paint: { "circle-radius": 7, "circle-color": "#ffffff", "circle-stroke-color": "rgba(255,255,255,.55)", "circle-stroke-width": 3 } });
 
     // store admin2 features for lazy toggle
     (m as any)._areaById = areaById;
@@ -212,7 +218,7 @@ export function MapView() {
 
   // explore-only layers toggled off during Action/Review
   const EXPLORE_LAYERS = ["clusters", "cluster-count", "sites-pt", "pact-body", "admin2-fill"];
-  const ACTION_LAYERS = ["act-track-line", "act-impact", "act-shelters", "act-ship", "act-storm"];
+  const ACTION_LAYERS = ["act-track-line", "act-impact", "act-shelters", "act-ship", "act-storm-glow", "act-storm"];
   function stormAtH(track: { lon: number; lat: number; h: number }[], h: number): [number, number] {
     if (h <= track[0].h) return [track[0].lon, track[0].lat];
     if (h >= track[track.length - 1].h) return [track[track.length - 1].lon, track[track.length - 1].lat];
