@@ -4,6 +4,7 @@ import { useStore } from "../store";
 import { sitesOnce } from "../api";
 import { ACTOR_COLOR, TIER_COLOR, LAYER_GROUPS, ramp } from "../colors";
 import { restyleBasemap, css, GRAPHITE_LAND } from "./basemap";
+import { loadImpactAdmin2, impactPolygons, IMPACT_FILL, IMPACT_EDGE } from "./impact";
 import type { CountryRow, AdminAreaRow } from "../types";
 
 const OPENFREEMAP = "https://tiles.openfreemap.org/styles/dark";
@@ -183,14 +184,10 @@ export function MapView() {
     m.addSource("act-track", { type: "geojson", data: empty });
     m.addLayer({ id: "act-track-line", type: "line", source: "act-track", layout: { visibility: "none" },
       paint: { "line-color": "#ffffff", "line-width": 2.5 } });
-    // AI impact: violet only (storm graphics stay white so they never compete).
+    // AI impact: violet municipality polygons in four steps + a thin outline (R28).
     m.addSource("act-impact", { type: "geojson", data: empty });
-    m.addLayer({ id: "act-impact", type: "circle", source: "act-impact", layout: { visibility: "none" },
-      paint: {
-        "circle-radius": ["interpolate", ["linear"], ["get", "affected"], 0, 6, 200000, 34],
-        "circle-color": ["match", ["get", "band"], "Severe", "#7C3AED", "High", "#8B5CF6", "Moderate", "#A78BFA", "#C4B5FD"],
-        "circle-opacity": 0.5, "circle-stroke-color": "rgba(196,181,253,.6)", "circle-stroke-width": 1.5,
-      } });
+    m.addLayer({ id: "act-impact", type: "fill", source: "act-impact", layout: { visibility: "none" }, paint: { "fill-color": IMPACT_FILL } });
+    m.addLayer({ id: "act-impact-edge", type: "line", source: "act-impact", layout: { visibility: "none" }, paint: { "line-color": IMPACT_EDGE, "line-width": 0.8 } });
     m.addSource("act-shelters", { type: "geojson", data: empty });
     m.addLayer({ id: "act-shelters", type: "circle", source: "act-shelters", layout: { visibility: "none" },
       paint: {
@@ -214,11 +211,13 @@ export function MapView() {
 
     // store admin2 features for lazy toggle
     (m as any)._areaById = areaById;
+    // Guerrero admin-2 polygons for the Scenario AI-impact shading (R28)
+    loadImpactAdmin2().then((a2) => { (m as any)._impactA2 = a2; }).catch(() => {});
   }
 
   // explore-only layers toggled off during Action/Review
   const EXPLORE_LAYERS = ["clusters", "cluster-count", "sites-pt", "pact-body", "admin2-fill"];
-  const ACTION_LAYERS = ["act-track-line", "act-impact", "act-shelters", "act-ship", "act-storm-glow", "act-storm"];
+  const ACTION_LAYERS = ["act-track-line", "act-impact", "act-impact-edge", "act-shelters", "act-ship", "act-storm-glow", "act-storm"];
   function stormAtH(track: { lon: number; lat: number; h: number }[], h: number): [number, number] {
     if (h <= track[0].h) return [track[0].lon, track[0].lat];
     if (h >= track[track.length - 1].h) return [track[track.length - 1].lon, track[track.length - 1].lat];
@@ -274,8 +273,8 @@ export function MapView() {
     m.on("mouseenter", "act-impact", (e) => {
       m.getCanvas().style.cursor = "pointer";
       const p = e.features![0].properties as any;
-      const people = p.na ? "n/a (population not fetched)" : `${(+p.affected).toLocaleString()} people affected`;
-      popupRef.current!.setLngLat((e.features![0].geometry as any).coordinates)
+      const people = p.popMissing ? "n/a (population not fetched)" : `${(+p.affected).toLocaleString()} people affected`;
+      popupRef.current!.setLngLat(e.lngLat)
         .setHTML(`<strong>${p.name}</strong><br><span class="ai-tag">AI layer</span> ${p.band} · ${people}`).addTo(m);
     });
     m.on("mouseleave", "act-impact", () => { m.getCanvas().style.cursor = ""; popupRef.current!.remove(); });
@@ -414,13 +413,13 @@ export function MapView() {
     }
     for (const id of ["clusters", "cluster-count", "sites-pt", "pact-body", "admin2-fill", "tracks-line", "tracks-label"]) vis(id, false);
     for (const id of ACTION_LAYERS) vis(id, true);
-    vis("act-impact", aiLayerOn);
+    vis("act-impact", aiLayerOn); vis("act-impact-edge", aiLayerOn);
     if (!timeline) return;
     const f = timeline.frames[Math.min(frameIdx, timeline.frames.length - 1)];
     const S = (id: string, data: any) => (m.getSource(id) as GeoJSONSource)?.setData(data);
     S("act-track", { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: timeline.track.map((p) => [p.lon, p.lat]) } });
     S("act-storm", { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: stormAtH(timeline.track, f.hMinus) } });
-    S("act-impact", { type: "FeatureCollection", features: f.impact.map((mi: any) => ({ type: "Feature", properties: { affected: mi.affected ?? 0, na: !!mi.popMissing, band: mi.band, name: mi.name }, geometry: { type: "Point", coordinates: [mi.lon, mi.lat] } })) });
+    S("act-impact", impactPolygons((m as any)._impactA2 ?? {}, f.impact));
     S("act-shelters", { type: "FeatureCollection", features: f.shelters.map((s) => ({ type: "Feature", properties: { coverage: s.coverage, name: s.name }, geometry: { type: "Point", coordinates: [s.lon, s.lat] } })) });
     S("act-ship", { type: "FeatureCollection", features: f.shipments.map((s) => ({ type: "Feature", properties: { actor: s.actor }, geometry: { type: "Point", coordinates: s.pos } })) });
     // on first entry, frame the Guerrero theater

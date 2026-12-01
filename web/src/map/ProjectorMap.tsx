@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import maplibregl, { Map as MLMap, GeoJSONSource, StyleSpecification } from "maplibre-gl";
 import { fetchScenario } from "../api";
 import { restyleBasemap, GRAPHITE_LAND } from "./basemap";
+import { loadImpactAdmin2, impactPolygons, IMPACT_FILL, IMPACT_EDGE } from "./impact";
 
 const OPENFREEMAP = "https://tiles.openfreemap.org/styles/dark";
 const ACTOR_COLOR: Record<string, string> = { GOV: "#F2F4F7", NGO: "#2CC9E0", COMPANY: "#F06AAE", CONTROL: "#8B5CF6" };
@@ -60,6 +61,7 @@ export function ProjectorMap({ frame, layers, issues }: { frame: any; layers: Re
   const mapRef = useRef<MLMap | null>(null);
   const readyRef = useRef(false);
   const geoRef = useRef<ScnGeo | null>(null);
+  const a2Ref = useRef<Record<string, any>>({});
   const [, force] = useState(0);
 
   useEffect(() => {
@@ -71,6 +73,7 @@ export function ProjectorMap({ frame, layers, issues }: { frame: any; layers: Re
     const onLoad = async (m: MLMap) => {
       restyleBasemap(m);
       try { geoRef.current = normalize(await fetchScenario("delta26")); } catch (e) { console.error("proj scenario", e); }
+      try { a2Ref.current = await loadImpactAdmin2(); } catch { /* impact shading falls back to empty */ }
       addLayers(m); readyRef.current = true; update(m); force((n) => n + 1);
       (window as any).__projmap = m; (window as any).__projmapReady = true;
     };
@@ -104,10 +107,11 @@ export function ProjectorMap({ frame, layers, issues }: { frame: any; layers: Re
       "line-dasharray": ["case", ["==", ["get", "status"], "slow"], ["literal", [2, 1.5]], ["literal", [1, 0]]] } });
     m.addLayer({ id: "tscircle", type: "line", source: "tscircle", paint: { "line-color": "rgba(255,255,255,0.45)", "line-width": 1.4, "line-dasharray": [1, 1] } });
     m.addLayer({ id: "track", type: "line", source: "track", paint: { "line-color": "#ffffff", "line-width": 2.5 } });
-    m.addLayer({ id: "impact", type: "circle", source: "impact", paint: {
-      "circle-radius": ["interpolate", ["linear"], ["get", "ratio"], 0, 10, 0.55, 44],
-      "circle-color": ["match", ["get", "band"], "Severe", "#7C3AED", "High", "#8B5CF6", "Moderate", "#A78BFA", "n/a", "#5B626C", "#C4B5FD"],
-      "circle-opacity": 0.45, "circle-stroke-color": "rgba(196,181,253,.6)", "circle-stroke-width": 2 } });
+    // AI impact: each affected municipality shaded as a real admin-2 polygon in one
+    // of four violet steps, with a thin light-violet outline (R28). Inserted below the
+    // storm graphics (before "cone") so the white cone and track stay crisp.
+    m.addLayer({ id: "impact", type: "fill", source: "impact", paint: { "fill-color": IMPACT_FILL } }, "cone");
+    m.addLayer({ id: "impact-edge", type: "line", source: "impact", paint: { "line-color": IMPACT_EDGE, "line-width": 0.8 } }, "cone");
     m.addLayer({ id: "sites", type: "circle", source: "sites", paint: {
       "circle-radius": 5, "circle-color": ["match", ["get", "actor"], "GOV", ACTOR_COLOR.GOV, "NGO", ACTOR_COLOR.NGO, "COMPANY", ACTOR_COLOR.COMPANY, "#8B5CF6"],
       "circle-stroke-color": "rgba(0,0,0,.55)", "circle-stroke-width": 1 } });
@@ -149,8 +153,8 @@ export function ProjectorMap({ frame, layers, issues }: { frame: any; layers: Re
     S("roads", fc(g.roads.map((r) => ({ type: "Feature", properties: { status: frame.roadStatus?.[r.id] ?? "open" }, geometry: { type: "LineString", coordinates: r.nodes.map((n) => g.nodes[n]).filter(Boolean) } }))));
     // sites by actor
     S("sites", fc(g.sites.map((s) => ({ type: "Feature", properties: { actor: s.actor }, geometry: { type: "Point", coordinates: [s.lon, s.lat] } }))));
-    // AI-layer impact + shelters + trucks (from the live frame)
-    S("impact", fc((frame.impact ?? []).map((mi: any) => ({ type: "Feature", properties: { ratio: mi.ratio, band: mi.band }, geometry: { type: "Point", coordinates: [mi.lon, mi.lat] } }))));
+    // AI-layer impact: municipality polygons shaded by band (R28)
+    S("impact", impactPolygons(a2Ref.current, frame.impact));
     S("shelters", fc((frame.shelters ?? []).map((s: any) => ({ type: "Feature", properties: { coverage: s.coverage }, geometry: { type: "Point", coordinates: [s.lon, s.lat] } }))));
     S("shipments", fc((frame.shipments ?? []).map((s: any) => ({ type: "Feature", properties: { actor: s.actor }, geometry: { type: "Point", coordinates: s.pos } }))));
     // issue flags at their site (open issues only); offset so overlapping flags fan out
@@ -165,7 +169,7 @@ export function ProjectorMap({ frame, layers, issues }: { frame: any; layers: Re
     vis("sites", gov || ngo || co);
     m.setFilter("sites", ["in", ["get", "actor"], ["literal", [gov ? "GOV" : "_", ngo ? "NGO" : "_", co ? "COMPANY" : "_"]]]);
     for (const id of ["track", "cone", "cone-edge", "tscircle", "storm-glow", "storm"]) vis(id, layers.forecast !== false);
-    vis("impact", layers.impact !== false);
+    vis("impact", layers.impact !== false); vis("impact-edge", layers.impact !== false);
   }
 
   return <div className="proj-map" ref={ref} />;
