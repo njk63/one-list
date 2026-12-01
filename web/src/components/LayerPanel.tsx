@@ -10,7 +10,7 @@ const RANK = { PUBLIC: 0, MEMBER: 1, EOC: 2 } as const;
 const COLORBY: { id: ColorBy; label: string; member?: boolean }[] = [
   { id: "none", label: "None" },
   { id: "population", label: "Population" },
-  { id: "risk", label: "Risk" },
+  { id: "risk", label: "Vulnerability" },
   { id: "tier", label: "Readiness tier", member: true },
   { id: "early_action", label: "Early-action CHF", member: true },
 ];
@@ -67,11 +67,12 @@ export function LayerPanel() {
             title={locked ? "Member tier" : ""} onClick={() => setColorBy(c.id)}>{c.label}{locked ? " 🔒" : ""}</button>;
         })}
       </div>
+      {colorBy === "risk" && <div className="src" style={{ fontSize: 10, color: "var(--muted)", paddingLeft: 2 }}>Vulnerability is country level, illustrative (INFORM). Municipalities are n/a.</div>}
 
       <div className="group-title">Detail</div>
       <div className="layer-row" onClick={() => setShowAdmin2(!showAdmin2)}>
         <input type="checkbox" checked={showAdmin2} readOnly />
-        <span className="name">Municipalities (admin-2) by vulnerability</span>
+        <span className="name">Municipalities (admin-2) · vulnerability n/a</span>
       </div>
 
       <div className="group-title">Area summary</div>

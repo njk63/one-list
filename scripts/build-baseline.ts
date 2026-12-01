@@ -195,19 +195,23 @@ function main() {
   if (admin1.length) ensureSource("ne-admin1", "Natural Earth 10m — Admin-1 boundaries", "ok");
   if (admin2.length) ensureSource("geoboundaries-adm2", "geoBoundaries gbOpen ADM2", "ok");
   let a1 = 0, a2 = 0;
+  // R25: admin-area vulnerability is NULL. The only value available per admin area
+  // was the country-level INFORM index copied down, which paints every municipality
+  // the same and reads as real admin-2 data — misleading. The country-level value
+  // stays on the countries table (risk_index) for the country choropleth, labeled
+  // "country level, illustrative"; municipalities render n/a. (The scenario's §6.1
+  // Guerrero vulnerability lives in scenario-delta26.json and is untouched.)
   db.transaction(() => {
     for (const a of admin1) {
-      const r = riskByCountry.get(a.countryCode);
       insArea.run({ id: a.id, country_code: a.countryCode, level: 1, name: a.name, parent_id: null,
-        population: null, pop_source: null, vulnerability: r?.vulnerability ?? null,
+        population: null, pop_source: null, vulnerability: null,
         geometry_ref: `admin1.geojson#${a.id}`, source_id: "ne-admin1" }); a1++;
     }
     for (const a of admin2) {
-      const r = riskByCountry.get(a.countryCode);
       const pop = a.countryCode === "MEX" ? mxByName.get(String(a.name).toUpperCase()) ?? null : null;
       insArea.run({ id: a.id, country_code: a.countryCode, level: 2, name: a.name, parent_id: null,
         population: pop, pop_source: pop ? "INEGI Census 2020 (DataMéxico)" : null,
-        vulnerability: r?.vulnerability ?? null, geometry_ref: `admin2.geojson#${a.id}`,
+        vulnerability: null, geometry_ref: `admin2.geojson#${a.id}`,
         source_id: "geoboundaries-adm2" }); a2++;
     }
   })();

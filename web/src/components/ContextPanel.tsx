@@ -68,7 +68,7 @@ function CountryPanel({ code, member }: { code: string; member: boolean }) {
         <span className="k">Convener</span><span>{c.convener ?? "—"}</span>
         <span className="k">Regional support</span><span>{c.regional_body ?? "none"}</span>
         <span className="k">Population</span><span>{fmt(c.population)}</span>
-        <span className="k">Risk index</span><span>{c.risk_index != null ? c.risk_index.toFixed(2) : "n/a"}</span>
+        <span className="k">Vulnerability</span><span>{c.risk_index != null ? `${c.risk_index.toFixed(2)} · country level, illustrative` : "n/a"}</span>
         <span className="k">Admin-1 / Admin-2</span><span>{d.admin1Count} / {d.admin2Count}</span>
       </div>
       {member ? (
