@@ -59,7 +59,9 @@ const DEFAULT_LAYERS = {
   "layer-hazard": true, "layer-government": true, "layer-ngos": true,
   "layer-companies": true, "layer-pact": true,
 };
-const DEFAULT_VIEW: View = { lng: -83, lat: 17.5, zoom: 3.4 };
+// Frame the pact region (Mexico → the Lesser Antilles, Panama at the bottom),
+// not the US and South America (R31).
+const DEFAULT_VIEW: View = { lng: -82, lat: 16.8, zoom: 4.2 };
 
 // ── URL state (center, zoom, layers, selection, tier, colorBy) ───────────────
 function parseUrl(): Partial<State> {

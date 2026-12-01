@@ -30,11 +30,7 @@ export function Explore() {
           <div className="ex-stage"><StageBlock color={f.color} hMinus={f.hMinus} category={f.category} /></div>
         )}
         {!scenario && <BottomBar />}
-        <div className="ex-badge">
-          {scenario
-            ? "Illustrative scenario · fictional storm · no organization has committed to these figures"
-            : "No scenario running. Shelter, stock, and warehouse figures are illustrative."}
-        </div>
+        {scenario && <div className="ex-badge">Illustrative scenario · fictional storm · no organization has committed to these figures</div>}
         <ActionBar />
       </div>
     </div>

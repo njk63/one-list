@@ -41,6 +41,7 @@ export function BottomBar() {
   return (
     <div className="ex-bottom">
       <div className="glass colorby2">
+        <div className="cbnote">No scenario running. Shelter, stock, and warehouse figures are illustrative.</div>
         <div className="t">Shade areas by</div>
         <div className="opts">
           {COLORBY.map((c) => (

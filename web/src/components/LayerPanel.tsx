@@ -4,8 +4,9 @@ import { LAYER_GROUPS, KIND_LABEL } from "../colors";
 import { sitesOnce } from "../api";
 
 const RANK = { PUBLIC: 0, MEMBER: 1, EOC: 2 } as const;
-// Sub-kinds that are Member-tier (shown with a lock until the tier switch allows).
-const MEMBER_KINDS = new Set(["warehouse", "dc", "plant"]);
+// Member-tier sub-kinds (§6.0): only NGO warehouse pallet-space. Stores, DCs, and
+// plants are Public — only storm-season stock ranges and supply routes are Member.
+const MEMBER_KINDS = new Set(["warehouse"]);
 const SWATCH: Record<string, string> = { Hazard: "rgba(255,255,255,.18)", Government: "var(--gov)", NGOs: "var(--ngo)", Companies: "var(--company)", Pact: "rgba(150,195,235,.5)" };
 const TOG_CLASS: Record<string, string> = { Government: "gov", NGOs: "", Companies: "co", Pact: "" };
 
@@ -18,17 +19,31 @@ export function LayerPanel() {
   const toggleLayer = useStore((s) => s.toggleLayer);
   const tier = useStore((s) => s.tier);
   const [counts, setCounts] = useState<Record<string, number>>({});
+  const [brand, setBrand] = useState<{ hd: number; wm: number }>({ hd: 0, wm: 0 });
   const [open, setOpen] = useState<string>("layer-companies");
   const myRank = RANK[tier];
   const layerMeta = new Map(meta.layers.map((l) => [l.id, l]));
 
   useEffect(() => {
     sitesOnce().then((fc) => {
-      const c: Record<string, number> = {};
-      for (const f of fc.features) { const k = (f.properties as any).kind; if (k) c[k] = (c[k] ?? 0) + 1; }
-      setCounts(c);
+      const c: Record<string, number> = {}; let hd = 0, wm = 0;
+      for (const f of fc.features) {
+        const p = f.properties as any; const k = p.kind; if (k) c[k] = (c[k] ?? 0) + 1;
+        if (k === "store") { if (/home\s*depot/i.test(p.owner)) hd++; else if (/walmart/i.test(p.owner)) wm++; }
+      }
+      setCounts(c); setBrand({ hd, wm });
     }).catch(() => {});
   }, []);
+
+  // Companies group splits stores by brand (layer catalog); all rows Public.
+  const companySubs = (on: boolean) => (
+    <>
+      <div className="sub" onClick={() => toggleLayer("layer-companies")}><span className={"tog" + (on ? " on co" : "")} />Home Depot Mexico stores<span className="sub-warn">incomplete</span><span className="n num">{brand.hd.toLocaleString()}</span></div>
+      <div className="sub" onClick={() => toggleLayer("layer-companies")}><span className={"tog" + (on ? " on co" : "")} />Walmart banners stores<span className="n num">{brand.wm.toLocaleString()}</span></div>
+      <div className="sub" onClick={() => toggleLayer("layer-companies")}><span className={"tog" + (on ? " on co" : "")} />Distribution centers<span className="n num">{(counts["dc"] ?? 0).toLocaleString()}</span></div>
+      <div className="sub" onClick={() => toggleLayer("layer-companies")}><span className={"tog" + (on ? " on co" : "")} />Plants<span className="n num">{(counts["plant"] ?? 0).toLocaleString()}</span></div>
+    </>
+  );
 
   return (
     <div className="rail">
@@ -55,13 +70,12 @@ export function LayerPanel() {
               <span className="sw" style={{ background: SWATCH[g.group] }} />{g.group}
             </div>
             {g.kinds.length === 0 && <div className="sub"><span className={"tog" + (on ? " on" : "")} onClick={() => !locked && toggleLayer(g.id)} />Readiness tiers & regional bodies</div>}
-            {g.kinds.map((k) => {
+            {g.id === "layer-companies" ? companySubs(on) : g.kinds.map((k) => {
               const memberLock = MEMBER_KINDS.has(k) && myRank < 1;
               return (
                 <div key={k} className="sub" onClick={() => !locked && !memberLock && toggleLayer(g.id)}>
                   <span className={"tog" + (on && !memberLock ? " on " + TOG_CLASS[g.group] : "")} />
                   {KIND_LABEL[k] ?? k}
-                  {k === "store" && g.id === "layer-companies" && <span className="sub-warn">Home Depot MX incomplete</span>}
                   {memberLock ? <span className="sublock">Member</span> : <span className="n num">{(counts[k] ?? 0).toLocaleString()}</span>}
                 </div>
               );
