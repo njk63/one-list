@@ -44,12 +44,10 @@ notes land in `docs/REVIEW.md` (fix OPEN first); questions → `docs/QUESTIONS.m
 
 ## Review round 4 — R17–R18 (2026-12-01) — condensed; see git 766344e…f058b44
 
-- **R17** (766344e): scoped the capacity clause (§8.1) to Home Depot's *undispatched* GEN/NFI pledges only
-  (never chainsaws). INJ3 opens a `RecallDecision` (40% of the still-filed GEN/NFI pool); P1 chooses which
-  units via a task-list widget (`RECALL_CHOICE`), else the engine auto-adopts proportionally. Unpledged
-  store/DC 40% cut unchanged. Pact-ideal pool 0 → recalled 0, pledges 100%. +4 tests. Resolves R16.
-- **R18** (f058b44): pluralized unit words via one helper (`itemWords`) — "1 pallet of water" /
-  "11 pallets". Also wordified the EOC offer line.
+**R17** (766344e): scoped the capacity clause (§8.1) to Home Depot's undispatched GEN/NFI pledges only
+(never chainsaws). INJ3 opens a `RecallDecision` (40% of the still-filed pool); P1 chooses via a task-list
+widget (`RECALL_CHOICE`) else the engine auto-adopts. Pact-ideal pool 0 → recalled 0. +4 tests. Resolves
+R16. **R18** (f058b44): pluralized unit words via one `itemWords` helper ("1 pallet" / "11 pallets").
 
 ## Review round 3 — R12–R16 (2026-12-01) — condensed; see git 27b2ab9…3c04f88
 
