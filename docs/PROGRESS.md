@@ -19,6 +19,16 @@ bots finish a headless game with scores. M4 done = 4-round game from /control, n
 
 ---
 
+## M3 — Action engine (2026-12-01, in progress)
+
+- **M3a ✅**: `data/scenario-delta26.json` (full §5–6: clock/rounds, forecast track, 8 municipalities,
+  road graph, 30 sites, holdings, 13 pledges, conversions, 4 injects, roles). `shared/src/scenario.ts`
+  (zod schema + loader with readable field errors + cross-ref checks). Vitest wired (`npm test`,
+  `vitest.config.ts`). **Test 1 passes** (schema loads; broken copy + dangling refs fail readably).
+- **M3b–e**: engine core, bots/reference run (tests 2,3), injects+rules (tests 4,6), web Action mode +
+  AI layer + Step/Auto-play + Review. In progress.
+- Q4 logged: 5 FETCH municipality populations are approximate INEGI-2020, flagged (DataMéxico unreachable).
+
 ## M2 fixes (2026-12-01, autopilot)
 
 Addresses all 8 items from the 2:55am list:

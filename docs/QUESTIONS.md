@@ -22,6 +22,15 @@ population where no places are inside. Basis string is shown. Whole-country tota
 the multi-country select (where whole countries are genuinely selected). Never whole-country totals for
 a partial area.
 
+## Q4 — FETCH municipality populations (San Marcos, Benito Juárez, Técpan, Juan R. Escudero, Zihuatanejo)
+**Where**: `data/scenario-delta26.json` (`municipalities[].popSource` marked "approx., unverified — Q4").
+**Question**: §6.1 marks these five municipality populations FETCH (INEGI/DataMéxico). DataMéxico was
+unreachable (see M1) and I can't fetch at this point in the build.
+**Default applied**: Used best-known INEGI-2020 figures, each **flagged "approx., unverified"** in
+`popSource` (not presented as verified). ACA/COY/CHI are the spec's REAL values. These five only feed the
+§9.1 impact choropleth (not shelter scoring, which uses shelter capacity), so precision is non-critical.
+Replace with DataMéxico values when reachable. Per org rule, these are labeled, not passed off as real.
+
 ## Q3 — admin-2 "touched" test for a polygon
 **Where**: `web/src/components/ContextPanel.tsx` (`centroid`, `// Q3`).
 **Question**: Which admin-2 areas count as inside a drawn/buffer shape?

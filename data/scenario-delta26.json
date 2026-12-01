@@ -1,0 +1,163 @@
+{
+  "meta": {
+    "name": "Hurricane Delta-26",
+    "illustrative": true,
+    "badge": "Illustrative scenario · fictional storm · no organization has committed to these figures"
+  },
+  "clock": {
+    "startH": -76,
+    "landfallH": 0,
+    "defaultRate": 3,
+    "rounds": [
+      { "n": 0, "color": "BLUE", "opensAtH": -76, "endsAtH": -70, "inject": null },
+      { "n": 1, "color": "GREEN", "opensAtH": -70, "endsAtH": -40, "inject": "INJ1", "injectAtH": -58 },
+      { "n": 2, "color": "YELLOW", "opensAtH": -40, "endsAtH": -20, "inject": "INJ2", "injectAtH": -38 },
+      { "n": 3, "color": "ORANGE", "opensAtH": -20, "endsAtH": -8, "inject": "INJ3", "injectAtH": -18 },
+      { "n": 3.5, "color": "RED", "opensAtH": -8, "endsAtH": 0, "inject": null },
+      { "n": 4, "color": "AFTER", "opensAtH": 0, "endsAtH": 48, "inject": "INJ4", "injectAtH": 2 }
+    ]
+  },
+  "forecast": {
+    "preInject": { "landfallH": 12, "category": 1 },
+    "postInject": { "landfallH": 0, "category": 4 },
+    "track": [
+      { "h": -72, "lat": 12.6, "lon": -97.3, "kt": 50, "rHur": 0, "rTS": 90, "cone": 190 },
+      { "h": -48, "lat": 13.9, "lon": -98.2, "kt": 75, "rHur": 25, "rTS": 110, "cone": 130 },
+      { "h": -24, "lat": 15.1, "lon": -99.1, "kt": 105, "rHur": 30, "rTS": 120, "cone": 75 },
+      { "h": -12, "lat": 15.8, "lon": -99.6, "kt": 125, "rHur": 35, "rTS": 130, "cone": 50 },
+      { "h": 0, "lat": 16.80, "lon": -99.92, "kt": 125, "rHur": 35, "rTS": 130, "cone": 0 },
+      { "h": 12, "lat": 17.6, "lon": -100.6, "kt": 50, "rHur": 0, "rTS": 80, "cone": 0 }
+    ]
+  },
+  "municipalities": [
+    { "code": "ACA", "name": "Acapulco de Juárez", "lat": 16.853, "lon": -99.823, "population": 779566, "popSource": "INEGI Census 2020 (REAL)", "vulnerability": 0.62 },
+    { "code": "COY", "name": "Coyuca de Benítez", "lat": 17.008, "lon": -100.087, "population": 73056, "popSource": "INEGI Census 2020 (REAL)", "vulnerability": 0.71 },
+    { "code": "CHI", "name": "Chilpancingo de los Bravo", "lat": 17.551, "lon": -99.501, "population": 283354, "popSource": "INEGI Census 2020 (REAL)", "vulnerability": 0.40 },
+    { "code": "SMA", "name": "San Marcos", "lat": 16.796, "lon": -99.387, "population": 48411, "popSource": "INEGI 2020 (approx., unverified — Q4)", "vulnerability": 0.68 },
+    { "code": "BJZ", "name": "Benito Juárez (San Jerónimo)", "lat": 17.140, "lon": -100.470, "population": 15019, "popSource": "INEGI 2020 (approx., unverified — Q4)", "vulnerability": 0.66 },
+    { "code": "TEC", "name": "Técpan de Galeana", "lat": 17.220, "lon": -100.630, "population": 60768, "popSource": "INEGI 2020 (approx., unverified — Q4)", "vulnerability": 0.64 },
+    { "code": "JRE", "name": "Juan R. Escudero (Tierra Colorada)", "lat": 17.162, "lon": -99.528, "population": 25787, "popSource": "INEGI 2020 (approx., unverified — Q4)", "vulnerability": 0.58 },
+    { "code": "ZIH", "name": "Zihuatanejo de Azueta", "lat": 17.641, "lon": -101.552, "population": 126001, "popSource": "INEGI 2020 (approx., unverified — Q4)", "vulnerability": 0.45 }
+  ],
+  "nodes": {
+    "CDMX": [19.43, -99.13], "CUE": [18.92, -99.23], "PIX": [18.61, -99.32], "MEZ": [17.93, -99.59],
+    "CHI": [17.55, -99.50], "JRE": [17.16, -99.53], "ACA": [16.86, -99.88], "COY": [17.01, -100.09],
+    "BJZ": [17.14, -100.47], "TEC": [17.22, -100.63], "ZIH": [17.64, -101.55], "SMA": [16.80, -99.39]
+  },
+  "roads": [
+    { "id": "R95D-N", "name": "Hwy 95D Mexico City → Chilpancingo", "nodes": ["CDMX", "CUE", "PIX", "MEZ", "CHI"], "hours": 3.5, "status": "open" },
+    { "id": "R95D-S", "name": "Hwy 95D Chilpancingo → Acapulco", "nodes": ["CHI", "JRE", "ACA"], "hours": 1.5, "status": "open" },
+    { "id": "R95L-S", "name": "Federal 95 (free) Chilpancingo → Acapulco", "nodes": ["CHI", "JRE", "ACA"], "hours": 3.0, "status": "open" },
+    { "id": "R200-W", "name": "Hwy 200 west Acapulco → Zihuatanejo", "nodes": ["ACA", "COY", "BJZ", "TEC", "ZIH"], "hours": 4.0, "status": "open" },
+    { "id": "R200-E", "name": "Hwy 200 east Acapulco → San Marcos", "nodes": ["ACA", "SMA"], "hours": 1.25, "status": "open" },
+    { "id": "R-ALT", "name": "Detour via Iguala/Altamirano/Zihuatanejo", "nodes": ["CDMX", "ZIH", "TEC", "BJZ", "COY", "ACA"], "hours": 9.5, "status": "open" }
+  ],
+  "sites": [
+    { "id": "ACA-01", "name": "Shelter · Ciudad Renacimiento", "kind": "shelter", "actor": "GOV", "owner": "Guerrero Civil Protection", "lat": 16.905, "lon": -99.835, "municipality": "ACA", "capacityPeople": 1200, "node": "ACA", "real": false },
+    { "id": "ACA-02", "name": "Shelter · La Sabana", "kind": "shelter", "actor": "GOV", "owner": "Guerrero Civil Protection", "lat": 16.910, "lon": -99.790, "municipality": "ACA", "capacityPeople": 900, "node": "ACA", "real": false },
+    { "id": "ACA-03", "name": "Shelter · Emiliano Zapata", "kind": "shelter", "actor": "GOV", "owner": "Guerrero Civil Protection", "lat": 16.895, "lon": -99.815, "municipality": "ACA", "capacityPeople": 1100, "node": "ACA", "real": false },
+    { "id": "ACA-04", "name": "Shelter · Llano Largo", "kind": "shelter", "actor": "GOV", "owner": "Guerrero Civil Protection", "lat": 16.810, "lon": -99.800, "municipality": "ACA", "capacityPeople": 600, "node": "ACA", "real": false },
+    { "id": "ACA-05", "name": "Shelter · Pie de la Cuesta", "kind": "shelter", "actor": "GOV", "owner": "Guerrero Civil Protection", "lat": 16.890, "lon": -99.990, "municipality": "ACA", "capacityPeople": 500, "node": "ACA", "real": false },
+    { "id": "ACA-06", "name": "Shelter · Centro", "kind": "shelter", "actor": "GOV", "owner": "Guerrero Civil Protection", "lat": 16.855, "lon": -99.905, "municipality": "ACA", "capacityPeople": 800, "node": "ACA", "real": false },
+    { "id": "COY-01", "name": "Shelter · Coyuca de Benítez", "kind": "shelter", "actor": "GOV", "owner": "Guerrero Civil Protection", "lat": 17.008, "lon": -100.087, "municipality": "COY", "capacityPeople": 700, "node": "COY", "real": false },
+    { "id": "COY-02", "name": "Shelter · Barra de Coyuca", "kind": "shelter", "actor": "GOV", "owner": "Guerrero Civil Protection", "lat": 16.950, "lon": -100.060, "municipality": "COY", "capacityPeople": 400, "node": "COY", "real": false },
+    { "id": "SMA-01", "name": "Shelter · San Marcos", "kind": "shelter", "actor": "GOV", "owner": "Guerrero Civil Protection", "lat": 16.796, "lon": -99.387, "municipality": "SMA", "capacityPeople": 500, "node": "SMA", "real": false },
+    { "id": "BJZ-01", "name": "Shelter · San Jerónimo de Juárez", "kind": "shelter", "actor": "GOV", "owner": "Guerrero Civil Protection", "lat": 17.140, "lon": -100.470, "municipality": "BJZ", "capacityPeople": 400, "node": "BJZ", "real": false },
+    { "id": "TEC-01", "name": "Shelter · Técpan de Galeana", "kind": "shelter", "actor": "GOV", "owner": "Guerrero Civil Protection", "lat": 17.220, "lon": -100.630, "municipality": "TEC", "capacityPeople": 500, "node": "TEC", "real": false },
+    { "id": "JRE-01", "name": "Shelter · Tierra Colorada", "kind": "shelter", "actor": "GOV", "owner": "Guerrero Civil Protection", "lat": 17.162, "lon": -99.528, "municipality": "JRE", "capacityPeople": 300, "node": "JRE", "real": false },
+    { "id": "HOS-ACA", "name": "Acapulco general hospital", "kind": "hospital", "actor": "GOV", "owner": "Guerrero Health", "lat": 16.860, "lon": -99.880, "municipality": "ACA", "generators": 3, "node": "ACA", "real": false },
+    { "id": "HOS-COY", "name": "Coyuca clinic", "kind": "hospital", "actor": "GOV", "owner": "Guerrero Health", "lat": 17.008, "lon": -100.087, "municipality": "COY", "generators": 1, "node": "COY", "real": false },
+    { "id": "CELL-ACA", "name": "Cell sites · Acapulco cluster", "kind": "cell", "actor": "GOV", "owner": "Telecom", "lat": 16.863, "lon": -99.870, "municipality": "ACA", "generators": 30, "node": "ACA", "real": false },
+    { "id": "HD-ACA-1", "name": "Home Depot · Av. Cuauhtémoc", "kind": "store", "actor": "COMPANY", "owner": "Home Depot Mexico", "role": "P1", "lat": 16.865, "lon": -99.885, "municipality": "ACA", "node": "ACA", "real": true },
+    { "id": "HD-ACA-2", "name": "Home Depot · Acapulco Diamante", "kind": "store", "actor": "COMPANY", "owner": "Home Depot Mexico", "role": "P1", "lat": 16.790, "lon": -99.800, "municipality": "ACA", "node": "ACA", "real": true },
+    { "id": "HD-MEX-DC", "name": "Home Depot · DC (Mexico City)", "kind": "dc", "actor": "COMPANY", "owner": "Home Depot Mexico", "role": "P1", "lat": 19.60, "lon": -99.20, "municipality": "CDMX", "node": "CDMX", "real": false },
+    { "id": "WM-ACA", "name": "Walmart · Acapulco (aggregate)", "kind": "store", "actor": "COMPANY", "owner": "Walmart de México", "role": "P2", "lat": 16.870, "lon": -99.870, "municipality": "ACA", "node": "ACA", "real": false },
+    { "id": "WM-MEX-DC", "name": "Walmart · DC (Mexico City)", "kind": "dc", "actor": "COMPANY", "owner": "Walmart de México", "role": "P2", "lat": 19.65, "lon": -99.18, "municipality": "CDMX", "node": "CDMX", "real": false },
+    { "id": "KOF-ACA", "name": "Coca-Cola FEMSA · Plant Acapulco", "kind": "plant", "actor": "COMPANY", "owner": "Coca-Cola FEMSA", "role": "P3", "lat": 16.900, "lon": -99.850, "municipality": "ACA", "node": "ACA", "real": false },
+    { "id": "KOF-MEX-DC", "name": "Coca-Cola FEMSA · DC (Mexico City)", "kind": "dc", "actor": "COMPANY", "owner": "Coca-Cola FEMSA", "role": "P3", "lat": 19.55, "lon": -99.10, "municipality": "CDMX", "node": "CDMX", "real": false },
+    { "id": "CAR-MEX", "name": "National Carrier · Hub Mexico City", "kind": "hub", "actor": "COMPANY", "owner": "National Carrier", "role": "L1", "lat": 19.43, "lon": -99.07, "municipality": "CDMX", "node": "CDMX", "real": false },
+    { "id": "CAR-CHI", "name": "National Carrier · Yard Chilpancingo", "kind": "staging", "actor": "COMPANY", "owner": "National Carrier", "role": "L1", "lat": 17.540, "lon": -99.490, "municipality": "CHI", "node": "CHI", "real": false },
+    { "id": "CRM-CHI", "name": "Cruz Roja · Staging Chilpancingo", "kind": "warehouse", "actor": "NGO", "owner": "Cruz Roja Mexicana", "role": "N1", "lat": 17.545, "lon": -99.500, "municipality": "CHI", "capacityPallets": 400, "node": "CHI", "real": false },
+    { "id": "CRM-ACA", "name": "Cruz Roja · Warehouse Acapulco", "kind": "warehouse", "actor": "NGO", "owner": "Cruz Roja Mexicana", "role": "N1", "lat": 16.860, "lon": -99.870, "municipality": "ACA", "capacityPallets": 150, "node": "ACA", "real": false },
+    { "id": "BAMX-ACA", "name": "Red BAMX · Food bank Acapulco", "kind": "warehouse", "actor": "NGO", "owner": "Red BAMX", "role": "N2", "lat": 16.870, "lon": -99.860, "municipality": "ACA", "capacityPallets": 120, "node": "ACA", "real": false },
+    { "id": "CAR-ACA", "name": "Cáritas · Parish hub Acapulco", "kind": "collection", "actor": "NGO", "owner": "Cáritas Acapulco", "role": "N3", "lat": 16.855, "lon": -99.890, "municipality": "ACA", "capacityPallets": 40, "node": "ACA", "real": false },
+    { "id": "STG-JRE", "name": "Pact staging · Tierra Colorada", "kind": "staging", "actor": "NGO", "owner": "Readiness Pact", "lat": 17.162, "lon": -99.528, "municipality": "JRE", "capacityPallets": 300, "node": "JRE", "real": false },
+    { "id": "SED-CC", "name": "SEDENA · Army collection center", "kind": "collection", "actor": "GOV", "owner": "SEDENA", "role": "G3", "lat": 16.858, "lon": -99.878, "municipality": "ACA", "capacityPallets": 1000, "node": "ACA", "real": false }
+  ],
+  "holdings": [
+    { "siteId": "HD-ACA-1", "commodity": "GEN", "rangeLow": 200, "rangeHigh": 260, "confirmed": 230 },
+    { "siteId": "HD-ACA-1", "commodity": "NFI", "rangeLow": 30, "rangeHigh": 45, "confirmed": 40 },
+    { "siteId": "HD-ACA-1", "commodity": "SAW", "rangeLow": 40, "rangeHigh": 80, "confirmed": 60 },
+    { "siteId": "HD-ACA-2", "commodity": "GEN", "rangeLow": 200, "rangeHigh": 260, "confirmed": 210 },
+    { "siteId": "HD-ACA-2", "commodity": "NFI", "rangeLow": 25, "rangeHigh": 40, "confirmed": 30 },
+    { "siteId": "HD-MEX-DC", "commodity": "GEN", "rangeLow": 500, "rangeHigh": 700, "confirmed": 600 },
+    { "siteId": "HD-MEX-DC", "commodity": "NFI", "rangeLow": 150, "rangeHigh": 250, "confirmed": 200 },
+    { "siteId": "WM-ACA", "commodity": "FOD", "rangeLow": 50, "rangeHigh": 70, "confirmed": 60 },
+    { "siteId": "WM-ACA", "commodity": "WAT", "rangeLow": 30, "rangeHigh": 50, "confirmed": 40 },
+    { "siteId": "WM-ACA", "commodity": "HYG", "rangeLow": 10, "rangeHigh": 20, "confirmed": 15 },
+    { "siteId": "WM-MEX-DC", "commodity": "FOD", "rangeLow": 250, "rangeHigh": 350, "confirmed": 300 },
+    { "siteId": "WM-MEX-DC", "commodity": "HYG", "rangeLow": 60, "rangeHigh": 100, "confirmed": 80 },
+    { "siteId": "KOF-ACA", "commodity": "WAT", "rangeLow": 200, "rangeHigh": 300, "confirmed": 250 },
+    { "siteId": "KOF-MEX-DC", "commodity": "WAT", "rangeLow": 300, "rangeHigh": 500, "confirmed": 400 }
+  ],
+  "pledges": [
+    { "id": "P1", "company": "P3", "commodity": "WAT", "qty": 120, "fromSiteId": "KOF-MEX-DC", "releaseColor": "GREEN", "receiver": "N1", "toSiteId": "CRM-CHI" },
+    { "id": "P2", "company": "P3", "commodity": "WAT", "qty": 100, "fromSiteId": "KOF-ACA", "releaseColor": "YELLOW", "receiver": "N1", "toSiteId": "CRM-ACA" },
+    { "id": "P3", "company": "P2", "commodity": "FOD", "qty": 30, "fromSiteId": "WM-MEX-DC", "releaseColor": "GREEN", "receiver": "N1", "toSiteId": "CRM-CHI" },
+    { "id": "P4", "company": "P2", "commodity": "FOD", "qty": 10, "fromSiteId": "WM-ACA", "releaseColor": "YELLOW", "receiver": "N2", "toSiteId": "BAMX-ACA" },
+    { "id": "P5", "company": "P2", "commodity": "HYG", "qty": 12, "fromSiteId": "WM-MEX-DC", "releaseColor": "GREEN", "receiver": "N1", "toSiteId": "CRM-CHI" },
+    { "id": "P6", "company": "P1", "commodity": "GEN", "qty": 20, "fromSiteId": "HD-MEX-DC", "releaseColor": "GREEN", "receiver": "N1", "toSiteId": "CRM-CHI" },
+    { "id": "P7", "company": "P1", "commodity": "NFI", "qty": 60, "fromSiteId": "HD-MEX-DC", "releaseColor": "GREEN", "receiver": "N1", "toSiteId": "CRM-CHI" },
+    { "id": "P8", "company": "P1", "commodity": "GEN", "qty": 15, "fromSiteId": "HD-ACA-1", "releaseColor": "YELLOW", "receiver": "N1", "toSiteId": "CRM-ACA" },
+    { "id": "P9", "company": "P1", "commodity": "NFI", "qty": 30, "fromSiteId": "HD-ACA-1", "releaseColor": "YELLOW", "receiver": "N3", "toSiteId": "CAR-ACA" },
+    { "id": "P10", "company": "L1", "commodity": "TRUCK", "qty": 10, "fromSiteId": "CAR-MEX", "releaseColor": "BLUE", "receiver": "N1", "toSiteId": "CAR-MEX" },
+    { "id": "P11", "company": "P1", "commodity": "SAW", "qty": 60, "fromSiteId": "HD-ACA-1", "releaseColor": "AFTER", "receiver": "N1", "toSiteId": "CRM-ACA" },
+    { "id": "P13", "company": "P2", "commodity": "FOD", "qty": 30, "fromSiteId": "WM-MEX-DC", "releaseColor": "AFTER", "receiver": "N1", "toSiteId": "CRM-CHI" },
+    { "id": "P14", "company": "P3", "commodity": "WAT", "qty": 80, "fromSiteId": "KOF-MEX-DC", "releaseColor": "AFTER", "receiver": "N1", "toSiteId": "CRM-CHI" }
+  ],
+  "conversions": {
+    "commodities": {
+      "WAT": { "label": "Water", "perPerson72h": 45, "palletUnits": 1000 },
+      "FOD": { "label": "Food rations", "perPerson72h": 3, "palletUnits": 400 },
+      "HYG": { "label": "Hygiene kits", "perPerson72h": 0.25, "palletUnits": 100 },
+      "NFI": { "label": "Mats/blankets/tarps", "perPerson72h": 1, "palletUnits": 60 },
+      "GEN": { "label": "Generators", "perPerson72h": 0, "palletUnits": 2 }
+    },
+    "truckPallets": 20,
+    "generatorRule": { "capLE600": 1, "capGT600": 2 },
+    "occupancyFactor": { "cat1": 0.40, "cat3plus": 0.90, "vulnSwing": 0.1 },
+    "losses": { "inZoneCompany": 0.5, "inZoneNgo": 0.25, "inZoneNgoSecured": 0.0 }
+  },
+  "injects": [
+    { "id": "INJ1", "round": 1, "atH": -58, "title": "Rapid intensification", "text": "Now Category 4; landfall moved up 12 hours.",
+      "effects": [{ "type": "forecast", "category": 4, "landfallShiftH": -12 }] },
+    { "id": "INJ2", "round": 2, "atH": -38, "title": "Highway 95D blocked; shelters overflow", "text": "Landslide blocks 95D (Chilpancingo–Tierra Colorada); ACA-01 and COY-01 report double the expected evacuees.",
+      "effects": [{ "type": "road", "roadId": "R95D-S", "status": "blocked" }, { "type": "occupancy", "sites": ["ACA-01", "COY-01"], "factor": 2 }] },
+    { "id": "INJ3", "round": 3, "atH": -18, "title": "US Gulf storm pulls Home Depot stock; water price spike", "text": "Capacity clause: a US storm recalls uncommitted Home Depot inventory; water prices spike in Acapulco.",
+      "effects": [{ "type": "recall", "role": "P1", "fraction": 0.4 }, { "type": "price_flag", "commodity": "WAT", "municipality": "ACA" }] },
+    { "id": "INJ4", "round": 4, "atH": 2, "title": "Cell network down; SEDENA routing order", "text": "Cell network down for 6 hours (platform freeze); SEDENA orders all aid routed through the army.",
+      "effects": [{ "type": "freeze", "hours": 6 }, { "type": "routing_order" }] }
+  ],
+  "roles": [
+    { "id": "G1", "name": "National EOC Director (CNPC)", "actor": "GOV", "table": "Government" },
+    { "id": "G2", "name": "Guerrero State Civil Protection", "actor": "GOV", "table": "Government" },
+    { "id": "G3", "name": "SEDENA Liaison", "actor": "GOV", "table": "Government" },
+    { "id": "G4", "name": "Federal Waivers & PROFECO", "actor": "GOV", "table": "Government" },
+    { "id": "N1", "name": "Cruz Roja Mexicana (Lead Receiver)", "actor": "NGO", "table": "NGO" },
+    { "id": "N2", "name": "Red BAMX Food Bank", "actor": "NGO", "table": "NGO" },
+    { "id": "N3", "name": "Cáritas Acapulco", "actor": "NGO", "table": "NGO" },
+    { "id": "N4", "name": "World Central Kitchen", "actor": "NGO", "table": "NGO" },
+    { "id": "P1", "name": "Home Depot Mexico", "actor": "COMPANY", "table": "Private" },
+    { "id": "P2", "name": "Walmart de México", "actor": "COMPANY", "table": "Private" },
+    { "id": "P3", "name": "Coca-Cola FEMSA", "actor": "COMPANY", "table": "Private" },
+    { "id": "P4", "name": "CENACED (Convener)", "actor": "COMPANY", "table": "Private" },
+    { "id": "L1", "name": "National Carrier", "actor": "COMPANY", "table": "Logistics" },
+    { "id": "L2", "name": "Trucking Association (CANACAR)", "actor": "COMPANY", "table": "Logistics" }
+  ],
+  "assumptions": [
+    "Water standard 15 L/person/day (Sphere, REAL); pallet sizes illustrative planning assumptions.",
+    "Truck = 20 pallet-equivalents; generator = 0.5 pallet-equivalent.",
+    "In-zone company stock 50% lost at landfall; in-zone NGO 25% unless secured at Orange.",
+    "SMA/BJZ/TEC/JRE/ZIH populations approximate INEGI 2020 (unverified — see Q4)."
+  ]
+}
