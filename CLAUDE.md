@@ -83,3 +83,10 @@ If time runs short, follow the cut order in `08b` (§14.2). Never cut: the regio
 | `docs/spec/09-rules-decisions-sources.md` | §17 Labels and framing · §18 Decisions · §19 Sources |
 
 When a section references another (e.g., “see §8.5d”), open the file that holds it from this index.
+
+## Usage Rules (Keep Token Use Low)
+
+- Never open or print large data files (GeoJSON, raw downloads, the database) in full; inspect them with `head`, `wc`, `jq`, or SQL counts.
+- Keep test and build output short (quiet flags; show only failures).
+- Don’t re-read spec files already read this session.
+- If a fix fails twice, stop and summarize the problem in `docs/PROGRESS.md` instead of looping.
