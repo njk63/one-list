@@ -11,53 +11,55 @@ One milestone per session. Update this file before ending every session (see CLA
 | M3 | Action engine + presenter + Review | ✅ Done |
 | M4 | Team-run Control | ✅ Done |
 
-**ALL M1–M4 + Review rounds 2–7 (R3–R23, Q4) DONE — lean-plan build complete.** (M5–M8 optional.)
+**ALL M1–M4 + Review rounds 2–8 (R3–R26, Q4) DONE — lean-plan build complete.** (M5–M8 optional.)
 
-**Resume note (for a fresh session)**: M4 + REVIEW.md rounds 2–7 (R3–R23) + Answer Q4 done, committed
-one-per-item, pushed. 40/40 Vitest; Playwright verify-m4/action/control/map all pass. Reference run: 83%
-vs 0%, stranded 0, pledges 100%, recalled 0. Lean-plan build complete; per the reviewer, next are
-design/visual/usability changes from Nick's testing (freeze Thu Dec 3 after the 8 pm dry run, bug-fixes
-only after). Process: new notes land in `docs/REVIEW.md` (fix OPEN first); commit/push small+often.
+**Resume note (for a fresh session)**: M4 + REVIEW.md rounds 2–8 (R3–R26) + Answer Q4 done, committed
+one-per-item, pushed. 41/41 Vitest; Playwright verify-m4/action/control/map all pass. Reference run: 83%
+vs 0%, stranded 0, pledges 100%, recalled 0. **Pending**: re-run `npm run fetch:homedepot && npm run
+build:baseline` to pull Home Depot Mexico stores (R24) once Overpass is responsive — it was overloaded at
+build time. Next are design/visual/usability changes from `docs/DESIGN.md` (Nick; freeze Thu Dec 3 after
+the 8 pm dry run). Process: new notes land in `docs/REVIEW.md` (fix OPEN first); commit/push small+often.
+
+---
+
+## Review round 8 — R24–R26 (2026-12-01)
+
+- **R24** (0e477ed): `scripts/fetch-homedepot-mx.ts` — one focused Overpass query for Home Depot Mexico by
+  brand tag (wikidata Q864407 + fallback), 60s timeout + endpoint fallback + dedup; normalized/labeled at
+  ingest; wired into `fetch:all`. Returns ~117 stores when Overpass is up, but it was overloaded at build
+  time → script failed gracefully, baseline unchanged (never invents points). Re-run to populate (Pending).
+- **R25** (e388cf8): admin-1/admin-2 vulnerability → NULL (was the country INFORM value copied down, painting
+  every municipality the same). DB rebuilt (0 non-null/5168); country `risk_index` kept. Map: Risk→
+  Vulnerability + "country level, illustrative"; admin-2 n/a; §6.1 Guerrero values untouched.
+- **R26** (52d1a0d): held truck keeps its real badge (Confirmed), not "Stale"; `shipmentStatusWords` renders
+  "Held outside/in the zone, H-6" (snapshot `shipments[].statusWords`). +1 test.
 
 ---
 
 ## Workshop hosting (R22)
 
-- **Primary**: the free Render URL (auto-deploys from `main`). Open `/control` and `/projector`
-  **~10 min before** the session to wake the instance; a client keep-alive (GET `/api/health` every 5 min
-  while either is open) holds it awake. **Never push to `main` during a live session** — a push redeploys
-  and resets the instance.
-- **Backup (no network needed)**: run `npm start` on the Control laptop and drag the `/projector` window
-  onto the projector display.
+- **Primary**: free Render URL (auto-deploys from `main`). Open `/control` + `/projector` **~10 min before**
+  to wake it; the keep-alive (GET `/api/health` every 5 min) holds it awake. **Never push to `main` during a
+  live session** (a push redeploys/resets). **Backup (no network)**: `npm start` on the Control laptop, drag
+  the `/projector` window onto the projector.
 
-## Review round 7 — R22–R23 (2026-12-01)
+## Review rounds 6–7 — R21–R23 (2026-12-01) — condensed; see git d5d6830…081ae2d
 
-- **R22** (1597deb): hosting back to Render `plan: free` (team won't pay); added GET `/api/health` + a
-  client keep-alive (every 5 min from `/control`//`/projector`) so the free instance doesn't sleep. Runbook
-  above.
-- **R23** (081ae2d): a Red-rule truck that can't arrive before H-6 now stops in place as **held** (new
-  status) at its H-6 position, not stranded on the spot; the H0 sweep strands it only if that position is
-  in the **core** zone, else it stays held. `shipmentVerification` held→Stale; +3 tests. Reference numbers
-  unchanged.
-
----
-
-## Review round 6 — R21 (2026-12-01)
-
-**R21** (d5d6830): H0 stranding follows §8.3/§8.6(3) strictly — stranded only if (A) position OR
-destination is in the **core** zone and not arrived (`shipmentPos`; removed plain inZone), or (B) stopped
-by a blocked road (`blockedRoad`) in the TS-force zone. R20 recovery-convoy exclusion kept. +5 tests.
+**R21** (d5d6830): H0 stranding follows §8.3/§8.6(3) strictly — stranded only if (A) position OR destination
+is in the **core** zone and not arrived (`shipmentPos`; removed plain inZone), or (B) stopped by a blocked
+road in the TS-force zone. **R22** (1597deb): Render `plan: free` + GET `/api/health` keep-alive (hosting
+runbook above). **R23** (081ae2d): a Red-rule truck stops in place as **held** at its H-6 position, not
+stranded; the H0 sweep strands it only if that position is in the core zone (held→Stale badge later
+reverted by R26). +8 tests across the three.
 
 ---
 
 ## Review round 5 — R19–R20 (2026-12-01) — condensed; see git abd97dc…57b60d6
 
-- **R19** (57b60d6): cap the capacity-clause choice at N — `doRecallChoice` trims the last selected pledge
-  so the recalled total never exceeds `targetUnits` (cancelling more would break a pledge, mislabelled as
-  a recall). +1 test. **R20** (abd97dc): pact-ideal strands **0** (was 3). Bots (`safeToDispatch`) hold a
-  truck that can't reach an in-zone destination before H-6; the landfall sweep no longer strands convoys
-  that depart at/after landfall (the 3 were the AFTER recovery pledges P11/P13/P14, a tie-timing artifact).
-  Shelter needs still 83%; regenerated `reference-run.json`. +1 test; test 2 bounds unchanged.
+**R19** (57b60d6): cap the capacity-clause choice at N — `doRecallChoice` trims the last pledge so the total
+never exceeds `targetUnits`. **R20** (abd97dc): pact-ideal strands **0** (was 3) — bots hold trucks that
+can't reach an in-zone destination before H-6, and the landfall sweep skips convoys departing at/after
+landfall (the 3 were AFTER recovery pledges, a tie-timing artifact). 83% kept; `reference-run.json` regen.
 
 ## Review round 4 — R17–R18 (2026-12-01) — condensed; see git 766344e…f058b44
 
