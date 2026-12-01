@@ -20,9 +20,13 @@ function localStyle(): StyleSpecification {
   return { version: 8, glyphs: "/fonts/{fontstack}/{range}.pbf", sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": GRAPHITE_LAND } }] };
 }
 
+// Fictional clock (H0 = landfall = Day 4, 10:00); Saffir–Simpson label from knots.
+const dayTime = (h: number) => { const t = Math.round(h) + 76 + 6; return `Day ${Math.floor(t / 24) + 1}, ${String(((t % 24) + 24) % 24).padStart(2, "0")}:00`; };
+const catLabel = (kt: number) => (kt < 34 ? "TD" : kt < 64 ? "TS" : kt < 83 ? "1" : kt < 96 ? "2" : kt < 113 ? "3" : kt < 137 ? "4" : "5");
+
 // Scenario geometry the projector needs (static; fetched once).
 interface ScnGeo {
-  track: { h: number; lat: number; lon: number; rTS: number; cone: number }[];
+  track: { h: number; lat: number; lon: number; rTS: number; cone: number; kt: number }[];
   nodes: Record<string, [number, number]>;
   roads: { id: string; nodes: string[] }[];
   sites: { id: string; name: string; actor: string; kind: string; lat: number; lon: number }[];
@@ -66,15 +70,17 @@ export function ProjectorMap({ frame, layers, issues }: { frame: any; layers: Re
 
   useEffect(() => {
     let fellBack = false;
+    // Framing matches projector-mockup (1920×1080): cone, current position, and
+    // coast strip sit in the open middle, clear of the rail and timeline (R29).
     const make = (style: string | StyleSpecification) => new maplibregl.Map({
-      container: ref.current!, style, center: [-99.9, 16.9], zoom: 7.4, attributionControl: { compact: true }, interactive: true,
+      container: ref.current!, style, center: [-100.25, 15.95], zoom: 6.75, attributionControl: { compact: true }, interactive: true,
     });
     let map = make(OPENFREEMAP); mapRef.current = map;
     const onLoad = async (m: MLMap) => {
       restyleBasemap(m);
       try { geoRef.current = normalize(await fetchScenario("delta26")); } catch (e) { console.error("proj scenario", e); }
       try { a2Ref.current = await loadImpactAdmin2(); } catch { /* impact shading falls back to empty */ }
-      addLayers(m); readyRef.current = true; update(m); force((n) => n + 1);
+      addLayers(m); addTrackMarkers(m); readyRef.current = true; update(m); force((n) => n + 1);
       (window as any).__projmap = m; (window as any).__projmapReady = true;
     };
     const timer = setTimeout(() => {
@@ -133,6 +139,19 @@ export function ProjectorMap({ frame, layers, issues }: { frame: any; layers: Re
       layout: { "text-field": "!", "text-font": ["Noto Sans Regular"], "text-size": 14 }, paint: { "text-color": "#1B1D20" } });
   }
 
+  // Numbered forecast track points with "Day 3, 22:00" labels; landfall labeled
+  // "Landfall, Day 4, 10:00" (R29). Static, created once with the scenario geo.
+  function addTrackMarkers(m: MLMap) {
+    const g = geoRef.current; if (!g) return;
+    for (const p of g.track) {
+      if (p.h < -48) continue;
+      const el = document.createElement("div"); el.className = "tp";
+      const ts = p.kt < 64;
+      el.innerHTML = `<div class="dot${ts ? " ts" : ""}">${catLabel(p.kt)}</div><div class="lab">${p.h === 0 ? "Landfall, " + dayTime(0) : dayTime(p.h)}</div>`;
+      new maplibregl.Marker({ element: el, anchor: "left", offset: [10, 0] }).setLngLat([p.lon, p.lat]).addTo(m);
+    }
+  }
+
   function update(m: MLMap) {
     const g = geoRef.current; if (!g || !frame) return;
     const S = (id: string, data: any) => (m.getSource(id) as GeoJSONSource)?.setData(data);
@@ -179,7 +198,7 @@ function normalize(raw: any): ScnGeo {
   const nodes: Record<string, [number, number]> = {};
   for (const [k, v] of Object.entries(raw.nodes ?? {})) nodes[k] = v as [number, number];
   return {
-    track: raw.forecast.track.map((p: any) => ({ h: p.h, lat: p.lat, lon: p.lon, rTS: p.rTS, cone: p.cone })),
+    track: raw.forecast.track.map((p: any) => ({ h: p.h, lat: p.lat, lon: p.lon, rTS: p.rTS, cone: p.cone, kt: p.kt ?? 0 })),
     nodes,
     roads: raw.roads.map((r: any) => ({ id: r.id, nodes: r.nodes })),
     sites: raw.sites.map((s: any) => ({ id: s.id, name: s.name, actor: s.actor, kind: s.kind, lat: s.lat, lon: s.lon })),

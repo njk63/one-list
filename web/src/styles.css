@@ -381,6 +381,12 @@ a { color: var(--ngo); }
 .proj .ticker { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; z-index: 6; }
 .proj .ticker .crawl { font-size: 21px; padding-left: 40px; }
 .proj .ticker .crawl span { margin-right: 56px; }
+/* Forecast track point labels (numbered category dot + fictional clock) */
+.tp { display: flex; align-items: center; gap: 8px; pointer-events: none; }
+.tp .dot { width: 26px; height: 26px; border-radius: 50%; background: #fff; color: #1B1D20; display: grid; place-items: center;
+  font-family: var(--font-num); font-weight: 700; font-size: 15px; box-shadow: 0 0 0 3px rgba(0,0,0,.35); }
+.tp .dot.ts { background: transparent; color: #fff; border: 2px solid #fff; }
+.tp .lab { font-family: var(--font-num); font-weight: 600; font-size: 18px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
 
 /* /cards (print: black on white) */
 .cards-page { background: #fff; color: #111; min-height: 100%; }
