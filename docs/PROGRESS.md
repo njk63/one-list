@@ -11,13 +11,54 @@ One milestone per session. Update this file before ending every session (see CLA
 | M3 | Action engine + presenter + Review | ✅ Done |
 | M4 | Team-run Control | ✅ Done |
 
-**ALL M1–M4 DONE.** (M5–M8 optional per the lean plan.)
+**ALL M1–M4 DONE + Review round 2 (R3–R11, Q4) DONE.** (M5–M8 optional per the lean plan.)
 
-**Resume note (for a fresh session)**: M1+M2 done & pushed. M2 fix list (Nick's 2:55am msg, 8 items)
-applied. Autopilot through M4: finish M2 fixes → M3 (lean plan + minimal AI layer §9.1/§9.2) → M4 (+/cards).
-Process: log questions to `docs/QUESTIONS.md` (+`// Q<n>`), read `docs/REVIEW.md` after each commit and
-fix OPEN items first, commit/push small+often, no loops/wakeups. M3 done = Vitest tests 2,3,4,6 pass +
-bots finish a headless game with scores. M4 done = 4-round game from /control, no phones, all actions logged.
+**Resume note (for a fresh session)**: everything through M4 + the reviewer's REVIEW.md round-2 items
+(R3–R11) and Answer Q4 are done, committed one-per-item, and pushed. 25/25 Vitest pass; Playwright
+verify-m4 / verify-action / verify-control / verify-map all pass. Next review notes (if any) land in
+`docs/REVIEW.md`; fix OPEN items first. Process unchanged: questions → `docs/QUESTIONS.md` (+`// Q<n>`),
+commit/push small+often, no loops/wakeups.
+
+---
+
+## Review round 2 — R3–R11 + Q4 (2026-12-01, autopilot)
+
+Built the full M4 coordination layer the reviewer required (Q6 had deferred it). One commit per item,
+each with Vitest + Playwright green before pushing. Engine coordination records live in `shared/src/game/
+engine.ts`; the Control task-list UI in `web/src/routes/RoleConsole.tsx`; the projector map in
+`web/src/map/ProjectorMap.tsx`; badge vocabulary in `web/src/verification.ts`.
+
+- **Q4** (679f4c4): the 5 unsourced FETCH municipality populations → `null` (schema nullable); §9.1
+  `computeImpact` returns `affected:null` + band "n/a" + `popMissing`; impact popups show
+  "n/a (population not fetched)". ACA/COY/CHI keep REAL census. Shelter scoring (capacity) unaffected.
+- **R3** (87f6184): `/projector` map on the left (§10.1) driven by the LIVE game frame — storm track +
+  cone + wind circle, AI-layer impact shading, shelter coverage fill, moving trucks, live road status,
+  sites by actor, corner legend toggles, AI/Pact one-line legend. Added live `roadStatus` to the Frame.
+- **R4** (ca8aac4): Actor task list (RoleConsole) — Glance strip, 2–3 pinned actions per color, Work list
+  (commitments due this/next color, issues assigned, bulletins), grouped Respond/Update/Report/Log
+  (§8.5c). Engine foundation: `issues[]/offers[]/bulletins[]/commitmentResponses`, `raiseIssue`/
+  `addBulletin`/`addOffer`, COLOR bulletins, uncovered-at-Orange issue, generic `RECORD` action,
+  "no response: fired as signed" flag.
+- **R5** (9f9115c): `COMMIT_RESPONSE` — meet / exceed(+Offer) / partial(reduced + shortfall Issue to
+  P4+G1) / cannot(shortfall Issue). +3 tests.
+- **R6** (031b363): Offers column beside Pledges on The List; `POST_OFFER` + `ALLOCATE_OFFER` (G1-only)
+  creates the shipment. +2 tests.
+- **R7** (00fdf7f): two-party handoff `LOG_RECEIPT` → Corroborated / Discrepancy(to P4+N1) / grace →
+  Unverified; `shipmentVerification`; extra-bank "40/28" Control button (`seedDiscrepancyDemo`). +2 tests.
+- **R8** (bb61649): engine-raised typed issues complete — blocked_road (strand), duplicate,
+  capacity_recall (INJ3), overdue (refused commitment past its color); issue flags on the projector map.
+  +3 tests. Reference-run.json regenerated (83% / 0% / stranded 3 / pledges 100%).
+- **R9** (70b3e85): EOC board = the four spec columns (Needs uncovered · Requests pending · Issues open ·
+  Commitments late), exceptions first, on-track collapses to a count. Added waiver/routing to the Frame.
+- **R10** (22fb445): one badge vocabulary (Estimated·Confirmed·Corroborated·AI draft·Disputed·Stale·
+  Unverified·Auto-adopted) via `verification.ts`, applied to /log, The List rows, and site popups.
+- **R11** (3af4a28): engine rejects `OVERRIDE_COLOR` from non-G1 (logged); UI offers override only to G1.
+  +1 rules test.
+
+Skipped per REVIEW.md: Commitments Matrix, funder map, per-line AI review, hash chain.
+`scripts/verify-m4.mjs` now also asserts: projector map + legend + issue flags, role console
+(glance/worklist/menus), offer post+allocate, 40/28 discrepancy, EOC four columns, /log vocabulary,
+non-G1 override hidden.
 
 ---
 
@@ -64,38 +105,15 @@ bots finish a headless game with scores. M4 done = 4-round game from /control, n
   Review loads the run paused at landfall. **Headless-verified (Playwright)**: impact/shelters/shipments/
   storm/track all render in Action mode (`scripts/verify-action.mjs`).
 - **M3 done gate met**: acceptance tests 2,3,4,6 pass + bots finish a headless game with scores.
-- Q4 (approx FETCH municipality pops), Q5 (reference-run target coverage 82%) logged.
+  (Q4/Q5 logged; Q4 later resolved to null+n/a per the reviewer — see Review round 2.)
 
-**Review items addressed**: R1 (8 M2 fixes + Playwright verify) — c39cdde; R2 (commit now) — c39cdde/debb145.
+## M2 fixes (2026-12-01, autopilot) — condensed; see git c39cdde/debb145
 
-**Resume note**: M1–M3 done & pushed. Next = **M4** (team-run Control, no phones): `/control` (clock,
-injects, freeze, act-as-role, editor, reset, export), `/projector`, coordination records + verification
-badges + `/log`, actor task lists, EOC board, + the printable `/cards` (lean plan). Engine + scenario +
-timeline already exist in `shared/src/game`. M4 done = full 4-round game from /control, no phones, every
-action logged.
-
-## M2 fixes (2026-12-01, autopilot)
-
-Addresses all 8 items from the 2:55am list:
-1. **Fonts/rendering** — symbol layers (`cluster-count`, `tracks-label`) now set `text-font: ["Noto Sans
-   Regular"]`; glyph PBFs bundled in `web/public/fonts`, offline style points there. **Verified headless
-   (Playwright, `scripts/verify-map.mjs`) online AND network-blocked**: clusters=19, cluster labels=19,
-   all 5 track lines + labels render. Fixes the missing sites/tracks the reviewer saw in 3b5ac9c.
-2. **Partial-area population** — drawn/buffer summary sums populated places inside the shape (pact
-   countries), + known admin-2 census pop; whole-country totals only for whole-country select. Basis labeled. [Q2]
-3. **Historical-track buffer** — pick a track in the layer panel → turf buffer (150 km) → cross-border
-   summary; Julia 2022 → 5 CA pact countries, ~633 admin-2 (verified via tsx). [Q1]
-4. **Scope** — airports/ports get a pact country code via point-in-country; 50 airports + 84 ports
-   outside the 14 dropped; Lesser-Antilles CDEMA hubs mapped to `LCA_GROUP`.
-5. **Pact toggle** hides regional-body outlines (gated by tier); labels fixed ("Early-action CHF", "EOC").
-6. **Mexico stores** — `fetch-osm` queries MEX by `brand` (Home Depot/Walmart/Bodega Aurrera/Sam's Club)
-   to beat the timeout. Re-run in progress; result folds into a follow-up data commit (if Overpass fails
-   again it's logged, per the degrade rule).
-7. **render.yaml** `plan: starter`.
-8. No loops/scheduled wakeups (confirmed none active).
-
-**Review items addressed**: R1 (finish 8 fixes + Playwright verify online/blocked) — done & verified in
-this commit; item 6 data lands in the follow-up. R2 (commit now) — done. (hashes in the commit log)
+All 8 items from the 2:55am list done & Playwright-verified (R1/R2 in REVIEW.md): (1) symbol-layer fonts
++ bundled glyph PBFs → clusters/tracks render online AND network-blocked; (2) partial-area pop = places
+inside the shape [Q2]; (3) track buffer 150 km → cross-border summary [Q1]; (4) airports/ports scoped to
+the 14 pact countries; (5) Pact toggle tier-gated; (6) MEX stores via brand query (OSM refill, degrade if
+Overpass fails); (7) `render.yaml` plan starter; (8) no loops/wakeups.
 
 ---
 
