@@ -90,3 +90,10 @@ When a section references another (e.g., “see §8.5d”), open the file that h
 - Keep test and build output short (quiet flags; show only failures).
 - Don’t re-read spec files already read this session.
 - If a fix fails twice, stop and summarize the problem in `docs/PROGRESS.md` instead of looping.
+
+## Lean Plan for Dec 4 (Decided Dec 1)
+
+- Build M1–M4 only; M5–M8 are optional.
+- M3 also includes the minimal AI layer: impact shading by area (§9.1) and the AI-drafted needs list with EOC approve (§9.2), both tagged “AI layer.”
+- M4 also includes the printable `/cards` page (§10.4).
+- Deploy to the hosted URL from M2 onward so Control and the projector can run on separate laptops.
