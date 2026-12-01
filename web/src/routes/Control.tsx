@@ -62,6 +62,9 @@ export function Control() {
             <button className="btn ghost" onClick={() => run("freeze", { hours: 6 })}>Outage 6h</button>
             <button className="btn ghost" onClick={() => run("unfreeze")}>Unfreeze</button>
           </div>
+          <div className="btns">
+            <button className="btn ghost" title="Extra bank (§5.6): sender logs 40, receiver logs 28 → Discrepancy" onClick={() => run("extraDiscrepancy")}>Extra: 40/28 discrepancy</button>
+          </div>
         </section>
 
         <RoleConsole snap={snap} run={run} />

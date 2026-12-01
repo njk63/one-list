@@ -192,13 +192,23 @@ function OfferMaker({ snap, role, run, small }: any) {
     </span>
   );
 }
+// §8.5b two-party handoff: the receiver logs received qty + accept/reject against
+// an arrived shipment. A match marks it Corroborated; a mismatch opens a Discrepancy.
 function ReceiptLogger({ snap, role, run, small }: any) {
-  const [qty, setQty] = useState(0);
+  const arrived = (snap.shipments ?? []).filter((s: any) => s.status === "arrived" && s.receivedQty == null);
+  const [sid, setSid] = useState("");
+  const [qty, setQty] = useState<number | "">("");
+  if (!arrived.length) return <span className="muted xs">no arrivals awaiting a receipt</span>;
+  const shipmentId = sid || arrived[0].id;
+  const sh = arrived.find((s: any) => s.id === shipmentId) ?? arrived[0];
+  const recv = qty === "" ? sh.qty : qty;
+  const log = (accept: boolean) => run("act", { type: "LOG_RECEIPT", actor: role, payload: { shipmentId: sh.id, receivedQty: recv, accept, reason: accept ? "" : "unsuitable" } });
   return (
     <span className="responder">
-      <input type="number" placeholder="recv qty" value={qty} onChange={(e) => setQty(+e.target.value)} style={{ width: 70 }} />
-      <button className={"btn ghost " + (small ? "xs" : "")} onClick={() => run("act", { type: "RECORD", actor: role, payload: { record: `Logged receipt ${qty}`, detail: { receivedQty: qty } } })}>Accept</button>
-      <button className="btn ghost xs" onClick={() => run("act", { type: "RECORD", actor: role, payload: { record: `Rejected receipt`, detail: { receivedQty: qty } } })}>Reject</button>
+      <select value={shipmentId} onChange={(e) => { setSid(e.target.value); setQty(""); }}>{arrived.map((s: any) => <option key={s.id} value={s.id}>{s.id} {s.commodity}×{s.qty}→{s.to}</option>)}</select>
+      <input type="number" placeholder={`sent ${sh.qty}`} value={qty} onChange={(e) => setQty(e.target.value === "" ? "" : +e.target.value)} style={{ width: 70 }} />
+      <button className={"btn ghost " + (small ? "xs" : "")} onClick={() => log(true)}>Accept</button>
+      <button className="btn ghost xs" onClick={() => log(false)}>Reject</button>
     </span>
   );
 }

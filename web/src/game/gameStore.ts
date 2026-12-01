@@ -16,6 +16,7 @@ export interface GameSnap {
   issues: any[];
   offers: any[];
   bulletins: any[];
+  shipments: any[];
   roles: { id: string; name: string; actor: string; table: string }[];
   sites: { id: string; name: string; kind: string; actor: string; role?: string; municipality?: string }[];
   rounds: any[];

@@ -350,6 +350,7 @@ export function applyAction(st: GameState, a: GameAction): ActionResult {
     case "COMMIT_RESPONSE": return doCommitResponse(st, a);
     case "POST_OFFER": { const { commodity, qty, fromSiteId } = a.payload ?? {}; if (!(qty > 0)) return reject(st, a, "offer needs a quantity"); addOffer(st, a.actor, commodity, qty, fromSiteId); return { ok: true }; }
     case "ALLOCATE_OFFER": return doAllocateOffer(st, a);
+    case "LOG_RECEIPT": return doLogReceipt(st, a);
     // Generic typed record (§8.5c Update/Report/Log menu actions that have no
     // dedicated engine effect): logged with provenance so every action is on the
     // ledger even when its operational effect is narrative in the demo.
@@ -384,6 +385,58 @@ function doCommitResponse(st: GameState, a: GameAction): ActionResult {
       text: `${p.company} cannot fulfil ${pledgeId}: ${p.qty} ${p.commodity}${reason ? ` — ${reason}` : ""}` });
   } else return reject(st, a, "unknown response");
   return { ok: true };
+}
+
+// §8.5b R7: two-party handoff. The receiver logs the received quantity and
+// accepts or rejects. A match marks the delivery Corroborated; a mismatch opens
+// a Discrepancy Issue to P4 (company side) and N1 (lead receiver). No receiver
+// log within the grace window leaves the delivery "Delivered, unverified" (§8.5e,
+// derived in shipmentVerification — no action needed).
+export const RECEIPT_GRACE_H = 3;
+function doLogReceipt(st: GameState, a: GameAction): ActionResult {
+  const { shipmentId, receivedQty, accept, reason } = a.payload ?? {};
+  const sh = st.shipments.find((x) => x.id === shipmentId);
+  if (!sh) return reject(st, a, "unknown shipment");
+  if (sh.status !== "arrived") return reject(st, a, "shipment has not arrived");
+  sh.receivedQty = receivedQty; sh.receiverVerdict = accept === false ? "rejected" : "accepted";
+  const match = accept !== false && receivedQty === sh.qty;
+  const verdict = accept === false ? "rejected" : match ? "corroborated" : "discrepancy";
+  emit(st, a.actor, "RECEIPT", { shipmentId, receivedQty, sentQty: sh.qty, verdict });
+  if (!match) {
+    raiseIssue(st, { type: "discrepancy", severity: "high", owners: ["P4", "N1"], shipmentId, site: sh.toSiteId,
+      text: `Discrepancy on ${shipmentId}: sender ${sh.qty}, receiver ${receivedQty}${reason ? ` — ${reason}` : ""}` });
+  }
+  return { ok: true };
+}
+
+// Derived verification level for a shipment (one vocabulary, §8.5b/R10).
+export function shipmentVerification(st: GameState, sh: Shipment, graceH = RECEIPT_GRACE_H): string {
+  if (sh.status === "in_transit") return "Confirmed";
+  if (sh.status === "stranded") return "Disputed";
+  if (sh.receivedQty != null) {
+    if (sh.receiverVerdict === "rejected") return "Disputed";
+    return sh.receivedQty === sh.qty ? "Corroborated" : "Disputed";
+  }
+  if (sh.status === "arrived") return (sh.arriveT != null && st.t >= sh.arriveT + graceH) ? "Unverified" : "Confirmed";
+  return "Estimated";
+}
+
+// R7 extra-bank demo: "company logs 40, Cruz Roja logs 28" — one Control button.
+// Seeds an arrived company→receiver delivery of 40, then the receiver logs 28,
+// opening the Discrepancy issue so the two-party check is visible on demand.
+export function seedDiscrepancyDemo(st: GameState) {
+  const fromId = "WM-MEX-DC", toId = "CRM-CHI";
+  const from = st.siteById.get(fromId), to = st.siteById.get(toId);
+  if (!from || !to) return;
+  const sh: Shipment = {
+    id: `S${st.seq}`, ownerRole: "P2", actor: from.actor, commodity: "FOD", qty: 40,
+    fromSiteId: fromId, toSiteId: toId, departT: st.t, etaT: st.t, status: "arrived", arriveT: st.t, toKind: to.kind,
+  };
+  st.shipments.push(sh);
+  emit(st, "P2", "DISPATCH", { shipmentId: sh.id, from: fromId, to: toId, commodity: "FOD", qty: 40 });
+  emit(st, "ENGINE", "ARRIVED", { shipmentId: sh.id, byH0: sh.etaT <= st.landfallGameT });
+  addStock(st, toId, "FOD", 40);
+  applyAction(st, { type: "LOG_RECEIPT", actor: "N1", payload: { shipmentId: sh.id, receivedQty: 28, accept: true, reason: "short count at handoff" } });
 }
 
 // §8.5c R6: the EOC (G1) allocates a posted Offer to an uncovered destination.

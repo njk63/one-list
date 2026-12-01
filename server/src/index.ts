@@ -93,6 +93,7 @@ io.on("connection", (socket) => {
         case "jump": room.jumpToH(Number(msg.payload?.H)); break;
         case "nextRound": room.nextRound(); break;
         case "inject": room.fireInjectNow(String(msg.payload?.id)); break;
+        case "extraDiscrepancy": room.extraDiscrepancy(); break;
         case "freeze": room.freeze(Number(msg.payload?.hours ?? 6)); break;
         case "unfreeze": room.unfreeze(); break;
         case "reset": room.reset(); break;

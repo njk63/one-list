@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadScenario } from "../src/scenario.js";
-import { initGame, advanceTo, fireInject, applyAction, type GameState } from "../src/game/engine.js";
+import { initGame, advanceTo, fireInject, applyAction, seedDiscrepancyDemo, shipmentVerification, type GameState } from "../src/game/engine.js";
 import { runHeadlessGame } from "../src/game/runner.js";
 import { score, todayBaseline } from "../src/game/scoring.js";
 
@@ -119,6 +119,26 @@ describe("test 8 · offers + allocation (R6, §8.5c)", () => {
     const r = applyAction(st, { type: "ALLOCATE_OFFER", actor: "N1", payload: { offerId: st.offers[0].id, toSiteId: "CRM-CHI" } });
     expect(r.ok).toBe(false);
     expect(r.reason).toMatch(/EOC/);
+  });
+});
+
+describe("test 9 · two-party delivery check (R7, §8.5b)", () => {
+  it("a matching receipt corroborates; a mismatch opens a Discrepancy to P4 and N1", () => {
+    const st = initGame(scn);
+    seedDiscrepancyDemo(st); // sender 40, receiver 28
+    const sh = st.shipments.find((s) => s.qty === 40)!;
+    expect(sh.receivedQty).toBe(28);
+    const iss = st.issues.find((i) => i.type === "discrepancy" && i.shipmentId === sh.id);
+    expect(iss).toBeTruthy();
+    expect(iss!.owners).toEqual(expect.arrayContaining(["P4", "N1"]));
+    expect(shipmentVerification(st, sh)).toBe("Disputed");
+  });
+  it("no receiver log past the grace window reads 'Unverified'", () => {
+    const st = initGame(scn);
+    const sh = { id: "SX", ownerRole: "P2", actor: "COMPANY", commodity: "FOD" as const, qty: 10,
+      fromSiteId: "WM-MEX-DC", toSiteId: "CRM-CHI", departT: st.t, etaT: st.t, status: "arrived" as const, arriveT: st.t, toKind: "warehouse" };
+    expect(shipmentVerification(st, sh, 3)).toBe("Confirmed"); // within grace
+    expect(shipmentVerification({ ...st, t: st.t + 4 } as any, sh, 3)).toBe("Unverified"); // past grace
   });
 });
 

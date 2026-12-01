@@ -42,6 +42,14 @@ const gO = await fetch("http://localhost:8080/api/game").then(x=>x.json());
 const allocated = (gO.offers ?? []).some(o => o.status === "allocated");
 console.log("offers posted:", off1, "allocated:", allocated);
 pass = pass && off1>=1 && allocated;
+// R7: extra-bank 40/28 → Discrepancy issue (two-party check)
+await p.getByRole("button", { name: /Extra: 40\/28/ }).click();
+await p.waitForTimeout(300);
+const gD = await fetch("http://localhost:8080/api/game").then(x=>x.json());
+const disc = (gD.issues ?? []).some(i => i.type === "discrepancy");
+const recv = (gD.shipments ?? []).some(s => s.qty === 40 && s.receivedQty === 28);
+console.log("discrepancy issue:", disc, "40/28 shipment:", recv);
+pass = pass && disc && recv;
 // /projector (R3: map left + rail)
 const pr = await ctx.newPage();
 pr.on("console", m => m.type()==="error" && console.log("  proj err:", m.text()));

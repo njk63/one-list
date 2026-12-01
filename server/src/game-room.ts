@@ -7,7 +7,7 @@ import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   loadScenario, initGame, advanceTo, applyAction, fireInject, frameOf, score, todayBaseline,
-  botTick, type GameState, type GameAction, type Scenario, type BotMode,
+  botTick, shipmentVerification, seedDiscrepancyDemo, type GameState, type GameAction, type Scenario, type BotMode,
 } from "@one-list/shared";
 import { ROOT } from "./db.js";
 import { readFileSync, existsSync } from "node:fs";
@@ -83,6 +83,7 @@ export class GameRoom {
   }
 
   fireInjectNow(id: string) { fireInject(this.st, id); this.commit(); }
+  extraDiscrepancy() { seedDiscrepancyDemo(this.st); this.commit(); }
   freeze(h: number) { applyAction(this.st, { type: "FREEZE", actor: "CONTROL", payload: { hours: h } }); this.commit(); }
   unfreeze() { applyAction(this.st, { type: "UNFREEZE", actor: "CONTROL" }); this.commit(); }
 
@@ -102,6 +103,11 @@ export class GameRoom {
       issues: this.st.issues,
       offers: this.st.offers,
       bulletins: this.st.bulletins.slice(-12),
+      shipments: this.st.shipments.map((s) => ({
+        id: s.id, actor: s.actor, ownerRole: s.ownerRole, commodity: s.commodity, qty: s.qty,
+        from: s.fromSiteId, to: s.toSiteId, status: s.status, receivedQty: s.receivedQty,
+        verification: shipmentVerification(this.st, s),
+      })),
       roles: this.scn.roles,
       sites: this.scn.sites.map((s) => ({ id: s.id, name: s.name, kind: s.kind, actor: s.actor, role: s.role, municipality: s.municipality })),
       rounds: this.scn.clock.rounds,
