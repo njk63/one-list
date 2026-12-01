@@ -47,7 +47,14 @@ export function makeFmtCtx(snap: any): FmtCtx {
   const SPECIAL: Record<string, string> = { ENGINE: "System", CONTROL: "Control", BOT: "Auto" };
   return {
     roleName: (id) => SPECIAL[id] ?? roles.get(id)?.name?.replace(/\s*\(.*\)\s*$/, "") ?? id,
-    siteName: (id) => sites.get(id)?.name ?? id,
+    // Readable site name with no middle-dot joins (R30): a shelter reads "the X
+    // shelter"; every other site drops the " · " separators.
+    siteName: (id) => {
+      const s = sites.get(id); if (!s) return id;
+      const name: string = s.name ?? id;
+      if (s.kind === "shelter") return `the ${name.replace(/^Shelter\s*·\s*/, "")} shelter`;
+      return name.replace(/\s*·\s*/g, " ");
+    },
     pledge: (id) => pledges.get(id),
     shipment: (id) => shipments.get(id),
     inject: (id) => injects.get(id),
@@ -75,7 +82,7 @@ export function fmtEvent(e: any, ctx: FmtCtx): string {
   const who = ctx.roleName(e.actor);
   switch (e.type) {
     case "DISPATCH":
-      return `${who} moved ${qtyItem(p.commodity, p.qty)} → ${ctx.siteName(p.to ?? p.toSiteId)}`;
+      return `${who} moved ${qtyItem(p.commodity, p.qty)} to ${ctx.siteName(p.to ?? p.toSiteId)}`;
     case "PLEDGE_RELEASED": {
       const pl = ctx.pledge(p.pledgeId);
       const words = pl ? qtyItem(pl.commodity, p.qty ?? pl.qty) : p.pledgeId;
@@ -90,12 +97,12 @@ export function fmtEvent(e: any, ctx: FmtCtx): string {
       const sh = ctx.shipment(p.shipmentId);
       const sent = p.sentQty ?? sh?.qty;
       const item = sh ? qtyItem(sh.commodity, sent) : `${sent} units`;
-      return `${who} logged ${p.receivedQty} of ${item}${sh ? ` · ${ctx.siteName(sh.to)}` : ""}`;
+      return `${who} logged ${p.receivedQty} of ${item}${sh ? ` at ${ctx.siteName(sh.to)}` : ""}`;
     }
     case "OFFER":
       return `${ctx.roleName(p.company)} offered ${qtyItem(p.commodity, p.qty)} (spare capacity)`;
     case "OFFER_ALLOCATED":
-      return `EOC allocated an offer → ${ctx.siteName(p.toSiteId)}`;
+      return `EOC allocated an offer to ${ctx.siteName(p.toSiteId)}`;
     case "COMMIT_RESPONSE": {
       const pl = ctx.pledge(p.pledgeId);
       const item = pl ? qtyItem(pl.commodity, pl.qty) : p.pledgeId;
