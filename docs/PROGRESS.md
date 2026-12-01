@@ -52,22 +52,13 @@ bots stop retrying rejected dispatches. **R14**: The List / commitments / EOC / 
 
 ## Review round 2 — R3–R11 + Q4 (2026-12-01) — condensed; see git 679f4c4…3af4a28
 
-Built the full M4 coordination layer the reviewer required (Q6 had deferred it), one commit per item,
-Vitest + Playwright green each. Engine coordination records in `shared/src/game/engine.ts`; Control
-task-list UI in `RoleConsole.tsx`; projector map in `ProjectorMap.tsx`; badges in `verification.ts`.
-
-- **Q4** (679f4c4): 5 unsourced FETCH municipality pops → `null`; §9.1 impact shows "n/a (population not
-  fetched)". ACA/COY/CHI keep REAL census. **R3** (87f6184): /projector live map (track+cone+wind, AI
-  impact shading, coverage fill, moving trucks, road status, legend). **R4** (ca8aac4): actor task list —
-  Glance, pinned actions, Work list, grouped menus; engine issues/offers/bulletins/responses foundation.
-- **R5** (9f9115c): `COMMIT_RESPONSE` meet/exceed(+Offer)/partial/cannot (+shortfall Issue). **R6**
-  (031b363): Offers column + `POST_OFFER`/`ALLOCATE_OFFER` (G1). **R7** (00fdf7f): two-party `LOG_RECEIPT`
-  → Corroborated/Discrepancy/Unverified; 40/28 button. **R8** (bb61649): engine-raised typed issues
-  (blocked_road/duplicate/capacity_recall/overdue) + map flags.
-- **R9** (70b3e85): EOC board = four spec columns, exceptions first. **R10** (22fb445): one badge
-  vocabulary on /log, The List, popups. **R11** (3af4a28): only G1 may OVERRIDE_COLOR (engine + UI).
-
-Skipped per REVIEW.md: Commitments Matrix, funder map, per-line AI review, hash chain.
+Full M4 coordination layer (Q6 had deferred it), one commit per item. **Q4** (679f4c4): 5 unsourced
+municipality pops → `null` / "n/a". **R3** (87f6184): /projector live map. **R4** (ca8aac4): actor task
+list (Glance/pinned/Work list/menus) + engine issues/offers/bulletins/responses. **R5** (9f9115c):
+`COMMIT_RESPONSE`. **R6** (031b363): Offers + `ALLOCATE_OFFER`. **R7** (00fdf7f): two-party `LOG_RECEIPT`
++ 40/28 button. **R8** (bb61649): engine-raised typed issues + map flags. **R9** (70b3e85): EOC four
+columns. **R10** (22fb445): one badge vocabulary. **R11** (3af4a28): only G1 OVERRIDE_COLOR. Skipped:
+Commitments Matrix, funder map, per-line AI review, hash chain.
 
 ---
 
