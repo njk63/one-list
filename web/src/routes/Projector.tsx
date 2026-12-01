@@ -53,7 +53,8 @@ export function Projector() {
           <div className="proj-scorestrip">
             <Big label="Shelter needs met before landfall" v={pct(f.coverage)} today={pct(snap.today.shelterNeedsMetBeforeLandfall)} />
             <Big label="Trucks stranded in the zone" v={String(f.strandedSoFar)} today={String(snap.today.trucksStranded)} />
-            <Big label="Pledges kept" v={pct(snap.scores.pledgesKept)} today={pct(snap.today.pledgesKept)} />
+            <Big label="Pledges kept" v={pct(snap.scores.pledgesKept)} today={pct(snap.today.pledgesKept)}
+              note={snap.scores.pledgesRecalledUnits > 0 ? `recalled (capacity clause): ${snap.scores.pledgesRecalledUnits} units` : undefined} />
             <Big label="Duplicate deliveries" v={String(f.duplicatesSoFar)} today="0" />
           </div>
           <div className="proj-list">
@@ -77,6 +78,6 @@ export function Projector() {
     </div>
   );
 }
-function Big({ label, v, today }: { label: string; v: string; today: string }) {
-  return <div className="proj-metric"><div className="pm-val tabular">{v}</div><div className="pm-label">{label}</div><div className="pm-today">today: {today}</div></div>;
+function Big({ label, v, today, note }: { label: string; v: string; today: string; note?: string }) {
+  return <div className="proj-metric"><div className="pm-val tabular">{v}</div><div className="pm-label">{label}</div><div className="pm-today">today: {today}</div>{note && <div className="pm-note">{note}</div>}</div>;
 }

@@ -159,6 +159,7 @@ a { color: var(--ngo); }
 .proj-scores { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-content: start; }
 .proj-metric { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
 .pm-val { font-size: 72px; font-weight: 800; line-height: 1; } .pm-label { font-size: 20px; margin-top: 6px; } .pm-today { color: var(--muted); font-size: 18px; }
+.pm-note { color: #ea580c; font-size: 15px; margin-top: 4px; }
 .proj-right { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
 .proj-inject { background: #3b1111; border: 1px solid #7f1d1d; border-radius: 12px; padding: 14px 18px; }
 .pi-title { font-size: 26px; font-weight: 700; color: #fecaca; } .pi-text { font-size: 20px; color: #fca5a5; }

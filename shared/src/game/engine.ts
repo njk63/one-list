@@ -58,6 +58,7 @@ export interface GameState {
   injectsFired: string[];
   priceFlags: { commodity: string; municipality: string }[];
   recalls: { role: string; fraction: number }[];
+  recalledPledgeQty: Record<string, number>; // R16: units a capacity recall pulled per pledge
   duplicateCount: number;
   strandedTrucks: number;
   issues: Issue[];
@@ -97,7 +98,7 @@ export function initGame(scn: Scenario): GameState {
     needsApproved: false, securedWarehouses: new Set(), occupancyMult: {},
     roadStatus, stock, deliveredTotal: {}, deliveredByH0: {},
     pledges: Object.fromEntries(scn.pledges.map((p) => [p.id, { status: "filed" }])),
-    shipments: [], needs: [], injectsFired: [], priceFlags: [], recalls: [],
+    shipments: [], needs: [], injectsFired: [], priceFlags: [], recalls: [], recalledPledgeQty: {},
     duplicateCount: 0, strandedTrucks: 0,
     issues: [], offers: [], bulletins: [], commitmentResponses: {}, uncoveredRaised: new Set(), overdueRaised: new Set(), rejectedKeys: new Set(),
     scheduled: [], log: [], seq: 0,
@@ -225,7 +226,8 @@ export function firePledge(st: GameState, pledgeId: string, opts: { qty?: number
   const p = st.scn.pledges.find((x) => x.id === pledgeId);
   const ps = st.pledges[pledgeId];
   if (!p || !ps || ps.status !== "filed") return;
-  const qty = opts.qty ?? p.qty;
+  // A capacity recall reduces what actually ships when the pledge fires (R16).
+  const qty = Math.max(0, (opts.qty ?? p.qty) - (st.recalledPledgeQty[pledgeId] ?? 0));
   ps.status = "released"; ps.releasedAtT = st.t;
   emit(st, p.company, "PLEDGE_RELEASED", { pledgeId, qty, noResponse: !!opts.noResponse });
   if (p.commodity === "TRUCK") return; // standby trucks, not a goods shipment
@@ -292,6 +294,15 @@ function applyInjectEffect(st: GameState, e: any) {
       break;
     case "recall": {
       st.recalls.push({ role: e.role, fraction: e.fraction });
+      // §8.6(4) R16: the recalled share of the role's still-undispatched pledged
+      // units counts as "not kept" and is reported separately. When those pledges
+      // later fire (as signed), they fire the reduced quantity (see firePledge).
+      for (const p of st.scn.pledges) {
+        if (p.company !== e.role || p.commodity === "TRUCK") continue;
+        if (st.pledges[p.id]?.status !== "filed") continue;
+        const cut = Math.round(p.qty * e.fraction);
+        if (cut > 0) st.recalledPledgeQty[p.id] = (st.recalledPledgeQty[p.id] ?? 0) + cut;
+      }
       raiseIssue(st, { type: "capacity_recall", severity: "high", owners: [e.role, "G1"],
         text: `Capacity clause: ${e.role} recalls ${Math.round(e.fraction * 100)}% of undispatched pledged stock` });
       // recall uncommitted (unreleased) stock at the role's sites: reduce confirmed stock

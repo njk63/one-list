@@ -8,6 +8,7 @@ export interface Scores {
   duplicateDeliveries: number;
   trucksStranded: number;
   pledgesKept: number; // 0..1
+  pledgesRecalledUnits: number; // §8.6(4): units pulled under the capacity clause (labeled separately)
   firstShelterDeliveryH: number | null; // hours after landfall
 }
 
@@ -27,12 +28,16 @@ export function score(st: GameState): Scores {
   }
   for (const c of commodities) per[c].pct = per[c].need ? per[c].met / per[c].need : 1;
 
-  // pledges kept = released units / total pledged units (TRUCK standby excluded)
-  let keptUnits = 0, totalUnits = 0;
+  // pledges kept = released units / total pledged units (TRUCK standby excluded).
+  // Units recalled under the capacity clause count as not kept (§8.6 item 4) and
+  // are reported separately.
+  let keptUnits = 0, totalUnits = 0, recalledUnits = 0;
   for (const p of st.scn.pledges) {
     if (p.commodity === "TRUCK") continue;
     totalUnits += p.qty;
-    if (st.pledges[p.id]?.status === "released") keptUnits += p.qty;
+    const cut = st.recalledPledgeQty[p.id] ?? 0;
+    recalledUnits += cut;
+    if (st.pledges[p.id]?.status === "released") keptUnits += Math.max(0, p.qty - cut);
   }
 
   // first shelter delivery, hours after landfall
@@ -50,6 +55,7 @@ export function score(st: GameState): Scores {
     duplicateDeliveries: st.duplicateCount,
     trucksStranded: st.strandedTrucks,
     pledgesKept: totalUnits ? keptUnits / totalUnits : 0,
+    pledgesRecalledUnits: recalledUnits,
     firstShelterDeliveryH: firstH,
   };
 }
@@ -64,6 +70,7 @@ export function todayBaseline(_scn: Scenario): Scores {
     duplicateDeliveries: 0,
     trucksStranded: 0,
     pledgesKept: 0,
+    pledgesRecalledUnits: 0,
     firstShelterDeliveryH: 36, // first shelter delivery ≥ H+36
   };
 }

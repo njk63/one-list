@@ -76,6 +76,7 @@ export function Control() {
             <span className="k">Shelter needs met (H0)</span><span>{pct(snap.scores.shelterNeedsMetBeforeLandfall)} <span className="m-today">· today {pct(snap.today.shelterNeedsMetBeforeLandfall)}</span></span>
             <span className="k">Trucks stranded</span><span>{snap.scores.trucksStranded} <span className="m-today">· today {snap.today.trucksStranded}</span></span>
             <span className="k">Pledges kept</span><span>{pct(snap.scores.pledgesKept)}</span>
+            {snap.scores.pledgesRecalledUnits > 0 && <><span className="k">recalled (capacity clause)</span><span>{snap.scores.pledgesRecalledUnits} units</span></>}
             <span className="k">Duplicates</span><span>{snap.scores.duplicateDeliveries}</span>
             <span className="k">Needs list</span><span>{f.needsApproved ? "EOC-approved" : "AI draft (awaiting EOC)"}</span>
           </div>
