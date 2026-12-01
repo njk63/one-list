@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useGame } from "../game/gameStore";
 import { RoleConsole } from "./RoleConsole";
-import { fmtH, makeFmtCtx, pledgeLabel, qtyItem, issueLabel } from "../format";
+import { fmtH, makeFmtCtx, pledgeLabel, qtyItem, issueLabel, issueText } from "../format";
 import { stageVar, onStage, STAGE_META } from "../components/design";
 
 const SIAT: Record<string, string> = { BLUE: "#2F6FEB", GREEN: "#1FA35B", YELLOW: "#E7B416", ORANGE: "#EA6A12", RED: "#D8322E", AFTER: "#8C96A3" };
@@ -20,6 +20,7 @@ export function Control() {
   const f = snap.frame;
   const round = snap.rounds.find((r: any) => r.color === f.color);
   const roundLabel = round ? (Number.isInteger(round.n) && round.n > 0 ? `Round ${round.n} of 4` : round.n === 3.5 ? "Landfall" : "") : "";
+  const injTitle = new Map<string, string>(snap.injects.map((i: any) => [i.id, i.title]));
 
   return (
     <div className="control-page">
@@ -28,7 +29,7 @@ export function Control() {
         <a className="ctrl-home" href="/">Map</a>
         <span className="color-chip" style={{ background: SIAT[f.color], color: onStage(f.color) }}>{STAGE_META[f.color]?.name ?? f.color}</span>
         <span className="ctrl-h num">{fmtH(f.hMinus)}</span>
-        <span className="ctrl-sub">Cat {f.category}{roundLabel ? ` · ${roundLabel}` : ""}{snap.clock.frozen ? " · frozen" : ""}</span>
+        <span className="ctrl-sub">Category {f.category}{roundLabel ? ` · ${roundLabel}` : ""}{snap.clock.frozen ? " · frozen" : ""}</span>
         <button className="btn primary" onClick={() => run("nextRound")}>Next round</button>
         <button className="btn ghost" onClick={() => run(snap.clock.playing ? "pause" : "play")}>{snap.clock.playing ? "Pause" : "Play"}</button>
         <label className="ctrl-rate">Rate <input type="range" min={1} max={6} value={snap.clock.rate} onChange={(e) => run("setRate", { rate: +e.target.value })} /> <span className="num">{snap.clock.rate}</span></label>
@@ -53,7 +54,7 @@ export function Control() {
                   <span className="ros-dot" style={{ background: SIAT[r.color] }} />
                   <span className="ros-n num">{r.n}</span>
                   <span className="ros-name">{STAGE_META[r.color]?.name ?? r.color}</span>
-                  {r.inject && <span className="ros-inj">{r.inject}</span>}
+                  {r.inject && <span className="ros-inj">{injTitle.get(r.inject) ?? r.inject}</span>}
                   <span className="ros-stat">{past ? "✓" : cur ? "now" : ""}</span>
                 </div>
               );
@@ -205,7 +206,7 @@ function EocBoard({ snap }: { snap: any }) {
         </div>
         <div>
           <div className="eoc-h">Issues open ({openIssues.length})</div>
-          {exceptions.slice(0, 8).map((i: any) => <div key={i.id} className="eoc-item ex"><span className={"sev sev-" + i.severity}>{issueLabel(i.type)}</span> {i.text}</div>)}
+          {exceptions.slice(0, 8).map((i: any) => <div key={i.id} className="eoc-item ex"><span className={"sev sev-" + i.severity}>{issueLabel(i.type)}</span> {issueText(i, ctx)}</div>)}
           {lowCount > 0 && <div className="eoc-item eoc-count">{lowCount} low-severity</div>}
           {openIssues.length === 0 && <div className="eoc-item eoc-count">none open</div>}
         </div>

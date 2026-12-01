@@ -4,7 +4,7 @@
 // the current color, with everything else one menu deep, grouped Respond / Update /
 // Report / Log (§8.5c). Each action flows through the engine and is logged.
 import { useState } from "react";
-import { fmtH, makeFmtCtx, pledgeLabel, qtyItem, issueLabel, commodityLabel } from "../format";
+import { fmtH, makeFmtCtx, pledgeLabel, qtyItem, issueLabel, commodityLabel, issueText, titleStages } from "../format";
 import { STAGE_META } from "../components/design";
 
 const stageName = (c: string) => STAGE_META[c]?.name ?? c;
@@ -135,13 +135,13 @@ export function RoleConsole({ snap, run }: { snap: any; run: Run }) {
         <div className="wl-col">
           <div className="wl-h">Issues assigned</div>
           {myIssues.length === 0 && <div className="wl-item muted">none</div>}
-          {myIssues.map((i: any) => <div key={i.id} className="wl-item"><span className={"sev sev-" + i.severity}>{issueLabel(i.type)}</span> {i.text}</div>)}
+          {myIssues.map((i: any) => <div key={i.id} className="wl-item"><span className={"sev sev-" + i.severity}>{issueLabel(i.type)}</span> {issueText(i, ctx)}</div>)}
         </div>
         <div className="wl-col">
           <div className="wl-h">Bulletins to acknowledge</div>
           {bulletins.length === 0 && <div className="wl-item muted">none</div>}
           {bulletins.map((b: any) => (
-            <div key={b.id} className="wl-item">{b.text} <button className="btn ghost xs" onClick={() => run("act", { type: "RECORD", actor: role, payload: { record: "Acknowledged bulletin", detail: b.id } })}>Ack</button></div>
+            <div key={b.id} className="wl-item">{titleStages(b.text)} <button className="btn ghost xs" onClick={() => run("act", { type: "RECORD", actor: role, payload: { record: "Acknowledged bulletin", detail: b.id } })}>Ack</button></div>
           ))}
         </div>
       </div>

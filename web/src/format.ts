@@ -42,6 +42,37 @@ const ISSUE_LABEL: Record<string, string> = {
 };
 export const issueLabel = (t: string) => ISSUE_LABEL[t] ?? t;
 
+// Stage names in sentence case, and a transform for engine strings that leaked the
+// enum (e.g. a bulletin "Signal is now ORANGE") — R35.
+const STAGE_TITLE: Record<string, string> = { BLUE: "Blue", GREEN: "Green", YELLOW: "Yellow", ORANGE: "Orange", RED: "Red", AFTER: "After" };
+export const stageTitle = (c: string) => STAGE_TITLE[c] ?? c;
+export const titleStages = (s: string) => (s || "").replace(/\b(BLUE|GREEN|YELLOW|ORANGE|RED|AFTER)\b/g, (m) => STAGE_TITLE[m] ?? m);
+
+// Commodity as a lowercase noun for mid-sentence use ("the water shipment").
+const COMMODITY_NOUN: Record<string, string> = { WAT: "water", FOD: "food", HYG: "hygiene", NFI: "relief", GEN: "generator", SAW: "chainsaw", TRUCK: "truck" };
+const commodityNoun = (c: string) => COMMODITY_NOUN[c] ?? String(c).toLowerCase();
+
+// Issue detail in words (R35), shown after the issue-type chip so it reads e.g.
+// "Discrepancy on the water shipment to Cruz Roja Acapulco: sent 40, received 28".
+// Shipment issues name the commodity and destination instead of a shipment id;
+// commitment issues name the company and item; anything else falls back to the
+// engine text with stage enums title-cased.
+export function issueText(issue: any, ctx: FmtCtx): string {
+  const sh = issue.shipmentId ? ctx.shipment(issue.shipmentId) : null;
+  if (sh) {
+    const noun = commodityNoun(sh.commodity), dest = ctx.siteName(sh.to);
+    if (issue.type === "discrepancy") return `on the ${noun} shipment to ${dest}: sent ${sh.qty}, received ${sh.receivedQty}`;
+    return `on the ${noun} shipment to ${dest}`;
+  }
+  const pl = issue.pledgeId ? ctx.pledge(issue.pledgeId) : null;
+  if (pl) {
+    const who = ctx.roleName(pl.company), item = qtyItem(pl.commodity, pl.qty);
+    if (issue.type === "overdue") return `— ${who}'s ${item} commitment is past ${stageTitle(pl.releaseColor)}`;
+    if (issue.type === "shortfall") return `— ${who} is short on their ${item} commitment`;
+  }
+  return titleStages(issue.text);
+}
+
 export interface FmtCtx {
   roleName: (id: string) => string;
   siteName: (id: string) => string;
@@ -134,8 +165,8 @@ export function fmtEvent(e: any, ctx: FmtCtx): string {
     case "RECALL_CHOICE": return `${who} cancelled ${p.units} units under the capacity clause`;
     case "RECALL_AUTOADOPTED": return `Capacity clause auto-adopted — ${p.units} units of generators/tarps recalled`;
     case "ISSUE": return `Issue — ${p.text}`;
-    case "COLOR": return `Signal raised to ${p.color}`;
-    case "OVERRIDE_COLOR": return `EOC set the signal to ${p.color}`;
+    case "COLOR": return `Signal raised to ${stageTitle(p.color)}`;
+    case "OVERRIDE_COLOR": return `EOC set the signal to ${stageTitle(p.color)}`;
     case "INJECT": return `Inject — ${ctx.inject(p.id)?.title ?? p.id}`;
     case "ZONE_LOSS": return `Storm losses at ${ctx.siteName(p.site)}`;
     case "LANDFALL": return "Landfall";

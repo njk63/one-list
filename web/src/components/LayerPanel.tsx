@@ -60,7 +60,7 @@ export function LayerPanel() {
             <div key={g.id} className={"pillbox grp" + (on ? "" : " off")} title={lm?.contents} onClick={() => setOpen(g.id)}>
               <span className="sw" style={{ background: SWATCH[g.group] }} />
               {g.group}
-              <span className="cnt">{locked ? <span className="lock">🔒 {lm?.owner_tier}</span> : descriptor}</span>
+              <span className="cnt">{locked ? <span className="lock">members only</span> : descriptor}</span>
             </div>
           );
         }
