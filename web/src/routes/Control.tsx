@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useGame } from "../game/gameStore";
 import { RoleConsole } from "./RoleConsole";
-import { fmtH, makeFmtCtx, pledgeLabel, qtyItem, issueLabel, issueText } from "../format";
+import { fmtH, makeFmtCtx, pledgeLabel, qtyItem, issueLabel, issueText, fmtEvent } from "../format";
 import { stageVar, onStage, STAGE_META } from "../components/design";
 
 const SIAT: Record<string, string> = { BLUE: "#2F6FEB", GREEN: "#1FA35B", YELLOW: "#E7B416", ORANGE: "#EA6A12", RED: "#D8322E", AFTER: "#8C96A3" };
@@ -21,6 +21,7 @@ export function Control() {
   const round = snap.rounds.find((r: any) => r.color === f.color);
   const roundLabel = round ? (Number.isInteger(round.n) && round.n > 0 ? `Round ${round.n} of 4` : round.n === 3.5 ? "Landfall" : "") : "";
   const injTitle = new Map<string, string>(snap.injects.map((i: any) => [i.id, i.title]));
+  const ctx = makeFmtCtx(snap);
 
   return (
     <div className="control-page">
@@ -114,7 +115,7 @@ export function Control() {
         <div className="logfeed">
           {snap.log.slice(-14).reverse().map((e) => (
             <div key={e.seq} className="logrow">
-              <span className="pill">{e.actor}</span> <b>{e.type}</b> <span style={{ color: "var(--muted)" }}>{summarize(e)}</span>
+              {fmtEvent(e, ctx)} <span className="num" style={{ color: "var(--haze)" }}>{fmtH(e.t - 76)}</span>
             </div>
           ))}
         </div>
@@ -221,13 +222,3 @@ function EocBoard({ snap }: { snap: any }) {
 }
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
-function summarize(e: any): string {
-  const p = e.payload || {};
-  if (e.type === "DISPATCH") return `${p.commodity} ×${p.qty} ${p.from || p.fromSiteId || ""}→${p.to || p.toSiteId || ""}`;
-  if (e.type === "REJECTED") return `${p.action}: ${p.reason}`;
-  if (e.type === "COLOR") return p.color;
-  if (e.type === "INJECT") return p.id;
-  if (e.type === "ARRIVED") return `${p.shipmentId}${p.byH0 ? " (by H0)" : ""}`;
-  if (e.type === "PLEDGE_RELEASED") return p.pledgeId;
-  return JSON.stringify(p).slice(0, 60);
-}
