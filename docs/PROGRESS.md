@@ -25,9 +25,15 @@ bots finish a headless game with scores. M4 done = 4-round game from /control, n
   road graph, 30 sites, holdings, 13 pledges, conversions, 4 injects, roles). `shared/src/scenario.ts`
   (zod schema + loader with readable field errors + cross-ref checks). Vitest wired (`npm test`,
   `vitest.config.ts`). **Test 1 passes** (schema loads; broken copy + dangling refs fail readably).
-- **M3b–e**: engine core, bots/reference run (tests 2,3), injects+rules (tests 4,6), web Action mode +
-  AI layer + Step/Auto-play + Review. In progress.
-- Q4 logged: 5 FETCH municipality populations are approximate INEGI-2020, flagged (DataMéxico unreachable).
+- **M3b–d ✅ (engine)**: `shared/src/game/` — deterministic engine (seeded RNG, event queue, no
+  Date.now/Math.random): clock/colors, road graph + Dijkstra routing (reroute on block), §6.5 needs,
+  §9.1 impact, standing-pledge auto-fire → shipments, last-mile, landfall losses + stranding (§8.3),
+  §8.6 four metrics, §8.7 today-baseline, §8.1 hard-rule checks. Policy + pact-ideal bots (§8.8).
+  Headless runner + `scripts/reference-run.ts` → `data/reference-run.json`. **Reference run: pact 83% /
+  today 0% before landfall, stranded 3, pledges kept 100%.** **Vitest: 14 tests pass — acceptance 1, 2,
+  3, 4, 6.** (`npm test`)
+- **M3e**: web Action mode + AI layer (§9.1/§9.2) + Step/Auto-play + Review. Next.
+- Q4 (approx FETCH municipality pops), Q5 (reference-run target coverage 82%) logged.
 
 ## M2 fixes (2026-12-01, autopilot)
 

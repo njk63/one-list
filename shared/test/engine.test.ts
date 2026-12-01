@@ -1,0 +1,111 @@
+// Acceptance tests 2, 3, 4, 6 (§15) for the Delta-26 engine.
+import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { loadScenario } from "../src/scenario.js";
+import { initGame, advanceTo, fireInject, applyAction, type GameState } from "../src/game/engine.js";
+import { runHeadlessGame } from "../src/game/runner.js";
+import { score, todayBaseline } from "../src/game/scoring.js";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const scn = loadScenario(JSON.parse(readFileSync(join(ROOT, "data", "scenario-delta26.json"), "utf8")));
+const gameTof = (h: number) => h - scn.clock.startH;
+
+describe("test 2 · reference run", () => {
+  it("pact-ideal lands shelter-needs-met-before-landfall in 60–90%, stranded ≤3, pledges ≥80%", () => {
+    const { scores } = runHeadlessGame(scn, "pact-ideal");
+    expect(scores.shelterNeedsMetBeforeLandfall).toBeGreaterThanOrEqual(0.6);
+    expect(scores.shelterNeedsMetBeforeLandfall).toBeLessThanOrEqual(0.9);
+    expect(scores.trucksStranded).toBeLessThanOrEqual(3);
+    expect(scores.pledgesKept).toBeGreaterThanOrEqual(0.8);
+  });
+  it("today baseline is 0% before landfall; first shelter delivery ≥ H+36", () => {
+    const b = todayBaseline(scn);
+    expect(b.shelterNeedsMetBeforeLandfall).toBe(0);
+    expect(b.firstShelterDeliveryH).toBeGreaterThanOrEqual(36);
+  });
+});
+
+describe("test 3 · determinism", () => {
+  it("same run → identical scores and event log", () => {
+    const a = runHeadlessGame(scn, "pact-ideal");
+    const b = runHeadlessGame(scn, "pact-ideal");
+    expect(b.scores).toEqual(a.scores);
+    expect(b.state.log.length).toBe(a.state.log.length);
+    const sig = (s: GameState) => s.log.map((e) => `${e.seq}:${e.type}:${e.actor}`).join("|");
+    expect(sig(b.state)).toBe(sig(a.state));
+  });
+});
+
+describe("test 4 · inject effects", () => {
+  it("INJ1: landfall −12h and Category 4", () => {
+    const st = initGame(scn);
+    const beforeH = st.forecastLandfallH;
+    fireInject(st, "INJ1");
+    expect(st.forecastCategory).toBe(4);
+    expect(st.forecastLandfallH).toBe(beforeH - 12);
+  });
+  it("INJ2: 95D blocked and occupancy ×2 at ACA-01/COY-01", () => {
+    const st = initGame(scn);
+    fireInject(st, "INJ1"); // Cat 4 so needs are at full scale
+    const before = st.needs.find((n) => n.shelterId === "ACA-01")!.occupancy;
+    fireInject(st, "INJ2");
+    expect(st.roadStatus.get("R95D-S")).toBe("blocked");
+    expect(st.occupancyMult["ACA-01"]).toBe(2);
+    expect(st.occupancyMult["COY-01"]).toBe(2);
+    const after = st.needs.find((n) => n.shelterId === "ACA-01")!.occupancy;
+    expect(after).toBeGreaterThan(before); // doubled, capped at capacity
+  });
+  it("INJ3: Home Depot recall 40% and water price-spike flag", () => {
+    const st = initGame(scn);
+    const before = st.stock["HD-MEX-DC"].GEN;
+    fireInject(st, "INJ3");
+    expect(st.recalls).toContainEqual({ role: "P1", fraction: 0.4 });
+    expect(st.stock["HD-MEX-DC"].GEN).toBe(Math.round(before * 0.6));
+    expect(st.priceFlags).toContainEqual({ commodity: "WAT", municipality: "ACA" });
+  });
+  it("INJ4: freeze 6h and SEDENA routing order", () => {
+    const st = initGame(scn);
+    fireInject(st, "INJ4");
+    expect(st.frozen).toBe(true);
+    expect(st.routingOrder).toBe(true);
+  });
+});
+
+describe("test 6 · hard rules (§8.1)", () => {
+  function fresh(color: "GREEN" | "YELLOW" | "RED"): GameState {
+    const st = initGame(scn);
+    advanceTo(st, gameTof(-70)); // GREEN
+    if (color === "YELLOW") applyAction(st, { type: "OVERRIDE_COLOR", actor: "G1", payload: { color: "YELLOW" } });
+    if (color === "RED") applyAction(st, { type: "OVERRIDE_COLOR", actor: "G1", payload: { color: "RED" } });
+    return st;
+  }
+  it("rejects a company dispatch to a site not on the approved list", () => {
+    const st = fresh("GREEN");
+    const r = applyAction(st, { type: "DISPATCH", actor: "P1", payload: { fromSiteId: "HD-ACA-1", toSiteId: "HD-ACA-2", commodity: "NFI", qty: 5 } });
+    expect(r.ok).toBe(false);
+    expect(r.reason).toMatch(/approved list/);
+  });
+  it("rejects a government action moving private goods into government custody", () => {
+    const st = fresh("GREEN");
+    const r = applyAction(st, { type: "DISPATCH", actor: "G3", payload: { fromSiteId: "HD-ACA-1", toSiteId: "SED-CC", commodity: "NFI", qty: 5 } });
+    expect(r.ok).toBe(false);
+    expect(r.reason).toMatch(/custody/);
+  });
+  it("rejects zone entry at Yellow without a waiver, then allows it with one", () => {
+    const st = fresh("YELLOW");
+    const bad = applyAction(st, { type: "DISPATCH", actor: "N1", payload: { fromSiteId: "CRM-ACA", toSiteId: "ACA-01", commodity: "WAT", qty: 2 } });
+    expect(bad.ok).toBe(false);
+    expect(bad.reason).toMatch(/waiver/);
+    applyAction(st, { type: "ISSUE_WAIVER", actor: "G4" });
+    const good = applyAction(st, { type: "DISPATCH", actor: "N1", payload: { fromSiteId: "CRM-ACA", toSiteId: "ACA-01", commodity: "WAT", qty: 2 } });
+    expect(good.ok).toBe(true);
+  });
+  it("rejects dispatch into the impact zone at Red", () => {
+    const st = fresh("RED");
+    const r = applyAction(st, { type: "DISPATCH", actor: "N1", payload: { fromSiteId: "CRM-ACA", toSiteId: "ACA-01", commodity: "WAT", qty: 2 } });
+    expect(r.ok).toBe(false);
+    expect(r.reason).toMatch(/Red/);
+  });
+});

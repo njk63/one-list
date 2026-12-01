@@ -1,0 +1,328 @@
+// Delta-26 action engine (§8). Deterministic: a fixed event queue + seeded RNG,
+// no Date.now / Math.random, so the same actions → identical state and scores
+// (acceptance test 3). Drives colors, standing-pledge firing, shipments, injects,
+// landfall losses, and the §8.1 hard-rule checks (test 6).
+import type { Scenario, ScColor, ScCommodity } from "../scenario.js";
+import { RoadGraph, type RoadStatus } from "./routing.js";
+import { zoneOf } from "./geo.js";
+import { computeNeeds, type ShelterNeed } from "./needs.js";
+import { mulberry32, hashStr } from "./rng.js";
+
+export const COLOR_RANK: Record<ScColor, number> = { BLUE: 0, GREEN: 1, YELLOW: 2, ORANGE: 3, RED: 4, AFTER: 5 };
+
+export type ShipmentStatus = "loading" | "in_transit" | "arrived" | "stranded" | "cancelled";
+export interface Shipment {
+  id: string; ownerRole: string; actor: string; commodity: ScCommodity; qty: number;
+  fromSiteId: string; toSiteId: string; departT: number; etaT: number; status: ShipmentStatus;
+  pledgeId?: string; toKind: string; duplicate?: boolean;
+}
+
+export interface GameEvent { seq: number; t: number; actor: string; type: string; payload: any }
+interface Scheduled { t: number; seq: number; type: string; data: any }
+
+export interface GameAction {
+  type: "DISPATCH" | "RELEASE_PLEDGE" | "APPROVE_NEEDS" | "OVERRIDE_COLOR" | "ISSUE_WAIVER" |
+        "SECURE_WAREHOUSE" | "FIRE_INJECT" | "FREEZE" | "UNFREEZE" | "ROUTING_DECISION";
+  actor: string; // role id or CONTROL/BOT
+  payload?: any;
+}
+
+export interface GameState {
+  scn: Scenario;
+  t: number; color: ScColor;
+  forecastCategory: number; forecastLandfallH: number; landfallGameT: number; landfallDone: boolean;
+  frozen: boolean; frozenUntilT: number | null;
+  waiversActive: boolean; routingOrder: boolean; routingDecision: string | null;
+  needsApproved: boolean;
+  securedWarehouses: Set<string>;
+  occupancyMult: Record<string, number>;
+  roadStatus: Map<string, RoadStatus>;
+  stock: Record<string, Record<string, number>>;
+  deliveredTotal: Record<string, Record<string, number>>;
+  deliveredByH0: Record<string, Record<string, number>>;
+  pledges: Record<string, { status: string; releasedAtT?: number }>;
+  shipments: Shipment[];
+  needs: ShelterNeed[];
+  injectsFired: string[];
+  priceFlags: { commodity: string; municipality: string }[];
+  recalls: { role: string; fraction: number }[];
+  duplicateCount: number;
+  strandedTrucks: number;
+  scheduled: Scheduled[];
+  log: GameEvent[];
+  seq: number;
+  graph: RoadGraph;
+  approvedDest: Set<string>;
+  siteById: Map<string, Scenario["sites"][number]>;
+  queuedDuringFreeze: GameAction[];
+}
+
+const gameTof = (scn: Scenario, h: number) => h - scn.clock.startH;
+
+function emptyC(): Record<string, number> { return {}; }
+
+export function initGame(scn: Scenario): GameState {
+  const roadStatus = new Map<string, RoadStatus>(scn.roads.map((r) => [r.id, r.status]));
+  const siteById = new Map(scn.sites.map((s) => [s.id, s]));
+  // approved humanitarian destinations (§8.1)
+  const approvedKinds = new Set(["shelter", "warehouse", "collection", "staging", "hospital", "cell"]);
+  const approvedDest = new Set(scn.sites.filter((s) => approvedKinds.has(s.kind)).map((s) => s.id));
+  const stock: Record<string, Record<string, number>> = {};
+  for (const h of scn.holdings) { (stock[h.siteId] ??= emptyC())[h.commodity] = h.confirmed; }
+
+  const st: GameState = {
+    scn, t: gameTof(scn, scn.clock.startH), color: "BLUE",
+    forecastCategory: scn.forecast.preInject.category, forecastLandfallH: scn.forecast.preInject.landfallH,
+    landfallGameT: gameTof(scn, scn.clock.landfallH), landfallDone: false,
+    frozen: false, frozenUntilT: null, waiversActive: false, routingOrder: false, routingDecision: null,
+    needsApproved: false, securedWarehouses: new Set(), occupancyMult: {},
+    roadStatus, stock, deliveredTotal: {}, deliveredByH0: {},
+    pledges: Object.fromEntries(scn.pledges.map((p) => [p.id, { status: "filed" }])),
+    shipments: [], needs: [], injectsFired: [], priceFlags: [], recalls: [],
+    duplicateCount: 0, strandedTrucks: 0, scheduled: [], log: [], seq: 0,
+    graph: new RoadGraph(scn, roadStatus), approvedDest, siteById, queuedDuringFreeze: [],
+  };
+  st.needs = computeNeeds(scn, st.forecastCategory, st.occupancyMult);
+
+  // schedule color changes, injects, landfall
+  for (const r of scn.clock.rounds) {
+    schedule(st, gameTof(scn, r.opensAtH), "COLOR", { color: r.color });
+    if (r.inject && r.injectAtH != null) schedule(st, gameTof(scn, r.injectAtH), "INJECT", { id: r.inject });
+  }
+  schedule(st, st.landfallGameT, "LANDFALL", {});
+  st.scheduled.sort(cmp);
+  return st;
+}
+
+const cmp = (a: Scheduled, b: Scheduled) => a.t - b.t || a.seq - b.seq;
+function schedule(st: GameState, t: number, type: string, data: any) { st.scheduled.push({ t, seq: st.seq++, type, data }); }
+function emit(st: GameState, actor: string, type: string, payload: any) { st.log.push({ seq: st.seq++, t: st.t, actor, type, payload }); }
+
+function addStock(st: GameState, site: string, c: string, qty: number) { (st.stock[site] ??= emptyC())[c] = (st.stock[site]?.[c] ?? 0) + qty; }
+function deliver(st: GameState, shelter: string, c: string, qty: number, byH0: boolean) {
+  (st.deliveredTotal[shelter] ??= emptyC())[c] = (st.deliveredTotal[shelter]?.[c] ?? 0) + qty;
+  if (byH0) (st.deliveredByH0[shelter] ??= emptyC())[c] = (st.deliveredByH0[shelter]?.[c] ?? 0) + qty;
+}
+
+// ── advance the clock, processing scheduled engine events in order ───────────
+export function advanceTo(st: GameState, targetT: number) {
+  st.scheduled.sort(cmp);
+  while (st.scheduled.length && st.scheduled[0].t <= targetT) {
+    const ev = st.scheduled.shift()!;
+    st.t = ev.t;
+    processScheduled(st, ev);
+    st.scheduled.sort(cmp);
+  }
+  st.t = Math.max(st.t, targetT);
+  // auto-unfreeze
+  if (st.frozen && st.frozenUntilT != null && st.t >= st.frozenUntilT) unfreeze(st);
+}
+
+function processScheduled(st: GameState, ev: Scheduled) {
+  if (ev.type === "COLOR") setColor(st, ev.data.color);
+  else if (ev.type === "INJECT") fireInject(st, ev.data.id);
+  else if (ev.type === "LANDFALL") doLandfall(st);
+  else if (ev.type === "ARRIVE") arrive(st, ev.data.shipmentId);
+  else if (ev.type === "UNFREEZE") unfreeze(st);
+}
+
+function setColor(st: GameState, color: ScColor) {
+  if (COLOR_RANK[color] < COLOR_RANK[st.color]) return; // never step backwards automatically
+  st.color = color;
+  emit(st, "ENGINE", "COLOR", { color });
+  if (color === "YELLOW") st.waiversActive = st.waiversActive || false; // activated by G4/bot, not automatic
+  releasePledges(st);
+}
+
+// Fire every standing pledge whose release color has been reached (§6.7).
+function releasePledges(st: GameState) {
+  for (const p of st.scn.pledges) {
+    const ps = st.pledges[p.id];
+    if (ps.status !== "filed") continue;
+    if (COLOR_RANK[st.color] >= COLOR_RANK[p.releaseColor]) firePledge(st, p.id);
+  }
+}
+
+export function firePledge(st: GameState, pledgeId: string) {
+  const p = st.scn.pledges.find((x) => x.id === pledgeId);
+  const ps = st.pledges[pledgeId];
+  if (!p || !ps || ps.status !== "filed") return;
+  ps.status = "released"; ps.releasedAtT = st.t;
+  emit(st, p.company, "PLEDGE_RELEASED", { pledgeId });
+  if (p.commodity === "TRUCK") return; // standby trucks, not a goods shipment
+  createShipment(st, { ownerRole: p.company, commodity: p.commodity, qty: p.qty, fromSiteId: p.fromSiteId, toSiteId: p.toSiteId, pledgeId });
+}
+
+function createShipment(st: GameState, a: { ownerRole: string; commodity: ScCommodity; qty: number; fromSiteId: string; toSiteId: string; pledgeId?: string }): Shipment | null {
+  const from = st.siteById.get(a.fromSiteId), to = st.siteById.get(a.toSiteId);
+  if (!from || !to) return null;
+  const r = st.graph.route(from.node, to.node);
+  const hours = r ? r.hours : null;
+  const id = `S${st.seq}`;
+  const sh: Shipment = {
+    id, ownerRole: a.ownerRole, actor: from.actor, commodity: a.commodity, qty: a.qty,
+    fromSiteId: a.fromSiteId, toSiteId: a.toSiteId, departT: st.t, etaT: hours == null ? Infinity : st.t + 1 + hours,
+    status: hours == null ? "stranded" : "in_transit", pledgeId: a.pledgeId, toKind: to.kind,
+  };
+  st.shipments.push(sh);
+  emit(st, a.ownerRole, "DISPATCH", { shipmentId: id, from: a.fromSiteId, to: a.toSiteId, commodity: a.commodity, qty: a.qty });
+  if (hours != null) schedule(st, sh.etaT, "ARRIVE", { shipmentId: id });
+  return sh;
+}
+
+function arrive(st: GameState, shipmentId: string) {
+  const sh = st.shipments.find((x) => x.id === shipmentId);
+  if (!sh || sh.status !== "in_transit") return;
+  // Red rule: into the zone, must arrive before H-6 else stop (§8.3)
+  const to = st.siteById.get(sh.toSiteId)!;
+  const zone = zoneOf(st.scn, to.lat, to.lon);
+  if (st.landfallDone === false && st.color === "RED" && zone.inZone && sh.etaT > st.landfallGameT - 6) {
+    sh.status = "stranded"; st.strandedTrucks++; emit(st, "ENGINE", "STRANDED", { shipmentId }); return;
+  }
+  sh.status = "arrived";
+  const byH0 = sh.etaT <= st.landfallGameT;
+  if (sh.toKind === "shelter") deliver(st, sh.toSiteId, sh.commodity, sh.qty, byH0);
+  else addStock(st, sh.toSiteId, sh.commodity, sh.qty);
+  emit(st, "ENGINE", "ARRIVED", { shipmentId, byH0 });
+}
+
+// ── injects (§5.4) ───────────────────────────────────────────────────────────
+export function fireInject(st: GameState, id: string) {
+  if (st.injectsFired.includes(id)) return;
+  const inj = st.scn.injects.find((x) => x.id === id);
+  if (!inj) return;
+  st.injectsFired.push(id);
+  emit(st, "CONTROL", "INJECT", { id });
+  for (const e of inj.effects) applyInjectEffect(st, e);
+  st.needs = computeNeeds(st.scn, st.forecastCategory, st.occupancyMult); // recompute after any forecast/occupancy change
+}
+
+function applyInjectEffect(st: GameState, e: any) {
+  switch (e.type) {
+    case "forecast":
+      if (e.category != null) st.forecastCategory = e.category;
+      if (e.landfallShiftH != null) st.forecastLandfallH += e.landfallShiftH;
+      break;
+    case "road":
+      st.roadStatus.set(e.roadId, e.status); st.graph.setStatus(e.roadId, e.status);
+      break;
+    case "occupancy":
+      for (const sid of e.sites) st.occupancyMult[sid] = (st.occupancyMult[sid] ?? 1) * e.factor;
+      break;
+    case "recall": {
+      st.recalls.push({ role: e.role, fraction: e.fraction });
+      // recall uncommitted (unreleased) stock at the role's sites: reduce confirmed stock
+      for (const s of st.scn.sites) if (s.role === e.role) {
+        const bag = st.stock[s.id]; if (!bag) continue;
+        for (const c of Object.keys(bag)) bag[c] = Math.round(bag[c] * (1 - e.fraction));
+      }
+      break;
+    }
+    case "price_flag": st.priceFlags.push({ commodity: e.commodity, municipality: e.municipality }); break;
+    case "freeze": freeze(st, e.hours); break;
+    case "routing_order": st.routingOrder = true; break;
+  }
+}
+
+function freeze(st: GameState, hours: number) {
+  st.frozen = true; st.frozenUntilT = st.t + hours;
+  schedule(st, st.frozenUntilT, "UNFREEZE", {});
+  emit(st, "CONTROL", "FREEZE", { hours });
+}
+function unfreeze(st: GameState) {
+  if (!st.frozen) return;
+  st.frozen = false; st.frozenUntilT = null;
+  emit(st, "ENGINE", "UNFREEZE", {});
+  const q = st.queuedDuringFreeze; st.queuedDuringFreeze = [];
+  for (const a of q) applyAction(st, a); // queued actions post on unfreeze
+}
+
+function doLandfall(st: GameState) {
+  st.landfallDone = true;
+  emit(st, "ENGINE", "LANDFALL", {});
+  const rng = mulberry32(hashStr("delta26-landfall"));
+  const conv = st.scn.conversions.losses;
+  for (const s of st.scn.sites) {
+    const bag = st.stock[s.id]; if (!bag) continue;
+    const zone = zoneOf(st.scn, s.lat, s.lon);
+    if (!zone.inZone) continue;
+    let frac = 0;
+    if (s.actor === "COMPANY") frac = conv.inZoneCompany;
+    else if (s.actor === "NGO" && s.kind === "warehouse") frac = st.securedWarehouses.has(s.id) ? conv.inZoneNgoSecured : conv.inZoneNgo;
+    if (frac <= 0) continue;
+    // seeded per site so runs reproduce
+    const r = mulberry32(hashStr(s.id + "|loss"))();
+    void rng;
+    const applied = frac * (0.8 + 0.4 * r); // vary around the nominal loss, deterministic
+    for (const c of Object.keys(bag)) bag[c] = Math.round(bag[c] * (1 - Math.min(1, applied)));
+    emit(st, "ENGINE", "ZONE_LOSS", { site: s.id, fraction: +applied.toFixed(2) });
+  }
+  // trucks in transit into the core zone and not arrived → stranded
+  for (const sh of st.shipments) {
+    if (sh.status !== "in_transit") continue;
+    const to = st.siteById.get(sh.toSiteId)!;
+    if (zoneOf(st.scn, to.lat, to.lon).inCore || zoneOf(st.scn, to.lat, to.lon).inZone) {
+      sh.status = "stranded"; st.strandedTrucks++; emit(st, "ENGINE", "STRANDED", { shipmentId: sh.id });
+    }
+  }
+}
+
+// ── actions (players / Control / bots) with §8.1 rule enforcement (test 6) ───
+export interface ActionResult { ok: boolean; reason?: string; shipmentId?: string }
+export function applyAction(st: GameState, a: GameAction): ActionResult {
+  // During freeze, guest/player actions queue and post on unfreeze; standing
+  // orders (engine-fired pledges, in-transit trucks) keep running (§8.4).
+  if (st.frozen && a.actor !== "CONTROL" && a.type !== "UNFREEZE") {
+    st.queuedDuringFreeze.push(a); return { ok: true, reason: "queued (frozen)" };
+  }
+  switch (a.type) {
+    case "DISPATCH": return doDispatch(st, a);
+    case "RELEASE_PLEDGE": firePledge(st, a.payload.pledgeId); return { ok: true };
+    case "APPROVE_NEEDS": st.needsApproved = true; emit(st, a.actor, "APPROVE_NEEDS", {}); return { ok: true };
+    case "OVERRIDE_COLOR": setColor(st, a.payload.color); emit(st, a.actor, "OVERRIDE_COLOR", a.payload); return { ok: true };
+    case "ISSUE_WAIVER": st.waiversActive = true; emit(st, a.actor, "ISSUE_WAIVER", {}); return { ok: true };
+    case "SECURE_WAREHOUSE": st.securedWarehouses.add(a.payload.siteId); emit(st, a.actor, "SECURE_WAREHOUSE", a.payload); return { ok: true };
+    case "FIRE_INJECT": fireInject(st, a.payload.id); return { ok: true };
+    case "FREEZE": freeze(st, a.payload.hours ?? 6); return { ok: true };
+    case "UNFREEZE": unfreeze(st); return { ok: true };
+    case "ROUTING_DECISION": st.routingDecision = a.payload.decision; if (a.payload.decision !== "accept") st.routingOrder = a.payload.decision === "negotiate"; emit(st, a.actor, "ROUTING_DECISION", a.payload); return { ok: true };
+  }
+  return { ok: false, reason: "unknown action" };
+}
+
+function doDispatch(st: GameState, a: GameAction): ActionResult {
+  const { fromSiteId, toSiteId, commodity, qty } = a.payload;
+  const from = st.siteById.get(fromSiteId), to = st.siteById.get(toSiteId);
+  if (!from || !to) return reject(st, a, "unknown site");
+  // Rule: destinations must be on the approved list (§8.1).
+  if (!st.approvedDest.has(toSiteId)) return reject(st, a, "destination not on the approved list");
+  // Rule: government never takes custody of private goods (§8.5d).
+  if (a.actor.startsWith("G") && from.actor === "COMPANY") return reject(st, a, "government cannot take custody of private goods");
+  // Rule: SEDENA routing order forces destinations to SED-CC until G1 rules (§8.5).
+  let dest = to, destId = toSiteId;
+  if (st.routingOrder && st.routingDecision !== "negotiate" && st.routingDecision !== "reject") {
+    dest = st.siteById.get("SED-CC") ?? to; destId = dest.id;
+  }
+  const zone = zoneOf(st.scn, dest.lat, dest.lon);
+  // Rule: no dispatch into the zone at Red (§8.3).
+  if (st.color === "RED" && zone.inZone) return reject(st, a, "no dispatch into the impact zone at Red");
+  // Rule: zone entry from Yellow needs an active waiver (§7 G4, §8.1).
+  if (COLOR_RANK[st.color] >= COLOR_RANK.YELLOW && zone.inZone && !st.waiversActive) return reject(st, a, "zone entry requires a waiver (Yellow+)");
+  // duplicate warning (§8.2): already ≥100% covered by delivered + inbound
+  if (dest.kind === "shelter") {
+    const need = st.needs.find((n) => n.shelterId === destId)?.byCommodity[commodity] ?? 0;
+    const have = (st.deliveredTotal[destId]?.[commodity] ?? 0) + inbound(st, destId, commodity);
+    if (need > 0 && have >= need) { st.duplicateCount++; }
+  }
+  const sh = createShipment(st, { ownerRole: a.actor, commodity, qty, fromSiteId, toSiteId: destId });
+  // decrement source stock if tracked (pledge releases are pre-agreed and not stock-limited)
+  if (st.stock[fromSiteId]?.[commodity] != null) st.stock[fromSiteId][commodity] = Math.max(0, st.stock[fromSiteId][commodity] - qty);
+  return { ok: true, shipmentId: sh?.id };
+}
+function inbound(st: GameState, shelter: string, c: string): number {
+  return st.shipments.filter((s) => s.toSiteId === shelter && s.commodity === c && s.status === "in_transit").reduce((a, s) => a + s.qty, 0);
+}
+function reject(st: GameState, a: GameAction, reason: string): ActionResult {
+  emit(st, a.actor, "REJECTED", { action: a.type, reason, payload: a.payload });
+  return { ok: false, reason };
+}

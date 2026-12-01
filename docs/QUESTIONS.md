@@ -22,6 +22,15 @@ population where no places are inside. Basis string is shown. Whole-country tota
 the multi-country select (where whole countries are genuinely selected). Never whole-country totals for
 a partial area.
 
+## Q5 — Pact-ideal reference-run target coverage
+**Where**: `shared/src/game/bots.ts` (`TOPUP_TARGET`, `// Q5`).
+**Question**: §6.7 says standing pledges cover ~70% and in-game decisions close the rest; test 2 wants the
+reference run's shelter-needs-met-before-landfall in 60–90%. How much extra should the pact-ideal bot release?
+**Default applied**: Top up DC stock toward **82%** coverage (self-limiting, can't overshoot). Yields
+policy≈67%, pact-ideal≈83% — both inside the band, with pact-ideal clearly better than policy and below the
+90% ceiling. The §8.6 example shows 74%; 83% is in the same spirit. Tunable via one constant / seed
+quantities per the spec's "tune quantities, not scoring code."
+
 ## Q4 — FETCH municipality populations (San Marcos, Benito Juárez, Técpan, Juan R. Escudero, Zihuatanejo)
 **Where**: `data/scenario-delta26.json` (`municipalities[].popSource` marked "approx., unverified — Q4").
 **Question**: §6.1 marks these five municipality populations FETCH (INEGI/DataMéxico). DataMéxico was

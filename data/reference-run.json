@@ -1,0 +1,129 @@
+{
+  "generatedAt": "2026-12-01T08:30:34.862Z",
+  "scenario": "Hurricane Delta-26",
+  "note": "Deterministic reference run (pact-ideal bots) vs. Today (no pact) baseline. Illustrative.",
+  "headline": {
+    "shelterNeedsMetBeforeLandfall": {
+      "pact": 0.8280141843971631,
+      "today": 0
+    },
+    "trucksStranded": {
+      "pact": 3,
+      "today": 0
+    },
+    "duplicateDeliveries": {
+      "pact": 0,
+      "today": 0
+    },
+    "pledgesKept": {
+      "pact": 1,
+      "today": 0
+    },
+    "firstShelterDeliveryH": {
+      "pact": -68,
+      "today": 36
+    }
+  },
+  "pact": {
+    "shelterNeedsMetBeforeLandfall": 0.8280141843971631,
+    "perCommodity": {
+      "WAT": {
+        "need": 336,
+        "met": 276,
+        "pct": 0.8214285714285714
+      },
+      "FOD": {
+        "need": 62,
+        "met": 51,
+        "pct": 0.8225806451612904
+      },
+      "HYG": {
+        "need": 24,
+        "met": 20,
+        "pct": 0.8333333333333334
+      },
+      "NFI": {
+        "need": 125,
+        "met": 103,
+        "pct": 0.824
+      },
+      "GEN": {
+        "need": 17,
+        "met": 17,
+        "pct": 1
+      }
+    },
+    "duplicateDeliveries": 0,
+    "trucksStranded": 3,
+    "pledgesKept": 1,
+    "firstShelterDeliveryH": -68
+  },
+  "policy": {
+    "shelterNeedsMetBeforeLandfall": 0.6719858156028369,
+    "perCommodity": {
+      "WAT": {
+        "need": 336,
+        "met": 220,
+        "pct": 0.6547619047619048
+      },
+      "FOD": {
+        "need": 62,
+        "met": 40,
+        "pct": 0.6451612903225806
+      },
+      "HYG": {
+        "need": 24,
+        "met": 12,
+        "pct": 0.5
+      },
+      "NFI": {
+        "need": 125,
+        "met": 90,
+        "pct": 0.72
+      },
+      "GEN": {
+        "need": 17,
+        "met": 17,
+        "pct": 1
+      }
+    },
+    "duplicateDeliveries": 0,
+    "trucksStranded": 3,
+    "pledgesKept": 1,
+    "firstShelterDeliveryH": -63.25
+  },
+  "today": {
+    "shelterNeedsMetBeforeLandfall": 0,
+    "perCommodity": {
+      "WAT": {
+        "need": 0,
+        "met": 0,
+        "pct": 0
+      },
+      "FOD": {
+        "need": 0,
+        "met": 0,
+        "pct": 0
+      },
+      "HYG": {
+        "need": 0,
+        "met": 0,
+        "pct": 0
+      },
+      "NFI": {
+        "need": 0,
+        "met": 0,
+        "pct": 0
+      },
+      "GEN": {
+        "need": 0,
+        "met": 0,
+        "pct": 0
+      }
+    },
+    "duplicateDeliveries": 0,
+    "trucksStranded": 0,
+    "pledgesKept": 0,
+    "firstShelterDeliveryH": 36
+  }
+}
