@@ -16,6 +16,8 @@ export interface Shipment {
   fromSiteId: string; toSiteId: string; departT: number; etaT: number; status: ShipmentStatus;
   pledgeId?: string; offerId?: string; toKind: string; duplicate?: boolean;
   arriveT?: number; receivedQty?: number; receiverVerdict?: "accepted" | "rejected";
+  blockedRoad?: boolean;    // §8.2: created with no open route (stopped by a blocked road)
+  countedAtH0?: boolean;    // §8.6(3): already tallied into the stranded count at landfall
 }
 
 // ── §8.5a coordination records ───────────────────────────────────────────────
@@ -276,6 +278,7 @@ function createShipment(st: GameState, a: { ownerRole: string; commodity: ScComm
     id, ownerRole: a.ownerRole, actor: from.actor, commodity: a.commodity, qty: a.qty,
     fromSiteId: a.fromSiteId, toSiteId: a.toSiteId, departT: st.t, etaT: hours == null ? Infinity : st.t + 1 + hours,
     status: hours == null ? "stranded" : "in_transit", pledgeId: a.pledgeId, toKind: to.kind,
+    blockedRoad: hours == null,
   };
   st.shipments.push(sh);
   emit(st, a.ownerRole, "DISPATCH", { shipmentId: id, from: a.fromSiteId, to: a.toSiteId, commodity: a.commodity, qty: a.qty });
@@ -390,17 +393,35 @@ function doLandfall(st: GameState) {
     for (const c of Object.keys(bag)) bag[c] = Math.round(bag[c] * (1 - Math.min(1, applied)));
     emit(st, "ENGINE", "ZONE_LOSS", { site: s.id, fraction: +applied.toFixed(2) });
   }
-  // trucks in transit into the zone and not arrived → stranded (§8.3). A convoy
-  // that departed at/after landfall is a recovery run after the eye passed, not a
-  // truck caught racing the storm, so it is not stranded (R20).
+  // Stranded count at H0 (§8.3, §8.6(3), R21):
+  //  (A) a truck still in transit whose current position OR destination is inside
+  //      the CORE (hurricane-force) zone and has not arrived. A convoy that
+  //      departed at/after landfall is a post-eye recovery run, not caught by the
+  //      storm, so it is not stranded (R20).
+  //  (B) plus any truck stopped by a blocked road that sits inside the TS-force
+  //      zone at H0.
   for (const sh of st.shipments) {
-    if (sh.status !== "in_transit") continue;
-    if (sh.departT >= st.landfallGameT) continue;
-    const to = st.siteById.get(sh.toSiteId)!;
-    if (zoneOf(st.scn, to.lat, to.lon).inCore || zoneOf(st.scn, to.lat, to.lon).inZone) {
-      strand(st, sh, "in transit into the zone at landfall");
+    if (sh.status === "in_transit") {
+      if (sh.departT >= st.landfallGameT) continue;
+      const to = st.siteById.get(sh.toSiteId)!;
+      const pos = shipmentPos(st, sh);
+      if (zoneOf(st.scn, to.lat, to.lon).inCore || zoneOf(st.scn, pos.lat, pos.lon).inCore) {
+        strand(st, sh, "in the core zone at landfall");
+        sh.countedAtH0 = true;
+      }
+    } else if (sh.status === "stranded" && sh.blockedRoad && !sh.countedAtH0) {
+      const from = st.siteById.get(sh.fromSiteId)!;
+      if (zoneOf(st.scn, from.lat, from.lon).inZone) { st.strandedTrucks++; sh.countedAtH0 = true; }
     }
   }
+}
+
+// Interpolated current position of an in-transit shipment along its from→to leg.
+function shipmentPos(st: GameState, sh: Shipment): { lat: number; lon: number } {
+  const from = st.siteById.get(sh.fromSiteId)!, to = st.siteById.get(sh.toSiteId)!;
+  const span = sh.etaT - sh.departT;
+  const pr = span > 0 && isFinite(span) ? Math.max(0, Math.min(1, (st.t - sh.departT) / span)) : 0;
+  return { lat: from.lat + (to.lat - from.lat) * pr, lon: from.lon + (to.lon - from.lon) * pr };
 }
 
 // ── actions (players / Control / bots) with §8.1 rule enforcement (test 6) ───

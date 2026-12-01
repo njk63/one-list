@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadScenario } from "../src/scenario.js";
-import { initGame, advanceTo, fireInject, applyAction, seedDiscrepancyDemo, shipmentVerification, type GameState } from "../src/game/engine.js";
+import { initGame, advanceTo, fireInject, applyAction, seedDiscrepancyDemo, shipmentVerification, type GameState, type Shipment } from "../src/game/engine.js";
 import { runHeadlessGame } from "../src/game/runner.js";
 import { score, todayBaseline } from "../src/game/scoring.js";
 
@@ -211,6 +211,42 @@ describe("test 11 · capacity-clause scope (R17, §8.1)", () => {
     expect(scores.pledgesRecalledUnits).toBe(0);
     expect(scores.pledgesKept).toBe(1);
     expect(state.recallDecision).toBeNull(); // pool was 0 → no decision created
+  });
+});
+
+describe("test 12 · H0 stranding follows §8.3/§8.6(3) strictly (R21)", () => {
+  const mk = (over: Partial<Shipment>): Shipment => ({
+    id: "T", ownerRole: "N1", actor: "NGO", commodity: "WAT", qty: 1,
+    fromSiteId: "CRM-CHI", toSiteId: "CRM-ACA", departT: 70, etaT: 80, status: "in_transit", toKind: "warehouse", ...over,
+  });
+  const atLandfall = (sh: Shipment): GameState => {
+    const st = initGame(scn);
+    st.shipments.push(sh);
+    advanceTo(st, st.landfallGameT + 0.01); // fires LANDFALL
+    return st;
+  };
+  it("A: a truck whose destination is in the core zone is stranded", () => {
+    // CRM-ACA is inside the hurricane-force (core) zone
+    const st = atLandfall(mk({ id: "A1", fromSiteId: "CRM-CHI", toSiteId: "CRM-ACA" }));
+    expect(st.shipments.find((s) => s.id === "A1")!.status).toBe("stranded");
+  });
+  it("A: a truck whose current position is in the core zone is stranded (destination need not be)", () => {
+    // leaving CRM-ACA (core) toward CRM-CHI (TS-zone, not core); at H0 it is still in the core
+    const st = atLandfall(mk({ id: "A2", fromSiteId: "CRM-ACA", toSiteId: "CRM-CHI", departT: 74, etaT: 84 }));
+    expect(st.shipments.find((s) => s.id === "A2")!.status).toBe("stranded");
+  });
+  it("A: a truck to a TS-force (not core) destination is NOT stranded (plain inZone removed)", () => {
+    // CRM-CHI is in the TS-force zone but not the core; position (CDMX→CHI) is outside too
+    const st = atLandfall(mk({ id: "A3", fromSiteId: "WM-MEX-DC", toSiteId: "CRM-CHI", departT: 70, etaT: 80 }));
+    expect(st.shipments.find((s) => s.id === "A3")!.status).toBe("in_transit");
+  });
+  it("B: a truck stopped by a blocked road inside the TS-force zone is counted", () => {
+    const st = atLandfall(mk({ id: "B1", fromSiteId: "CRM-ACA", toSiteId: "ACA-01", etaT: Infinity, status: "stranded", blockedRoad: true, toKind: "shelter" }));
+    expect(st.shipments.find((s) => s.id === "B1")!.countedAtH0).toBe(true);
+  });
+  it("B: a blocked-road truck outside the TS-force zone is NOT counted", () => {
+    const st = atLandfall(mk({ id: "B2", fromSiteId: "WM-MEX-DC", toSiteId: "CRM-CHI", etaT: Infinity, status: "stranded", blockedRoad: true }));
+    expect(st.shipments.find((s) => s.id === "B2")!.countedAtH0).toBeFalsy();
   });
 });
 
