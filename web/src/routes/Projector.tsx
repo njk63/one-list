@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useGame } from "../game/gameStore";
 import { ProjectorMap } from "../map/ProjectorMap";
 import { levelForEvent, VERIF_CLASS } from "../verification";
-import { fmtH, fmtEvent, makeFmtCtx } from "../format";
+import { fmtH, fmtEvent, eventKind, makeFmtCtx } from "../format";
 
 const SIAT: Record<string, string> = { BLUE: "#2563EB", GREEN: "#16A34A", YELLOW: "#EAB308", ORANGE: "#EA580C", RED: "#DC2626", AFTER: "#64748B" };
 const BAND: Record<string, string> = { BLUE: "72+ h", GREEN: "72–24 h", YELLOW: "60–12 h", ORANGE: "36–6 h", RED: "under 18 h", AFTER: "impact → recovery" };
@@ -62,8 +62,8 @@ export function Projector() {
               const lvl = levelForEvent(e);
               return (
                 <div key={e.seq} className="pl-row">
-                  <span className="pl-kind">{kindLabel(e.type)}</span>
-                  <span>{detail(e)} <span className={"pl-badge " + VERIF_CLASS[lvl]}>{lvl}</span></span>
+                  <span className="pl-kind">{eventKind(e.type)}</span>
+                  <span>{fmtEvent(e, ctx)} <span className={"pl-badge " + VERIF_CLASS[lvl]}>{lvl}</span></span>
                   <span className="pl-time">{fmtH(e.t - 76)}</span>
                 </div>
               );
@@ -79,16 +79,4 @@ export function Projector() {
 }
 function Big({ label, v, today }: { label: string; v: string; today: string }) {
   return <div className="proj-metric"><div className="pm-val tabular">{v}</div><div className="pm-label">{label}</div><div className="pm-today">today: {today}</div></div>;
-}
-function kindLabel(t: string): string {
-  return t === "PLEDGE_RELEASED" ? "Pledge" : t === "DISPATCH" ? "Move" : t === "ARRIVED" ? "Delivery" : t === "RECEIPT" ? "Receipt" : t === "OFFER" ? "Offer" : t;
-}
-function detail(e: any): string {
-  const p = e.payload || {};
-  if (e.type === "DISPATCH") return `${p.commodity} ×${p.qty} → ${p.to || p.toSiteId}`;
-  if (e.type === "PLEDGE_RELEASED") return p.pledgeId + (p.noResponse ? " (no response: fired as signed)" : "");
-  if (e.type === "ARRIVED") return p.shipmentId + (p.byH0 ? " (by H0)" : "");
-  if (e.type === "RECEIPT") return `${p.shipmentId} ${p.verdict} ${p.receivedQty ?? ""}`;
-  if (e.type === "OFFER") return `${p.commodity} ×${p.qty} (${p.company})`;
-  return JSON.stringify(p).slice(0, 40);
 }

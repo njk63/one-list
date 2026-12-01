@@ -4,7 +4,7 @@
 // the current color, with everything else one menu deep, grouped Respond / Update /
 // Report / Log (§8.5c). Each action flows through the engine and is logged.
 import { useState } from "react";
-import { fmtH } from "../format";
+import { fmtH, makeFmtCtx, pledgeLabel, qtyItem } from "../format";
 
 const SIAT: Record<string, string> = { BLUE: "#2563EB", GREEN: "#16A34A", YELLOW: "#EAB308", ORANGE: "#EA580C", RED: "#DC2626", AFTER: "#64748B" };
 const ORDER = ["BLUE", "GREEN", "YELLOW", "ORANGE", "RED", "AFTER"];
@@ -61,6 +61,7 @@ export function RoleConsole({ snap, run }: { snap: any; run: Run }) {
   const actor = r?.actor ?? "NGO";
   const f = snap.frame;
   const color = f.color;
+  const ctx = makeFmtCtx(snap);
 
   // role-relevant data
   const myIssues = (snap.issues ?? []).filter((i: any) => i.owners?.includes(role) && i.status === "open");
@@ -106,7 +107,7 @@ export function RoleConsole({ snap, run }: { snap: any; run: Run }) {
           {[...dueThis, ...dueNext].length === 0 && <div className="wl-item muted">none</div>}
           {[...dueThis, ...dueNext].map((p: any) => (
             <div key={p.id} className="wl-item">
-              <span className="pill">{p.releaseColor}</span> {p.id} {p.commodity}×{p.qty}
+              <span className="pill">{p.releaseColor}</span> {pledgeLabel(p, ctx)}
               <span className={"mini " + (p.status === "released" ? "ok" : p.status === "cannot" ? "bad" : "")}>
                 {p.response ? p.response.response : p.status === "released" ? "fired" : "due"}
               </span>
@@ -173,7 +174,7 @@ function CommitResponder({ snap, role, run, small }: any) {
   const emit = (response: string, qty?: number, reason?: string) => run("act", { type: "COMMIT_RESPONSE", actor: role, payload: { pledgeId, response, qty, reason } });
   return (
     <span className="responder">
-      <select value={pledgeId} onChange={(e) => setPid(e.target.value)}>{mine.map((p: any) => <option key={p.id} value={p.id}>{p.id} {p.commodity}×{p.qty}</option>)}</select>
+      <select value={pledgeId} onChange={(e) => setPid(e.target.value)}>{mine.map((p: any) => <option key={p.id} value={p.id}>{qtyItem(p.commodity, p.qty)}</option>)}</select>
       <button className={"btn " + (small ? "xs" : "")} onClick={() => emit("meet")}>Meet</button>
       <button className="btn ghost xs" onClick={() => emit("exceed", Math.round(mine.find((p: any) => p.id === pledgeId).qty * 0.5))}>Exceed+</button>
       <button className="btn ghost xs" onClick={() => emit("partial", Math.round(mine.find((p: any) => p.id === pledgeId).qty * 0.6), "fleet short")}>Partial</button>
@@ -206,7 +207,7 @@ function ReceiptLogger({ snap, role, run, small }: any) {
   const log = (accept: boolean) => run("act", { type: "LOG_RECEIPT", actor: role, payload: { shipmentId: sh.id, receivedQty: recv, accept, reason: accept ? "" : "unsuitable" } });
   return (
     <span className="responder">
-      <select value={shipmentId} onChange={(e) => { setSid(e.target.value); setQty(""); }}>{arrived.map((s: any) => <option key={s.id} value={s.id}>{s.id} {s.commodity}×{s.qty}→{s.to}</option>)}</select>
+      <select value={shipmentId} onChange={(e) => { setSid(e.target.value); setQty(""); }}>{arrived.map((s: any) => <option key={s.id} value={s.id}>{qtyItem(s.commodity, s.qty)} → {makeFmtCtx(snap).siteName(s.to)}</option>)}</select>
       <input type="number" placeholder={`sent ${sh.qty}`} value={qty} onChange={(e) => setQty(e.target.value === "" ? "" : +e.target.value)} style={{ width: 70 }} />
       <button className={"btn ghost " + (small ? "xs" : "")} onClick={() => log(true)}>Accept</button>
       <button className="btn ghost xs" onClick={() => log(false)}>Reject</button>

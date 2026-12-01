@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useGame } from "../game/gameStore";
 import { RoleConsole } from "./RoleConsole";
-import { fmtH } from "../format";
+import { fmtH, makeFmtCtx, pledgeLabel, qtyItem } from "../format";
 
 const SIAT: Record<string, string> = { BLUE: "#2563EB", GREEN: "#16A34A", YELLOW: "#EAB308", ORANGE: "#EA580C", RED: "#DC2626", AFTER: "#64748B" };
 
@@ -113,6 +113,7 @@ function OffersPanel({ snap, run }: { snap: any; run: (t: string, p?: any) => vo
   const uncovered = snap.frame.shelters.filter((s: any) => s.coverage < 0.999);
   const [dest, setDest] = useState<Record<string, string>>({});
   const firstUncovered = uncovered[0]?.id ?? snap.frame.shelters[0]?.id;
+  const ctx = makeFmtCtx(snap);
   return (
     <section className="card">
       <h3>The List · Pledges &amp; Offers</h3>
@@ -121,7 +122,7 @@ function OffersPanel({ snap, run }: { snap: any; run: (t: string, p?: any) => vo
           <div className="eoc-h">Pledges ({snap.pledges.filter((p: any) => p.status === "released").length}/{snap.pledges.length} released)</div>
           {snap.pledges.map((p: any) => (
             <div key={p.id} className="eoc-item">
-              <span className="pill">{p.releaseColor}</span> {p.id} {p.company} {p.commodity}×{p.qty}
+              <span className="pill">{p.releaseColor}</span> {pledgeLabel(p, ctx)}
               <span className={"mini " + (p.status === "released" ? "ok" : p.status === "cannot" ? "bad" : "")}>{p.response?.response ?? p.status}</span>
             </div>
           ))}
@@ -131,11 +132,11 @@ function OffersPanel({ snap, run }: { snap: any; run: (t: string, p?: any) => vo
           {offers.length === 0 && <div className="eoc-item muted">none posted</div>}
           {offers.map((o: any) => (
             <div key={o.id} className="eoc-item">
-              <b>{o.commodity}×{o.qty}</b> {o.company} @ {o.fromSiteId}
-              {o.status === "allocated" ? <span className="mini ok">→ {o.toSiteId}</span> : (
+              <b>{qtyItem(o.commodity, o.qty)}</b> · {ctx.roleName(o.company)} @ {ctx.siteName(o.fromSiteId)}
+              {o.status === "allocated" ? <span className="mini ok">→ {ctx.siteName(o.toSiteId)}</span> : (
                 <span className="responder">
                   <select value={dest[o.id] ?? firstUncovered} onChange={(e) => setDest((d) => ({ ...d, [o.id]: e.target.value }))}>
-                    {snap.frame.shelters.map((s: any) => <option key={s.id} value={s.id}>{s.id} ({Math.round(s.coverage * 100)}%)</option>)}
+                    {snap.frame.shelters.map((s: any) => <option key={s.id} value={s.id}>{s.name.replace("Shelter · ", "")} ({Math.round(s.coverage * 100)}%)</option>)}
                   </select>
                   <button className="btn xs" onClick={() => run("act", { type: "ALLOCATE_OFFER", actor: "G1", payload: { offerId: o.id, toSiteId: dest[o.id] ?? firstUncovered } })}>Allocate (G1)</button>
                 </span>
@@ -152,6 +153,7 @@ function OffersPanel({ snap, run }: { snap: any; run: (t: string, p?: any) => vo
 // on-track majority in each column collapses to a count.
 function EocBoard({ snap }: { snap: any }) {
   const f = snap.frame;
+  const ctx = makeFmtCtx(snap);
   const uncovered = f.shelters.filter((s: any) => s.coverage < 0.999).sort((a: any, b: any) => a.coverage - b.coverage);
   const covered = f.shelters.length - uncovered.length;
 
@@ -193,7 +195,7 @@ function EocBoard({ snap }: { snap: any }) {
         </div>
         <div>
           <div className="eoc-h">Commitments late ({late.length})</div>
-          {late.map((p: any) => <div key={p.id} className="eoc-item ex">{p.id} {p.company} {p.commodity}×{p.qty} <span className="mini bad">{p.response?.response ?? p.status}</span></div>)}
+          {late.map((p: any) => <div key={p.id} className="eoc-item ex">{pledgeLabel(p, ctx)} <span className="mini bad">{p.response?.response ?? p.status}</span></div>)}
           <div className="eoc-item eoc-count">{onTrack} on track</div>
         </div>
       </div>
