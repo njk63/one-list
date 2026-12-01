@@ -250,6 +250,36 @@ describe("test 12 · H0 stranding follows §8.3/§8.6(3) strictly (R21)", () => 
   });
 });
 
+describe("test 13 · Red-rule hold then H0 judgement (R23, §8.3)", () => {
+  const coords = (id: string) => { const s = scn.sites.find((x) => x.id === id)!; return { lat: s.lat, lon: s.lon }; };
+  const mk = (over: Partial<Shipment>): Shipment => ({
+    id: "T", ownerRole: "N1", actor: "NGO", commodity: "WAT", qty: 1,
+    fromSiteId: "CRM-CHI", toSiteId: "CRM-ACA", departT: 60, etaT: 73, status: "in_transit", toKind: "warehouse", ...over,
+  });
+  it("marks a truck 'held' (not stranded) when it can't arrive before H-6", () => {
+    const st = initGame(scn);
+    st.shipments.push(mk({ id: "RH", fromSiteId: "CRM-CHI", toSiteId: "CRM-ACA", departT: 60, etaT: 73 }));
+    st.scheduled.push({ t: 73, seq: st.seq++, type: "ARRIVE", data: { shipmentId: "RH" } } as any);
+    advanceTo(st, 73.01); // RED in force (opens at t=68); etaT 73 is after H-6 (t=70)
+    const after = st.shipments.find((s) => s.id === "RH")!;
+    expect(after.status).toBe("held");
+    expect(after.heldAt).toBeTruthy();
+    expect(st.strandedTrucks).toBe(0); // held, not counted when it stops
+  });
+  it("at H0 a held truck stopped inside the core zone IS stranded", () => {
+    const st = initGame(scn);
+    st.shipments.push(mk({ id: "HC", status: "held", heldAt: coords("CRM-ACA") })); // CRM-ACA is in the core
+    advanceTo(st, st.landfallGameT + 0.01);
+    expect(st.shipments.find((s) => s.id === "HC")!.status).toBe("stranded");
+  });
+  it("at H0 a held truck stopped outside the core zone stays held (NOT stranded)", () => {
+    const st = initGame(scn);
+    st.shipments.push(mk({ id: "HT", status: "held", heldAt: coords("CRM-CHI") })); // TS-force zone, not core
+    advanceTo(st, st.landfallGameT + 0.01);
+    expect(st.shipments.find((s) => s.id === "HT")!.status).toBe("held");
+  });
+});
+
 describe("test 6 · hard rules (§8.1)", () => {
   function fresh(color: "GREEN" | "YELLOW" | "RED"): GameState {
     const st = initGame(scn);

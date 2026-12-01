@@ -10,7 +10,7 @@ import { mulberry32, hashStr } from "./rng.js";
 
 export const COLOR_RANK: Record<ScColor, number> = { BLUE: 0, GREEN: 1, YELLOW: 2, ORANGE: 3, RED: 4, AFTER: 5 };
 
-export type ShipmentStatus = "loading" | "in_transit" | "arrived" | "stranded" | "cancelled";
+export type ShipmentStatus = "loading" | "in_transit" | "arrived" | "stranded" | "held" | "cancelled";
 export interface Shipment {
   id: string; ownerRole: string; actor: string; commodity: ScCommodity; qty: number;
   fromSiteId: string; toSiteId: string; departT: number; etaT: number; status: ShipmentStatus;
@@ -18,6 +18,7 @@ export interface Shipment {
   arriveT?: number; receivedQty?: number; receiverVerdict?: "accepted" | "rejected";
   blockedRoad?: boolean;    // §8.2: created with no open route (stopped by a blocked road)
   countedAtH0?: boolean;    // §8.6(3): already tallied into the stranded count at landfall
+  heldAt?: { lat: number; lon: number }; // §8.3/R23: where a Red-rule truck stopped in place
 }
 
 // ── §8.5a coordination records ───────────────────────────────────────────────
@@ -291,11 +292,16 @@ function createShipment(st: GameState, a: { ownerRole: string; commodity: ScComm
 function arrive(st: GameState, shipmentId: string) {
   const sh = st.shipments.find((x) => x.id === shipmentId);
   if (!sh || sh.status !== "in_transit") return;
-  // Red rule: into the zone, must arrive before H-6 else stop (§8.3)
+  // Red rule (§8.3): into the impact zone it must arrive before H-6, else it stops
+  // in place. R23: the truck is held (NOT stranded here) at its H-6 position; the H0
+  // sweep then strands it only if that stopped position is in the core zone.
   const to = st.siteById.get(sh.toSiteId)!;
   const zone = zoneOf(st.scn, to.lat, to.lon);
   if (st.landfallDone === false && st.color === "RED" && zone.inZone && sh.etaT > st.landfallGameT - 6) {
-    strand(st, sh, "arrived after H-6 into the impact zone"); return;
+    sh.status = "held";
+    sh.heldAt = shipmentPos(st, sh, st.landfallGameT - 6);
+    emit(st, "ENGINE", "HELD", { shipmentId: sh.id, reason: "stopped at H-6: no safe entry to the impact zone" });
+    return;
   }
   sh.status = "arrived"; sh.arriveT = st.t;
   const byH0 = sh.etaT <= st.landfallGameT;
@@ -412,15 +418,20 @@ function doLandfall(st: GameState) {
     } else if (sh.status === "stranded" && sh.blockedRoad && !sh.countedAtH0) {
       const from = st.siteById.get(sh.fromSiteId)!;
       if (zoneOf(st.scn, from.lat, from.lon).inZone) { st.strandedTrucks++; sh.countedAtH0 = true; }
+    } else if (sh.status === "held" && !sh.countedAtH0) {
+      // R23: a Red-rule "held" truck is stranded only if where it stopped is in the
+      // core zone; otherwise it stays held (stopped, but not counted as stranded).
+      const at = sh.heldAt ?? st.siteById.get(sh.toSiteId)!;
+      if (zoneOf(st.scn, at.lat, at.lon).inCore) { strand(st, sh, "held truck stopped in the core zone at landfall"); sh.countedAtH0 = true; }
     }
   }
 }
 
-// Interpolated current position of an in-transit shipment along its from→to leg.
-function shipmentPos(st: GameState, sh: Shipment): { lat: number; lon: number } {
+// Interpolated position of a shipment along its from→to leg at time `atT` (default now).
+function shipmentPos(st: GameState, sh: Shipment, atT: number = st.t): { lat: number; lon: number } {
   const from = st.siteById.get(sh.fromSiteId)!, to = st.siteById.get(sh.toSiteId)!;
   const span = sh.etaT - sh.departT;
-  const pr = span > 0 && isFinite(span) ? Math.max(0, Math.min(1, (st.t - sh.departT) / span)) : 0;
+  const pr = span > 0 && isFinite(span) ? Math.max(0, Math.min(1, (atT - sh.departT) / span)) : 0;
   return { lat: from.lat + (to.lat - from.lat) * pr, lon: from.lon + (to.lon - from.lon) * pr };
 }
 
@@ -514,6 +525,7 @@ function doLogReceipt(st: GameState, a: GameAction): ActionResult {
 export function shipmentVerification(st: GameState, sh: Shipment, graceH = RECEIPT_GRACE_H): string {
   if (sh.status === "in_transit") return "Confirmed";
   if (sh.status === "stranded") return "Disputed";
+  if (sh.status === "held") return "Stale"; // stopped in place under the Red rule
   if (sh.receivedQty != null) {
     if (sh.receiverVerdict === "rejected") return "Disputed";
     return sh.receivedQty === sh.qty ? "Corroborated" : "Disputed";
