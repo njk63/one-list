@@ -24,12 +24,11 @@ notes land in `docs/REVIEW.md` (fix OPEN first); questions → `docs/QUESTIONS.m
 
 ## Review round 6 — R21 (2026-12-01)
 
-- **R21** (d5d6830): H0 stranding now follows §8.3/§8.6(3) strictly. The landfall sweep stranded any
-  in-transit truck whose destination was in the plain TS-force zone; now a truck is stranded only if
-  (A) its current position OR destination is inside the **core** (hurricane-force) zone and not arrived
-  (added `shipmentPos` interpolation; removed the plain inZone), or (B) it was stopped by a blocked road
-  (`blockedRoad` flag on no-route shipments) and sits inside the TS-force zone. R20's recovery-convoy
-  exclusion kept. Reference numbers unchanged (stranded 0) → reference-run.json not regenerated. +5 tests.
+**R21** (d5d6830): H0 stranding now follows §8.3/§8.6(3) strictly — a truck is stranded only if (A) its
+current position OR destination is inside the **core** (hurricane-force) zone and not arrived (added
+`shipmentPos`; removed the plain inZone), or (B) it was stopped by a blocked road (`blockedRoad` flag)
+inside the TS-force zone. R20's recovery-convoy exclusion kept. Reference numbers unchanged → not
+regenerated. +5 tests.
 
 ---
 
