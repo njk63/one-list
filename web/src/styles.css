@@ -1,27 +1,28 @@
-/* One List — EOC-at-night theme (§11). Plain CSS (no web fonts, no build plugin)
-   so the app builds and runs offline with zero style dependencies. */
+/* One List — graphite "instrument" theme, driven by docs/design/tokens.css
+   (imported in main.tsx before this file). The legacy variable names below are
+   remapped onto the design tokens so every existing component picks up the new
+   palette and Archivo type; per-screen layout is restyled in later steps. */
 :root {
-  --bg: #0F172A;
-  --panel: #1E293B;
-  --panel-2: #243349;
-  --text: #F1F5F9;
-  --muted: #94A3B8;
-  --line: #334155;
-  /* SIAT-CT */
-  --blue: #2563EB; --green: #16A34A; --yellow: #EAB308; --orange: #EA580C; --red: #DC2626;
-  /* actor colors */
-  --gov: #E2E8F0; --ngo: #22D3EE; --company: #F472B6;
-  --ai: #8B5CF6;
-  --open: #64748B; --slow: #F59E0B; --blocked: #EF4444;
+  --bg: #16181C;                       /* page behind the map */
+  --panel: #1C1F24;                    /* solid glass base */
+  --panel-2: #262A31;
+  --text: var(--ink);
+  --muted: var(--haze);
+  --line: var(--glass-edge);
+  /* SIAT-CT → design stage tokens */
+  --blue: var(--stage-blue); --green: var(--stage-green); --yellow: var(--stage-yellow);
+  --orange: var(--stage-orange); --red: var(--stage-red);
+  /* actor colors → tokens (--gov/--ngo/--company/--ai defined in tokens.css) */
+  --open: var(--stage-after); --slow: var(--warn); --blocked: var(--bad);
 }
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
 body {
   background: var(--bg); color: var(--text);
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  font-size: 15px; line-height: 1.4;
+  font-family: var(--font-ui);
+  font-size: var(--t-s); line-height: 1.4; -webkit-font-smoothing: antialiased;
 }
-.tabular { font-variant-numeric: tabular-nums; }
+.tabular, .num { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-feature-settings: var(--num-features); }
 
 /* layout */
 .app { position: fixed; inset: 0; display: flex; flex-direction: column; }
