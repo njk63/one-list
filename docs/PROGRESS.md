@@ -11,28 +11,39 @@ One milestone per session. Update this file before ending every session (see CLA
 | M3 | Action engine + presenter + Review | ✅ Done |
 | M4 | Team-run Control | ✅ Done |
 
-**ALL M1–M4 + Review rounds 2–8 (R3–R26, Q4) DONE — lean-plan build complete.** (M5–M8 optional.)
+**ALL M1–M4 + Review rounds 2–8 (R3–R26, Q4) + DESIGN.md restyle DONE.** (M5–M8 optional.)
 
-**Resume note (for a fresh session)**: M4 + REVIEW.md rounds 2–8 (R3–R26) + Answer Q4 done, committed
-one-per-item, pushed. 41/41 Vitest; Playwright verify-m4/action/control/map all pass. Reference run: 83%
-vs 0%, stranded 0, pledges 100%, recalled 0. **Pending**: re-run `npm run fetch:homedepot && npm run
-build:baseline` to pull Home Depot Mexico stores (R24) once Overpass is responsive — it was overloaded at
-build time. Next are design/visual/usability changes from `docs/DESIGN.md` (Nick; freeze Thu Dec 3 after
-the 8 pm dry run). Process: new notes land in `docs/REVIEW.md` (fix OPEN first); commit/push small+often.
+**Resume note (for a fresh session)**: M4 + REVIEW.md rounds 2–8 (R3–R26) + Answer Q4 + the full
+docs/DESIGN.md restyle done, committed one-per-item, pushed. 41/41 Vitest; Playwright
+verify-m4/action/control/map all pass. Reference run: 83% vs 0%, stranded 0, pledges 100%, recalled 0.
+**Pending**: re-run `npm run fetch:homedepot && npm run build:baseline` for Home Depot Mexico stores (R24)
+once Overpass is responsive. Process: new notes land in `docs/REVIEW.md` (fix OPEN first); commit/push
+small+often; keep PROGRESS under 150 lines (check before committing).
 
 ---
 
-## Review round 8 — R24–R26 (2026-12-01)
+## Restyle to DESIGN.md (2026-12-01) — graphite "instrument" look, Explore/Scenario split
 
-- **R24** (0e477ed): `scripts/fetch-homedepot-mx.ts` — one focused Overpass query for Home Depot Mexico by
-  brand tag (wikidata Q864407 + fallback), 60s timeout + endpoint fallback + dedup; normalized/labeled at
-  ingest; wired into `fetch:all`. Returns ~117 stores when Overpass is up, but it was overloaded at build
-  time → script failed gracefully, baseline unchanged (never invents points). Re-run to populate (Pending).
-- **R25** (e388cf8): admin-1/admin-2 vulnerability → NULL (was the country INFORM value copied down, painting
-  every municipality the same). DB rebuilt (0 non-null/5168); country `risk_index` kept. Map: Risk→
-  Vulnerability + "country level, illustrative"; admin-2 n/a; §6.1 Guerrero values untouched.
-- **R26** (52d1a0d): held truck keeps its real badge (Confirmed), not "Stale"; `shipmentStatusWords` renders
-  "Held outside/in the zone, H-6" (snapshot `shipments[].statusWords`). +1 test.
+Followed DESIGN.md's 7-step build order, one commit each; no engine/test changes. (1) `web/src/tokens.css`
++ bundled Archivo fonts; legacy CSS vars remapped onto the tokens. (2) Shared pieces in
+`components/design.tsx` (StageBlock, StageTimeline, Ticker, ImpactLegend, VerifBadge) + CSS. (3)
+`map/basemap.ts` graphite basemap for MapView + ProjectorMap; white storm graphics, violet AI impact,
+coast strip. (4) Explore = full-bleed map + floating wordmark/search/segment, Windy layer rail, right
+sheet, bottom bar (shade-by · past storms · Start); Scenario adds the stage block + stage timeline. (5)
+Projector rebuilt to the mockup (stage hero, scores rail, inject lower-third, legend, timeline, ticker).
+(6) Control = three columns (run of show · act as role w/ role tabs · EOC board), stage bar, Next round
+primary. (7) Screenshots in `docs/design/screenshots/`. Updated verify-m4/action selectors to the new UI.
+
+---
+
+## Review round 8 — R24–R26 (2026-12-01) — condensed; see git 52d1a0d…0e477ed
+
+**R24** (0e477ed): `scripts/fetch-homedepot-mx.ts` — focused Overpass query for Home Depot Mexico (brand
+Q864407), 60s timeout + endpoint fallback + dedup, wired into `fetch:all`; ~117 stores when Overpass is up
+but it was overloaded → failed gracefully, baseline unchanged (re-run to populate, Pending). **R25**
+(e388cf8): admin vulnerability → NULL (was the country INFORM value copied down); map shades vulnerability
+at country level, municipalities n/a. **R26** (52d1a0d): held truck keeps its Confirmed badge (not Stale);
+`shipmentStatusWords` reads "Held outside/in the zone, H-6".
 
 ---
 
@@ -61,31 +72,15 @@ never exceeds `targetUnits`. **R20** (abd97dc): pact-ideal strands **0** (was 3)
 can't reach an in-zone destination before H-6, and the landfall sweep skips convoys departing at/after
 landfall (the 3 were AFTER recovery pledges, a tie-timing artifact). 83% kept; `reference-run.json` regen.
 
-## Review round 4 — R17–R18 (2026-12-01) — condensed; see git 766344e…f058b44
+## Review rounds 2–4 — R3–R18 + Q4 (2026-12-01) — condensed; see git 679f4c4…f058b44
 
-**R17** (766344e): scoped the capacity clause (§8.1) to Home Depot's undispatched GEN/NFI pledges only
-(never chainsaws). INJ3 opens a `RecallDecision` (40% of the still-filed pool); P1 chooses via a task-list
-widget (`RECALL_CHOICE`) else the engine auto-adopts. Pact-ideal pool 0 → recalled 0. +4 tests. Resolves
-R16. **R18** (f058b44): pluralized unit words via one `itemWords` helper ("1 pallet" / "11 pallets").
-
-## Review round 3 — R12–R16 (2026-12-01) — condensed; see git 27b2ab9…3c04f88
-
-Projector polish, shared web formatter `web/src/format.ts`. **R12**: `fmtH()` rounds game time to whole
-hours everywhere. **R13**: ticker → plain-language `fmtEvent()`; one REJECTED per (actor, reason, color);
-bots stop retrying rejected dispatches. **R14**: The List / commitments / EOC / Offers in words
-(`pledgeLabel`/`qtyItem`/`eventKind`). **R15**: RED round shows "Landfall". **R16**: superseded by R17.
-
----
-
-## Review round 2 — R3–R11 + Q4 (2026-12-01) — condensed; see git 679f4c4…3af4a28
-
-Full M4 coordination layer (Q6 had deferred it), one commit per item. **Q4** (679f4c4): 5 unsourced
-municipality pops → `null` / "n/a". **R3** (87f6184): /projector live map. **R4** (ca8aac4): actor task
-list (Glance/pinned/Work list/menus) + engine issues/offers/bulletins/responses. **R5** (9f9115c):
-`COMMIT_RESPONSE`. **R6** (031b363): Offers + `ALLOCATE_OFFER`. **R7** (00fdf7f): two-party `LOG_RECEIPT`
-+ 40/28 button. **R8** (bb61649): engine-raised typed issues + map flags. **R9** (70b3e85): EOC four
-columns. **R10** (22fb445): one badge vocabulary. **R11** (3af4a28): only G1 OVERRIDE_COLOR. Skipped:
-Commitments Matrix, funder map, per-line AI review, hash chain.
+**Round 2 (R3–R11, Q4)** built the full M4 coordination layer Q6 deferred: /projector live map, actor task
+list, `COMMIT_RESPONSE`, Offers + `ALLOCATE_OFFER`, two-party `LOG_RECEIPT` + 40/28, engine typed issues +
+map flags, EOC four columns, one badge vocabulary, G1-only OVERRIDE_COLOR; Q4 unsourced pops → null/n/a.
+**Round 3 (R12–R16)**: `fmtH()` whole hours; plain-language ticker/List/commitments (`fmtEvent`/
+`pledgeLabel`); "Landfall" label; R16 superseded by R17. **Round 4 (R17–R18)**: capacity clause scoped to
+Home Depot GEN/NFI with a choice widget; pluralized unit words. Skipped: Commitments Matrix, funder map,
+per-line AI review, hash chain.
 
 ---
 
