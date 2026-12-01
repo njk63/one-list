@@ -347,12 +347,41 @@ export function applyAction(st: GameState, a: GameAction): ActionResult {
     case "FREEZE": freeze(st, a.payload.hours ?? 6); return { ok: true };
     case "UNFREEZE": unfreeze(st); return { ok: true };
     case "ROUTING_DECISION": st.routingDecision = a.payload.decision; if (a.payload.decision !== "accept") st.routingOrder = a.payload.decision === "negotiate"; emit(st, a.actor, "ROUTING_DECISION", a.payload); return { ok: true };
+    case "COMMIT_RESPONSE": return doCommitResponse(st, a);
     // Generic typed record (§8.5c Update/Report/Log menu actions that have no
     // dedicated engine effect): logged with provenance so every action is on the
     // ledger even when its operational effect is narrative in the demo.
     case "RECORD": emit(st, a.actor, "RECORD", { record: a.payload?.record, detail: a.payload?.detail }); return { ok: true };
   }
   return { ok: false, reason: "unknown action" };
+}
+
+// §8.5c company response to a standing commitment at its color: meet · exceed(+qty)
+// · partial(qty+reason) · cannot(reason). Partial/cannot opens a shortfall Issue
+// routed to P4 (CENACED convener) and G1 (EOC). Exceed posts an Offer. With no
+// response by the color's deadline the pledge still fires as signed (§8.5e).
+function doCommitResponse(st: GameState, a: GameAction): ActionResult {
+  const { pledgeId, response, qty, reason } = a.payload ?? {};
+  const p = st.scn.pledges.find((x) => x.id === pledgeId);
+  if (!p) return reject(st, a, "unknown commitment");
+  if (st.pledges[pledgeId]?.status !== "filed") return reject(st, a, "commitment already resolved");
+  st.commitmentResponses[pledgeId] = { response, qty, reason, t: st.t };
+  emit(st, a.actor, "COMMIT_RESPONSE", { pledgeId, response, qty, reason });
+  if (response === "meet") firePledge(st, pledgeId);
+  else if (response === "exceed") {
+    firePledge(st, pledgeId);
+    addOffer(st, p.company, p.commodity, qty && qty > 0 ? qty : Math.max(1, Math.round(p.qty * 0.5)), p.fromSiteId);
+  } else if (response === "partial") {
+    const kept = Math.max(0, Math.min(p.qty, qty ?? p.qty));
+    firePledge(st, pledgeId, { qty: kept });
+    raiseIssue(st, { type: "shortfall", severity: "med", owners: ["P4", "G1"], pledgeId,
+      text: `${p.company} partial on ${pledgeId}: ${kept}/${p.qty} ${p.commodity}${reason ? ` — ${reason}` : ""}` });
+  } else if (response === "cannot") {
+    st.pledges[pledgeId].status = "cannot";
+    raiseIssue(st, { type: "shortfall", severity: "high", owners: ["P4", "G1"], pledgeId,
+      text: `${p.company} cannot fulfil ${pledgeId}: ${p.qty} ${p.commodity}${reason ? ` — ${reason}` : ""}` });
+  } else return reject(st, a, "unknown response");
+  return { ok: true };
 }
 
 function doDispatch(st: GameState, a: GameAction): ActionResult {

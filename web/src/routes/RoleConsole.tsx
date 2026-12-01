@@ -169,8 +169,7 @@ function CommitResponder({ snap, role, run, small }: any) {
   const [pid, setPid] = useState("");
   if (!mine.length) return <span className="muted xs">no open commitments</span>;
   const pledgeId = pid || mine[0].id;
-  // R4: logged as a typed record; R5 swaps this to the COMMIT_RESPONSE engine action.
-  const emit = (response: string, qty?: number, reason?: string) => run("act", { type: "RECORD", actor: role, payload: { record: `Commitment ${pledgeId}: ${response}`, detail: { pledgeId, response, qty, reason } } });
+  const emit = (response: string, qty?: number, reason?: string) => run("act", { type: "COMMIT_RESPONSE", actor: role, payload: { pledgeId, response, qty, reason } });
   return (
     <span className="responder">
       <select value={pledgeId} onChange={(e) => setPid(e.target.value)}>{mine.map((p: any) => <option key={p.id} value={p.id}>{p.id} {p.commodity}×{p.qty}</option>)}</select>

@@ -73,6 +73,34 @@ describe("test 4 · inject effects", () => {
   });
 });
 
+describe("test 7 · commitment responses (R5, §8.5c)", () => {
+  it("meet releases the pledge; exceed releases and posts an Offer", () => {
+    const st = initGame(scn);
+    applyAction(st, { type: "COMMIT_RESPONSE", actor: "P3", payload: { pledgeId: "P1", response: "meet" } });
+    expect(st.pledges["P1"].status).toBe("released");
+    const before = st.offers.length;
+    applyAction(st, { type: "COMMIT_RESPONSE", actor: "P2", payload: { pledgeId: "P3", response: "exceed", qty: 10 } });
+    expect(st.pledges["P3"].status).toBe("released");
+    expect(st.offers.length).toBe(before + 1);
+  });
+  it("partial fires a reduced shipment and opens a shortfall Issue to P4 and G1", () => {
+    const st = initGame(scn);
+    applyAction(st, { type: "COMMIT_RESPONSE", actor: "P1", payload: { pledgeId: "P6", response: "partial", qty: 5, reason: "fleet short" } });
+    expect(st.pledges["P6"].status).toBe("released");
+    expect(st.shipments.find((s) => s.pledgeId === "P6")?.qty).toBe(5);
+    const iss = st.issues.find((i) => i.pledgeId === "P6" && i.type === "shortfall");
+    expect(iss).toBeTruthy();
+    expect(iss!.owners).toEqual(expect.arrayContaining(["P4", "G1"]));
+  });
+  it("cannot does not fire and opens a shortfall Issue", () => {
+    const st = initGame(scn);
+    applyAction(st, { type: "COMMIT_RESPONSE", actor: "P1", payload: { pledgeId: "P7", response: "cannot", reason: "stock pulled" } });
+    expect(st.pledges["P7"].status).toBe("cannot");
+    expect(st.shipments.find((s) => s.pledgeId === "P7")).toBeFalsy();
+    expect(st.issues.some((i) => i.pledgeId === "P7" && i.type === "shortfall")).toBe(true);
+  });
+});
+
 describe("test 6 · hard rules (§8.1)", () => {
   function fresh(color: "GREEN" | "YELLOW" | "RED"): GameState {
     const st = initGame(scn);
