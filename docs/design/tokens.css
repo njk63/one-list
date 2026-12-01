@@ -1,0 +1,81 @@
+/* One List design tokens. Source of truth for color, type, spacing, and surfaces.
+   Edit values here; every screen reads these variables. Rules for using them live in docs/DESIGN.md.
+   Fonts are bundled (docs/design/fonts → copy to web/public/fonts), so the app stays offline-safe. */
+
+@font-face { font-family: "Archivo"; src: url("fonts/archivo-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Archivo"; src: url("fonts/archivo-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Archivo"; src: url("fonts/archivo-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Archivo"; src: url("fonts/archivo-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Archivo"; src: url("fonts/archivo-latin-800-normal.woff2") format("woff2"); font-weight: 800; font-display: swap; }
+@font-face { font-family: "Archivo Narrow"; src: url("fonts/archivo-narrow-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Archivo Narrow"; src: url("fonts/archivo-narrow-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Archivo Narrow"; src: url("fonts/archivo-narrow-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+
+:root {
+  /* ── Base palette: "instrument graphite" ── */
+  --sea:        #23272D;   /* map water */
+  --ground:     #3A3F46;   /* map land */
+  --border:     #5B626C;   /* country lines on the map */
+  --ink:        #EEF1F4;   /* primary text */
+  --haze:       #9AA3AD;   /* secondary text */
+  --glass:      rgba(28, 31, 36, 0.78);   /* floating panels over the map */
+  --glass-edge: rgba(255, 255, 255, 0.07);
+  --glass-blur: 14px;
+
+  /* ── Signal: SIAT-CT stages (the only saturated colors in the chrome) ── */
+  --stage-blue:   #2F6FEB;
+  --stage-green:  #1FA35B;
+  --stage-yellow: #E7B416;
+  --stage-orange: #EA6A12;
+  --stage-red:    #D8322E;
+  --stage-after:  #8C96A3;
+  --stage-ink-on-yellow: #1B1D20;   /* text on the yellow chip; white everywhere else */
+
+  /* ── Storm graphics (NHC semantics, monochrome so they never compete with stage colors) ── */
+  --cone-fill:    rgba(255, 255, 255, 0.14);
+  --cone-edge:    rgba(255, 255, 255, 0.70);
+  --track:        #FFFFFF;
+  --wind-ts:      rgba(255, 255, 255, 0.10);   /* tropical-storm-force field */
+  --wind-hur:     rgba(255, 255, 255, 0.26);   /* hurricane-force core */
+  --coast-alert-width: 7px;                    /* alert strip along the coast, drawn in the current stage color */
+
+  /* ── AI layer: violet only (spec §9). Impact ramp, low → severe ── */
+  --ai:           #8B5CF6;
+  --impact-1:     rgba(196, 181, 253, 0.16);
+  --impact-2:     rgba(167, 139, 250, 0.28);
+  --impact-3:     rgba(139,  92, 246, 0.40);
+  --impact-4:     rgba(124,  58, 237, 0.55);
+
+  /* ── Area shading for Explore "color areas by" (cool, desaturated; never a stage color) ── */
+  --area-0: rgba(120, 150, 180, 0.06);
+  --area-1: rgba(120, 160, 200, 0.18);
+  --area-2: rgba(130, 175, 215, 0.32);
+  --area-3: rgba(150, 195, 235, 0.48);
+
+  /* ── Actors (small marks only: site dots, truck trails) ── */
+  --gov:      #F2F4F7;
+  --ngo:      #2CC9E0;
+  --company:  #F06AAE;
+
+  /* ── Status ── */
+  --ok:       #34C77B;
+  --warn:     #F2A93B;
+  --bad:      #F0524D;
+
+  /* ── Type ── */
+  --font-ui:   "Archivo", system-ui, sans-serif;
+  --font-num:  "Archivo Narrow", "Archivo", system-ui, sans-serif;  /* numbers, stage name, H-minus */
+  --num-features: "tnum" 1, "lnum" 1;
+
+  /* Scale (laptop). Projector multiplies by --proj-scale. */
+  --t-xs: 13px;  --t-s: 15px;  --t-m: 17px;  --t-l: 22px;  --t-xl: 30px;
+  --n-m: 28px;   --n-l: 40px;  --n-xl: 56px;  --n-hero: 60px;   /* hero numbers use Archivo, not Narrow: Narrow looks squeezed this large */
+  --proj-scale: 1.4;   /* projector: body ≥ 24 px, numbers ≥ 48 px (spec §2) */
+
+  /* ── Shape and space ── */
+  --r-pill:  999px;    /* controls, chips, toggles */
+  --r-sheet: 14px;     /* floating panels */
+  --r-none:  0;        /* timeline, ticker, coast strip */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px;
+  --shadow-float: 0 10px 30px rgba(0, 0, 0, 0.35);
+}

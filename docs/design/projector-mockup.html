@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>One List · Projector mockup (design reference)</title>
+<meta name="viewport" content="width=1920, height=1080">
+<!-- Reference mockup for the restyle. Serve from the repo root (e.g. `npx serve .`) and open /docs/design/projector-mockup.html.
+     Static numbers are a snapshot of Round 3 (Orange, H-19); the real screen reads them from game state. -->
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="../../node_modules/maplibre-gl/dist/maplibre-gl.css">
+<script src="../../node_modules/maplibre-gl/dist/maplibre-gl.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--sea); color: var(--ink);
+    font-family: var(--font-ui); font-size: calc(var(--t-m) * var(--proj-scale)); -webkit-font-smoothing: antialiased; }
+  #map { position: absolute; inset: 0; }
+  .num { font-family: var(--font-num); font-feature-settings: var(--num-features); }
+  .glass { background: var(--glass); backdrop-filter: blur(var(--glass-blur)); -webkit-backdrop-filter: blur(var(--glass-blur));
+    border: 1px solid var(--glass-edge); border-radius: var(--r-sheet); box-shadow: var(--shadow-float); }
+
+  /* Hero: the stage block. The one bold element on the screen. */
+  .stage { position: absolute; left: 40px; top: 36px; display: flex; align-items: stretch; gap: 0;
+    border-radius: var(--r-sheet); overflow: hidden; box-shadow: var(--shadow-float); }
+  .stage .chip { background: var(--stage-orange); padding: 20px 28px 22px; min-width: 290px; }
+  .stage .chip .name { font-family: var(--font-ui); font-weight: 700; font-size: 60px; line-height: 1; letter-spacing: -.02em; }
+  .stage .chip .meaning { font-size: 22px; font-weight: 500; margin-top: 10px; max-width: 300px; line-height: 1.25; }
+  .stage .clock { background: var(--glass); backdrop-filter: blur(var(--glass-blur)); padding: 18px 30px 20px; }
+  .stage .clock .big { font-family: var(--font-ui); font-weight: 700; font-size: 60px; line-height: 1; letter-spacing: -.02em; font-feature-settings: var(--num-features); }
+  .stage .clock .big small { font-size: 30px; letter-spacing: 0; font-weight: 600; color: var(--haze); margin-left: 6px; }
+  .stage .clock .sub { font-size: 22px; color: var(--haze); margin-top: 10px; }
+  .stage .clock .sub b { color: var(--ink); font-weight: 600; }
+
+  .brand { position: absolute; right: 40px; top: 40px; text-align: right; }
+  .brand .wordmark { font-weight: 800; font-size: 30px; letter-spacing: -.01em; }
+  .brand .tag { font-size: 18px; color: var(--haze); margin-top: 2px; }
+
+  /* Right column: four scores, then The List */
+  .rail { position: absolute; right: 40px; top: 150px; width: 470px; display: flex; flex-direction: column; gap: 14px; }
+  .scores { padding: 8px 26px; }
+  .score { display: grid; grid-template-columns: 128px 1fr; align-items: baseline; padding: 11px 0; }
+  .score + .score { border-top: 1px solid var(--glass-edge); }
+  .score .v { font-family: var(--font-num); font-weight: 700; font-size: 58px; line-height: 1; font-feature-settings: var(--num-features); }
+  .score .l { font-size: 22px; line-height: 1.2; }
+  .score .t { display: block; font-size: 19px; color: var(--haze); margin-top: 3px; }
+  .score .t.note { color: var(--warn); }
+  .list { padding: 16px 26px; }
+  .list h2 { font-size: 20px; font-weight: 600; color: var(--haze); margin-bottom: 2px; }
+  .row { padding: 11px 0; font-size: 21px; line-height: 1.3; }
+  .row + .row { border-top: 1px solid var(--glass-edge); }
+  .row .who { font-weight: 600; }
+  .row .meta { display: flex; gap: 12px; margin-top: 4px; font-size: 17px; color: var(--haze); }
+  .badge { border-radius: var(--r-pill); padding: 1px 10px; font-size: 16px; font-weight: 600; }
+  .b-corr { background: rgba(52,199,123,.16); color: var(--ok); }
+  .b-disp { background: rgba(240,82,77,.16); color: var(--bad); }
+  .b-unv  { background: rgba(242,169,59,.16); color: var(--warn); }
+
+  /* Inject: broadcast lower third, edged in the stage color */
+  .inject { position: absolute; left: 40px; bottom: 196px; width: 900px; padding: 22px 28px 24px 34px; }
+  .inject::before { content: ""; position: absolute; left: 0; top: 16px; bottom: 16px; width: 6px; border-radius: 3px; background: var(--stage-orange); }
+  .inject .title { font-size: 34px; font-weight: 700; line-height: 1.15; }
+  .inject .effect { font-size: 23px; color: var(--haze); margin-top: 8px; line-height: 1.3; }
+  .inject .ask { font-size: 26px; font-weight: 600; margin-top: 12px; }
+
+  /* Legend: bottom right, above the timeline */
+  .legend { position: absolute; right: 40px; bottom: 150px; width: 470px; padding: 14px 20px; display: flex; flex-direction: column; gap: 8px; font-size: 17px; color: var(--haze); }
+  .ramp { height: 12px; border-radius: 3px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; background: none; }
+  .ramp i { border-radius: 2px; }
+  .ramp-l { display: flex; justify-content: space-between; }
+  .ai { color: #C4B5FD; font-weight: 600; }
+  .keys { display: flex; gap: 22px; }
+  .key { display: flex; align-items: center; gap: 8px; }
+  .sw { width: 22px; height: 12px; border-radius: 3px; }
+
+  /* Timeline: the SIAT-CT colors as the time axis (Windy-style scrubber) */
+  .timeline { position: absolute; left: 40px; right: 40px; bottom: 64px; height: 64px; display: flex; align-items: center; gap: 16px; }
+  .play { width: 64px; height: 64px; border-radius: var(--r-pill); background: var(--ink); color: #1B1D20; display: grid; place-items: center; font-size: 26px; flex: none; }
+  .bar { position: relative; flex: 1; height: 44px; display: flex; border-radius: 6px; overflow: visible; }
+  .seg { height: 100%; display: flex; align-items: center; padding-left: 12px; font-family: var(--font-num); font-weight: 600; font-size: 21px; color: rgba(255,255,255,.92); opacity: .55; }
+  .seg:first-child { border-radius: 6px 0 0 6px; } .seg:last-child { border-radius: 0 6px 6px 0; }
+  .seg.past { opacity: .8; } .seg.now { opacity: 1; box-shadow: 0 0 0 2px var(--ink) inset; }
+  .ph { position: absolute; top: -12px; bottom: -12px; width: 3px; background: var(--ink); border-radius: 2px; }
+  .ph .bubble { position: absolute; bottom: 100%; left: 50%; transform: translate(-50%, -6px); background: var(--ink); color: #1B1D20;
+    padding: 4px 12px; border-radius: var(--r-pill); font-family: var(--font-num); font-weight: 700; font-size: 20px; white-space: nowrap; }
+  .ticks { position: absolute; left: 0; right: 0; top: 100%; margin-top: 4px; font-family: var(--font-num); font-size: 16px; color: var(--haze); }
+  .ticks span { position: absolute; transform: translateX(-50%); }
+
+  /* Ticker and badge */
+  .ticker { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; background: rgba(15,17,20,.86); overflow: hidden; display: flex; align-items: center; }
+  .crawl { white-space: nowrap; font-size: 21px; padding-left: 40px; animation: crawl 60s linear infinite; }
+  .crawl span { margin-right: 56px; } .crawl b { font-weight: 600; }
+  @keyframes crawl { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) { .crawl { animation: none; } }
+  .illus { position: absolute; right: 40px; top: 112px; font-size: 16px; color: var(--haze); }
+  .maplibregl-ctrl-bottom-right { bottom: 44px; }
+
+  /* Map labels for the track */
+  .tp { display: flex; align-items: center; gap: 8px; pointer-events: none; }
+  .tp .dot { width: 26px; height: 26px; border-radius: 50%; background: #fff; color: #1B1D20; display: grid; place-items: center;
+    font-family: var(--font-num); font-weight: 700; font-size: 15px; box-shadow: 0 0 0 3px rgba(0,0,0,.35); }
+  .tp .dot.ts { background: transparent; color: #fff; border: 2px solid #fff; }
+  .tp .lab { font-family: var(--font-num); font-weight: 600; font-size: 18px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+  .now-mark { width: 30px; height: 30px; border-radius: 50%; border: 3px solid #fff; display: grid; place-items: center; box-shadow: 0 0 22px 6px rgba(255,255,255,.35); }
+  .now-mark::after { content: ""; width: 10px; height: 10px; background: #fff; border-radius: 50%; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div class="stage">
+  <div class="chip"><div class="name">Orange</div><div class="meaning">Finish shelter deliveries. Hold everything else outside.</div></div>
+  <div class="clock"><div class="big">19<small>h to landfall</small></div><div class="sub"><b>Category 4</b>, intensity revised up sharply. Round 3 of 4.</div></div>
+</div>
+
+<div class="brand"><div class="wordmark">One List</div><div class="tag">Hurricane Delta-26, readiness pact prototype</div></div>
+<div class="illus">Illustrative scenario · fictional storm · no organization has committed to these figures</div>
+
+<div class="rail">
+  <div class="glass scores">
+    <div class="score"><div class="v num">81%</div><div class="l">of shelter needs met before landfall<span class="t">Today, without the pact: 0%</span></div></div>
+    <div class="score"><div class="v num">0</div><div class="l">trucks stranded in the storm core<span class="t">Today: 0, because nothing moved</span></div></div>
+    <div class="score"><div class="v num">96%</div><div class="l">of pledges released on time<span class="t note">24 units recalled under the capacity clause</span></div></div>
+    <div class="score"><div class="v num">0</div><div class="l">duplicate deliveries<span class="t">Today: 0</span></div></div>
+  </div>
+  <div class="glass list">
+    <h2>The list, latest</h2>
+    <div class="row"><span class="who">Cruz Roja</span> logged 28 of 40 pallets of water at its Acapulco warehouse.
+      <div class="meta"><span class="badge b-disp">Disputed</span><span class="num">H-20</span><span>Receiver log</span></div></div>
+      </div>
+</div>
+
+<div class="glass inject">
+  <div class="title">A US Gulf storm pulls Home Depot stock back north.</div>
+  <div class="effect">The capacity clause recalls 40% of generators and tarps that haven’t shipped. Water prices spike in Acapulco.</div>
+  <div class="ask">Who covers the gap? Does PROFECO act?</div>
+</div>
+
+<div class="glass legend">
+  <div><span class="ai">AI layer</span> expected impact, by municipality</div>
+  <div class="ramp"><i style="background:var(--impact-1)"></i><i style="background:var(--impact-2)"></i><i style="background:var(--impact-3)"></i><i style="background:var(--impact-4)"></i></div>
+  <div class="ramp-l"><span>Low</span><span>Moderate</span><span>High</span><span>Severe</span></div>
+  <div class="keys">
+    <span class="key"><span class="sw" style="background:var(--cone-fill);border:1px solid var(--cone-edge)"></span>Path</span>
+    <span class="key"><span class="sw" style="background:var(--stage-orange)"></span>Coast alert</span>
+    <span class="key"><span class="sw" style="background:var(--ngo);border-radius:50%;width:12px"></span>NGO</span>
+    <span class="key"><span class="sw" style="background:var(--company);border-radius:50%;width:12px"></span>Company</span>
+  </div>
+</div>
+
+<div class="timeline">
+  <div class="play">❚❚</div>
+  <div class="bar" id="bar"></div>
+</div>
+
+<div class="ticker"><div class="crawl" id="crawl"></div></div>
+
+<script>
+const H0 = -76, H1 = 48, NOW = -19;
+const stages = [["Blue",-76,-70,"--stage-blue"],["Green",-70,-40,"--stage-green"],["Yellow",-40,-20,"--stage-yellow"],
+  ["Orange",-20,-8,"--stage-orange"],["Red",-8,0,"--stage-red"],["After",0,48,"--stage-after"]];
+const pct = h => (h - H0) / (H1 - H0) * 100;
+const bar = document.getElementById("bar");
+for (const [n,a,b,v] of stages) {
+  const s = document.createElement("div"); s.className = "seg" + (b <= NOW ? " past" : a <= NOW && NOW < b ? " now" : "");
+  s.style.width = (pct(b) - pct(a)) + "%"; s.style.background = `var(${v})`; if (n === "Yellow") s.style.color = "#1B1D20";
+  s.textContent = (b - a) >= 12 ? n : ""; bar.appendChild(s);
+}
+const ph = document.createElement("div"); ph.className = "ph"; ph.style.left = pct(NOW) + "%";
+ph.innerHTML = `<div class="bubble">H-19, Day 3 15:00</div>`; bar.appendChild(ph);
+const ticks = document.createElement("div"); ticks.className = "ticks";
+for (const h of [-72,-48,-24,0,24,48]) ticks.innerHTML += `<span style="left:${pct(h)}%">${h===0?"Landfall":(h>0?"H+"+h:"H"+h)}</span>`;
+bar.appendChild(ticks);
+
+const lines = ["<b>Bulletin:</b> the signal is now Orange. Orange commitments are due.",
+  "<b>Home Depot Mexico</b> must choose which 50 units of generators and tarps to recall.",
+  "<b>Issue:</b> 3 shelters in Coyuca still short of water.",
+  "<b>SEDENA</b> escort assigned to the Chilpancingo–Acapulco convoy.",
+  "<b>Cruz Roja</b> flagged a 12-pallet discrepancy at its Acapulco warehouse."];
+document.getElementById("crawl").innerHTML = (lines.map(l=>`<span>${l}</span>`).join("")).repeat(2);
+
+/* ── Map ── */
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const map = new maplibregl.Map({ container: "map", style: "https://tiles.openfreemap.org/styles/dark",
+  center: [-100.25, 15.95], zoom: 6.75, attributionControl: false, interactive: false });
+
+const km2lat = k => k / 111, km2lon = (k, lat) => k / (111 * Math.cos(lat * Math.PI / 180));
+const circle = (lon, lat, km, n = 64) => Array.from({ length: n + 1 }, (_, i) => {
+  const a = i / n * 2 * Math.PI; return [lon + km2lon(km, lat) * Math.cos(a), lat + km2lat(km) * Math.sin(a)]; });
+function hull(pts) { pts = pts.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]); const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+  const lo=[],up=[]; for (const p of pts){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p);}
+  for (const p of pts.reverse()){while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p);} up.pop(); lo.pop(); const h=lo.concat(up); h.push(h[0]); return h; }
+
+// Spec §5.5 track (post-inject). [h, lat, lon, label, cone km]
+const track = [[-72,12.6,-97.3,"TS",190],[-48,13.9,-98.2,"1",130],[-24,15.1,-99.1,"3",75],[-12,15.8,-99.6,"4",50],[0,16.80,-99.92,"4",12],[12,17.6,-100.6,"TS",8]];
+const dayTime = h => { const t = h + 76 + 6; return `Day ${Math.floor(t/24)+1}, ${String(t%24).padStart(2,"0")}:00`; };
+const nowPos = [-99.1 - 0.5 * 5/12, 15.1 + 0.7 * 5/12];
+const fut = track.filter(p => p[0] >= -24);
+const cone = hull([...circle(nowPos[0], nowPos[1], 68, 48), ...fut.flatMap(p => circle(p[2], p[1], p[4], 48))]);
+const coast = [[-101.55,17.64],[-101.2,17.42],[-100.75,17.2],[-100.4,17.07],[-100.1,16.95],[-99.9,16.84],[-99.6,16.73],[-99.4,16.65],[-99.1,16.6],[-98.82,16.58]];
+const munis = [["Acapulco",-99.823,16.853,1],["Coyuca de Benítez",-100.087,17.008,.85],["San Marcos",-99.387,16.796,.7],["Benito Juárez",-100.47,17.14,.5],
+  ["Técpan",-100.63,17.22,.4],["Juan R. Escudero",-99.528,17.162,.45],["Chilpancingo",-99.501,17.551,.18],["Zihuatanejo",-101.552,17.641,.12]];
+const shelters = [[16.905,-99.835],[16.91,-99.79],[16.895,-99.815],[16.81,-99.8],[16.89,-99.99],[16.855,-99.905],[17.008,-100.087],[16.95,-100.06],[16.796,-99.387],[17.14,-100.47],[17.22,-100.63],[17.162,-99.528]];
+const ngo = [[17.55,-99.50],[16.88,-99.86],[16.875,-99.845],[17.16,-99.53]], company = [[16.865,-99.885],[16.79,-99.80],[16.90,-99.85]];
+const trucks = [[17.34,-99.52,"ngo"],[17.08,-99.6,"company"],[16.99,-100.05,"ngo"],[17.45,-99.51,"company"]];
+const fc = f => ({ type: "FeatureCollection", features: f });
+const pt = (lon, lat, p = {}) => ({ type: "Feature", properties: p, geometry: { type: "Point", coordinates: [lon, lat] } });
+
+map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
+map.on("load", () => {
+  document.querySelectorAll(".maplibregl-compact-show").forEach(e => e.classList.remove("maplibregl-compact-show"));
+  // Restyle the basemap toward graphite: Windy-like neutral ground and sea, quiet labels.
+  for (const l of map.getStyle().layers) {
+    const id = l.id;
+    if (l.type === "background") map.setPaintProperty(id, "background-color", css("--ground"));
+    else if (l.type === "fill" && /water|ocean|sea/.test(id)) map.setPaintProperty(id, "fill-color", css("--sea"));
+    else if (l.type === "fill") map.setPaintProperty(id, "fill-opacity", 0.0);
+    else if (l.type === "line" && /water|river/.test(id)) map.setLayoutProperty(id, "visibility", "none");
+    else if (l.type === "line" && /boundary|admin/.test(id)) { map.setPaintProperty(id, "line-color", css("--border")); }
+    else if (l.type === "line" && /road|highway|transport|rail|tunnel|bridge/.test(id)) map.setPaintProperty(id, "line-opacity", 0.18);
+    else if (l.type === "symbol") {
+      if (/poi|road|transport|highway|water_name|housenumber|aeroway/.test(id)) map.setLayoutProperty(id, "visibility", "none");
+      else { try { map.setPaintProperty(id, "text-color", "#C3CAD2"); map.setPaintProperty(id, "text-halo-color", "rgba(20,22,26,.7)"); } catch (e) {} }
+    }
+  }
+  const add = (id, data, layer) => { map.addSource(id, { type: "geojson", data }); map.addLayer({ id, source: id, ...layer }); };
+  // AI layer: expected impact by municipality (real municipal boundaries, shaded like county alerts).
+  fetch("../../data/geo/admin2.geojson").then(r => r.json()).then(a2 => {
+    const vul = { "Acapulco de Juárez": .62, "Coyuca de Benítez": .71, "San Marcos": .68, "Benito Juárez": .66, "Técpan de Galeana": .64, "Juan R. Escudero": .58, "Chilpancingo de los Bravo": .40, "Zihuatanejo de Azueta": .45 };
+    const line = [nowPos, [-99.6, 15.8], [-99.92, 16.8], [-100.6, 17.6]];
+    const samp = []; for (let i = 0; i < line.length - 1; i++) for (let k = 0; k <= 20; k++) samp.push([line[i][0] + (line[i+1][0]-line[i][0])*k/20, line[i][1] + (line[i+1][1]-line[i][1])*k/20]);
+    const feats = [];
+    for (const f of a2.features) {
+      if (f.properties.country !== "MEX") continue;
+      const ring = f.geometry.type === "Polygon" ? f.geometry.coordinates[0] : f.geometry.coordinates[0][0];
+      const cx = ring.reduce((s, p) => s + p[0], 0) / ring.length, cy = ring.reduce((s, p) => s + p[1], 0) / ring.length;
+      if (cx < -102.6 || cx > -97.6 || cy < 16.2 || cy > 18.8) continue;
+      const d = Math.min(...samp.map(p => 111 * Math.hypot((cx - p[0]) * Math.cos(cy * Math.PI / 180), cy - p[1])));
+      let c = d < 35 ? 4 : d < 75 ? 3 : d < 120 ? 2 : d < 170 ? 1 : 0;
+      if (c && (vul[f.properties.name] ?? 0) >= .65) c = Math.min(4, c + 1);
+      if (c) feats.push({ ...f, properties: { ...f.properties, c } });
+    }
+    map.addSource("impact", { type: "geojson", data: fc(feats) });
+    map.addLayer({ id: "impact", source: "impact", type: "fill", paint: { "fill-color": ["match", ["get", "c"], 1, css("--impact-1"), 2, css("--impact-2"), 3, css("--impact-3"), css("--impact-4")] } }, "cone");
+    map.addLayer({ id: "impact-edge", source: "impact", type: "line", paint: { "line-color": "rgba(196,181,253,.35)", "line-width": 0.6 } }, "cone");
+  });
+  add("cone", { type: "Feature", geometry: { type: "Polygon", coordinates: [cone] } }, { type: "fill", paint: { "fill-color": "#fff", "fill-opacity": 0.13 } });
+  map.addLayer({ id: "cone-edge", source: "cone", type: "line", paint: { "line-color": css("--cone-edge"), "line-width": 1.6 } });
+  add("ts", { type: "Feature", geometry: { type: "Polygon", coordinates: [circle(nowPos[0], nowPos[1], 125)] } }, { type: "fill", paint: { "fill-color": "#fff", "fill-opacity": 0.09 } });
+  add("hur", { type: "Feature", geometry: { type: "Polygon", coordinates: [circle(nowPos[0], nowPos[1], 33)] } }, { type: "fill", paint: { "fill-color": "#fff", "fill-opacity": 0.24 } });
+  add("coast-glow", { type: "Feature", geometry: { type: "LineString", coordinates: coast } }, { type: "line", layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-color": css("--stage-orange"), "line-width": 22, "line-blur": 14, "line-opacity": 0.45 } });
+  map.addLayer({ id: "coast", source: "coast-glow", type: "line", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": css("--stage-orange"), "line-width": 7 } });
+  const past = track.filter(p => p[0] <= -24).map(p => [p[2], p[1]]).concat([nowPos]);
+  add("track-past", { type: "Feature", geometry: { type: "LineString", coordinates: past } }, { type: "line", paint: { "line-color": "#fff", "line-width": 2, "line-opacity": 0.45, "line-dasharray": [1, 1.5] } });
+  add("track", { type: "Feature", geometry: { type: "LineString", coordinates: [nowPos, ...fut.slice(1).map(p => [p[2], p[1]])] } }, { type: "line", paint: { "line-color": "#fff", "line-width": 2.5 } });
+  add("shelters", fc(shelters.map(s => pt(s[1], s[0]))), { type: "circle", paint: { "circle-radius": 5, "circle-color": css("--gov"), "circle-stroke-color": "rgba(0,0,0,.5)", "circle-stroke-width": 1.5 } });
+  add("ngo", fc(ngo.map(s => pt(s[1], s[0]))), { type: "circle", paint: { "circle-radius": 7, "circle-color": css("--ngo"), "circle-stroke-color": "rgba(0,0,0,.5)", "circle-stroke-width": 1.5 } });
+  add("company", fc(company.map(s => pt(s[1], s[0]))), { type: "circle", paint: { "circle-radius": 7, "circle-color": css("--company"), "circle-stroke-color": "rgba(0,0,0,.5)", "circle-stroke-width": 1.5 } });
+  add("trucks", fc(trucks.map(t => pt(t[1], t[0], { k: t[2] }))), { type: "circle", paint: { "circle-radius": 6,
+    "circle-color": ["match", ["get", "k"], "ngo", css("--ngo"), css("--company")], "circle-blur": 0.2, "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
+  for (const p of track.filter(p => p[0] !== -24 || true)) {
+    if (p[0] < -48) continue;
+    const el = document.createElement("div"); el.className = "tp";
+    el.innerHTML = `<div class="dot ${p[3] === "TS" ? "ts" : ""}">${p[3]}</div><div class="lab">${p[0] === 0 ? "Landfall, " + dayTime(0) : dayTime(p[0])}</div>`;
+    new maplibregl.Marker({ element: el, anchor: "left", offset: [-13, 0] }).setLngLat([p[2], p[1]]).addTo(map);
+  }
+  const now = document.createElement("div"); now.className = "now-mark";
+  new maplibregl.Marker({ element: now }).setLngLat(nowPos).addTo(map);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>One List · Explore mockup (design reference)</title>
+<meta name="viewport" content="width=1600, height=900">
+<!-- Explore: the platform with no simulation running. Serve from the repo root and open /docs/design/explore-mockup.html.
+     Sites are the real baseline (data/onelist.db export in mock-sites.geojson). The open layer group and area summary are a snapshot. -->
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="../../node_modules/maplibre-gl/dist/maplibre-gl.css">
+<script src="../../node_modules/maplibre-gl/dist/maplibre-gl.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1600px; height: 900px; overflow: hidden; background: var(--sea); color: var(--ink); font-family: var(--font-ui); font-size: var(--t-m); -webkit-font-smoothing: antialiased; }
+  #map { position: absolute; inset: 0; }
+  .num { font-family: var(--font-num); font-feature-settings: var(--num-features); }
+  .glass { background: var(--glass); backdrop-filter: blur(var(--glass-blur)); -webkit-backdrop-filter: blur(var(--glass-blur));
+    border: 1px solid var(--glass-edge); border-radius: var(--r-sheet); box-shadow: var(--shadow-float); }
+  .pill { background: var(--glass); backdrop-filter: blur(var(--glass-blur)); border: 1px solid var(--glass-edge); border-radius: var(--r-pill); box-shadow: var(--shadow-float); }
+
+  .top { position: absolute; left: 20px; top: 18px; display: flex; gap: 12px; align-items: center; }
+  .search { width: 330px; height: 46px; display: flex; align-items: center; gap: 10px; padding: 0 18px; color: var(--haze); font-size: 16px; }
+  .search svg { flex: none; }
+  .seg { display: flex; padding: 4px; height: 46px; }
+  .seg span { padding: 0 18px; display: flex; align-items: center; border-radius: var(--r-pill); font-size: 15px; font-weight: 500; color: var(--haze); }
+  .seg span.on { background: var(--ink); color: #1B1D20; font-weight: 600; }
+  .wm { font-weight: 800; font-size: 22px; letter-spacing: -.01em; margin-right: 6px; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
+  .brand small { font-weight: 500; font-size: 14px; color: var(--haze); margin-left: 8px; letter-spacing: 0; }
+  .tier { position: absolute; right: 20px; top: 18px; }
+
+  /* Layer rail (Windy-style) */
+  .rail { position: absolute; right: 20px; top: 80px; width: 300px; display: flex; flex-direction: column; gap: 8px; }
+  .grp { padding: 10px 14px; display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 600; }
+  .grp .sw { width: 26px; height: 26px; border-radius: 50%; flex: none; display: grid; place-items: center; }
+  .grp .cnt { margin-left: auto; font-weight: 500; color: var(--haze); font-size: 14px; }
+  .grp.off { opacity: .55; }
+  .open { padding: 12px 14px 8px; }
+  .open .head { display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+  .sub { display: flex; align-items: center; gap: 10px; padding: 7px 0 7px 2px; font-size: 14.5px; }
+  .sub + .sub { border-top: 1px solid var(--glass-edge); }
+  .tog { width: 30px; height: 18px; border-radius: var(--r-pill); background: #4A515B; position: relative; flex: none; }
+  .tog::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #C9CFD6; }
+  .tog.on { background: var(--ngo); } .tog.on.co { background: var(--company); } .tog.on.gov { background: #AEB6C0; }
+  .tog.on::after { left: 14px; background: #fff; }
+  .sub .n { margin-left: auto; color: var(--haze); font-size: 13px; }
+  .sub .lock { color: var(--haze); font-size: 12px; border: 1px solid var(--glass-edge); border-radius: var(--r-pill); padding: 0 7px; }
+  .sub .warn { color: var(--warn); font-size: 12px; }
+
+  /* Area summary sheet (cross-border) */
+  .sheet { position: absolute; left: 20px; top: 80px; width: 380px; padding: 18px 20px; }
+  .sheet h1 { font-size: 21px; font-weight: 700; line-height: 1.2; }
+  .sheet .how { font-size: 14px; color: var(--haze); margin-top: 4px; }
+  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; margin: 16px 0 14px; }
+  .kpi .v { font-family: var(--font-num); font-weight: 700; font-size: 34px; line-height: 1; font-feature-settings: var(--num-features); }
+  .kpi .l { font-size: 13.5px; color: var(--haze); margin-top: 3px; line-height: 1.25; }
+  .facts { font-size: 14.5px; line-height: 1.45; }
+  .facts div + div { border-top: 1px solid var(--glass-edge); padding-top: 7px; margin-top: 7px; }
+  .facts b { font-weight: 600; }
+  .chipx { display: inline-block; border-radius: var(--r-pill); padding: 0 8px; font-size: 12.5px; font-weight: 600; background: rgba(240,82,77,.16); color: var(--bad); margin-left: 4px; }
+  .sheet .acts { display: flex; gap: 8px; margin-top: 14px; }
+  .btn { border-radius: var(--r-pill); padding: 8px 14px; font-size: 14px; font-weight: 600; background: rgba(255,255,255,.08); }
+
+  /* Bottom bar: color areas by + historical storms + start scenario */
+  .bottom { position: absolute; left: 20px; right: 20px; bottom: 18px; display: flex; gap: 12px; align-items: flex-end; }
+  .colorby { padding: 12px 16px; width: 380px; }
+  .colorby .t { font-size: 13.5px; color: var(--haze); margin-bottom: 8px; }
+  .colorby .opts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .opt { border-radius: var(--r-pill); padding: 4px 11px; font-size: 13.5px; background: rgba(255,255,255,.06); color: var(--haze); }
+  .opt.on { background: var(--ink); color: #1B1D20; font-weight: 600; }
+  .scale { display: flex; gap: 3px; margin-top: 10px; }
+  .scale i { flex: 1; height: 10px; border-radius: 2px; }
+  .scale-l { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--haze); margin-top: 4px; }
+  .storms { padding: 10px 14px; display: flex; align-items: center; gap: 8px; flex: 1; }
+  .storms .t { font-size: 14px; color: var(--haze); margin-right: 4px; }
+  .storm { border-radius: var(--r-pill); padding: 6px 13px; font-size: 14px; background: rgba(255,255,255,.06); }
+  .storm.on { background: var(--ink); color: #1B1D20; font-weight: 600; }
+  .start { padding: 10px 12px 10px 20px; display: flex; align-items: center; gap: 14px; }
+  .start .txt { font-size: 14px; color: var(--haze); line-height: 1.25; }
+  .start .txt b { color: var(--ink); font-size: 15px; font-weight: 600; display: block; }
+  .start .go { background: var(--ink); color: #1B1D20; border-radius: var(--r-pill); padding: 10px 18px; font-weight: 700; font-size: 15px; }
+  .badge { position: absolute; left: 430px; bottom: 84px; font-size: 12.5px; color: var(--haze); }
+  .maplibregl-ctrl-bottom-right { bottom: 90px; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div class="top">
+  <div class="wm">One List</div>
+  <div class="pill search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search a place, organization, or site</div>
+  <div class="pill seg"><span class="on">Explore</span><span>Scenario</span><span>Review</span></div>
+</div>
+<div class="badge">No scenario running. Shelter, stock, and warehouse figures are illustrative.</div>
+<div class="pill seg tier"><span>Public</span><span class="on">Member</span><span>EOC</span></div>
+
+<div class="glass sheet">
+  <h1>Hurricane Julia (2022) corridor</h1>
+  <div class="how">Everything within 150 km of the track, across borders</div>
+  <div class="kpis">
+    <div class="kpi"><div class="v">5</div><div class="l">countries</div></div>
+    <div class="kpi"><div class="v">633</div><div class="l">municipalities</div></div>
+    <div class="kpi"><div class="v">538</div><div class="l">hospitals</div></div>
+    <div class="kpi"><div class="v">264</div><div class="l">Walmart Centroamérica stores</div></div>
+  </div>
+  <div class="facts">
+    <div><b>Lead receivers:</b> Guatemalan, Salvadoran, and Honduran Red Cross; WFP in Nicaragua</div>
+    <div><b>Early-action money locked in:</b> 3 of 5 countries</div>
+    <div><b>Regional support:</b> CEPREDENAC for all five</div>
+    <div><b>Exception lane:</b> Nicaragua <span class="chipx">No business seat</span></div>
+  </div>
+  <div class="acts"><span class="btn">Export table</span><span class="btn">Clear area</span></div>
+</div>
+
+<div class="rail">
+  <div class="pill grp"><span class="sw" style="background:rgba(255,255,255,.18)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M4 18c4-10 12-10 16-2"/></svg></span>Hazard<span class="cnt">5 past storms</span></div>
+  <div class="pill grp"><span class="sw" style="background:var(--gov)"></span>Government<span class="cnt">EOCs, hospitals, roads</span></div>
+  <div class="pill grp"><span class="sw" style="background:var(--ngo)"></span>NGOs<span class="cnt">receivers, hubs</span></div>
+  <div class="glass open">
+    <div class="head"><span class="sw" style="width:26px;height:26px;border-radius:50%;background:var(--company)"></span>Companies</div>
+    <div class="sub"><span class="tog on co"></span>Walmart Centroamérica stores<span class="n num">631</span></div>
+    <div class="sub"><span class="tog on co"></span>Home Depot Mexico stores<span class="n num">4</span><span class="warn">incomplete</span></div>
+    <div class="sub"><span class="tog on co"></span>Distribution centers<span class="n num">5</span></div>
+    <div class="sub"><span class="tog"></span>Storm-season stock ranges<span class="lock">Member</span></div>
+    <div class="sub"><span class="tog"></span>Supply routes to the coast<span class="lock">Member</span></div>
+  </div>
+  <div class="pill grp off"><span class="sw" style="background:rgba(150,195,235,.5)"></span>Pact<span class="cnt">tiers, regional bodies</span></div>
+</div>
+
+<div class="bottom">
+  <div class="glass colorby">
+    <div class="t">Shade areas by</div>
+    <div class="opts"><span class="opt">None</span><span class="opt">Population</span><span class="opt">Vulnerability</span><span class="opt on">Pact readiness</span><span class="opt">Early-action money</span></div>
+    <div class="scale"><i style="background:var(--area-3)"></i><i style="background:var(--area-2)"></i><i style="background:var(--area-1);outline:1px dashed rgba(255,255,255,.4);outline-offset:-1px"></i></div>
+    <div class="scale-l"><span>Ready</span><span>Add a business seat</span><span>Exception lane</span></div>
+  </div>
+  <div class="glass storms"><span class="t">Past storms</span><span class="storm">Otis 2023</span><span class="storm">Melissa 2025</span><span class="storm on">Julia 2022</span><span class="storm">Eta 2020</span><span class="storm">Iota 2020</span></div>
+  <div class="glass start"><div class="txt"><b>Run a scenario</b>Hurricane Delta-26, Guerrero</div><span class="go">Start</span></div>
+</div>
+
+<script>
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const map = new maplibregl.Map({ container: "map", style: "https://tiles.openfreemap.org/styles/dark", center: [-89.6, 17.6], zoom: 4.5, attributionControl: false, interactive: false });
+map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
+const tiers = { MEX: 2, GTM: 2, BLZ: 3, SLV: 2, HND: 2, NIC: 1, CRI: 2, PAN: 2, CUB: 1, JAM: 3, HTI: 3, DOM: 3, BHS: 2 };
+map.on("load", async () => {
+  document.querySelectorAll(".maplibregl-compact-show").forEach(e => e.classList.remove("maplibregl-compact-show"));
+  for (const l of map.getStyle().layers) {
+    const id = l.id;
+    if (l.type === "background") map.setPaintProperty(id, "background-color", css("--ground"));
+    else if (l.type === "fill" && /water|ocean|sea/.test(id)) map.setPaintProperty(id, "fill-color", css("--sea"));
+    else if (l.type === "fill") map.setPaintProperty(id, "fill-opacity", 0.0);
+    else if (l.type === "line" && /water|river/.test(id)) map.setLayoutProperty(id, "visibility", "none");
+    else if (l.type === "line" && /boundary|admin/.test(id)) map.setPaintProperty(id, "line-color", css("--border"));
+    else if (l.type === "line") map.setPaintProperty(id, "line-opacity", 0.0);
+    else if (l.type === "symbol") {
+      if (/poi|road|transport|highway|water_name|housenumber|aeroway/.test(id)) map.setLayoutProperty(id, "visibility", "none");
+      else { try { map.setPaintProperty(id, "text-color", "#C3CAD2"); map.setPaintProperty(id, "text-halo-color", "rgba(20,22,26,.7)"); } catch (e) {} }
+    }
+  }
+  const [a0, roads, tracks, sites] = await Promise.all(["../../data/geo/admin0.geojson", "../../data/geo/roads.geojson", "../../data/geo/tracks.geojson", "mock-sites.geojson"].map(u => fetch(u).then(r => r.json())));
+  for (const f of a0.features) f.properties.t = tiers[f.properties.ADM0_A3 ?? f.properties.adm0_a3] ?? 0;
+  map.addSource("a0", { type: "geojson", data: a0 });
+  map.addLayer({ id: "tier", source: "a0", type: "fill", filter: [">", ["get", "t"], 0], paint: { "fill-color": ["match", ["get", "t"], 3, css("--area-3"), 2, css("--area-2"), css("--area-1")] } });
+  map.addLayer({ id: "tier-x", source: "a0", type: "line", filter: ["==", ["get", "t"], 1], paint: { "line-color": "rgba(255,255,255,.45)", "line-width": 1.2, "line-dasharray": [3, 2] } });
+  map.addSource("roads", { type: "geojson", data: roads });
+  map.addLayer({ id: "roads", source: "roads", type: "line", paint: { "line-color": "rgba(255,255,255,.16)", "line-width": 0.8 } });
+  const julia = { type: "FeatureCollection", features: tracks.features.filter(f => f.properties.name === "JULIA") };
+  const others = { type: "FeatureCollection", features: tracks.features.filter(f => f.properties.name !== "JULIA") };
+  map.addSource("others", { type: "geojson", data: others });
+  map.addLayer({ id: "others", source: "others", type: "line", paint: { "line-color": "rgba(255,255,255,.35)", "line-width": 1.2, "line-dasharray": [2, 2] } });
+  map.addSource("julia", { type: "geojson", data: julia });
+  map.addLayer({ id: "julia-buf", source: "julia", type: "line", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fff", "line-opacity": 0.1, "line-width": 48 } });
+  map.addLayer({ id: "julia", source: "julia", type: "line", paint: { "line-color": "#fff", "line-width": 2.2 } });
+  map.addSource("sites", { type: "geojson", data: sites, cluster: true, clusterRadius: 42, clusterMaxZoom: 6 });
+  map.addLayer({ id: "cl", source: "sites", type: "circle", filter: ["has", "point_count"], paint: { "circle-color": "rgba(28,31,36,.85)", "circle-stroke-color": "rgba(255,255,255,.35)", "circle-stroke-width": 1,
+    "circle-radius": ["step", ["get", "point_count"], 11, 50, 15, 400, 20, 1500, 25] } });
+  map.addLayer({ id: "cl-n", source: "sites", type: "symbol", filter: ["has", "point_count"], layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 12, "text-font": ["Noto Sans Regular"] }, paint: { "text-color": "#EEF1F4" } });
+  map.addLayer({ id: "pt", source: "sites", type: "circle", filter: ["!", ["has", "point_count"]], paint: { "circle-radius": 4,
+    "circle-color": ["match", ["get", "a"], "NGO", css("--ngo"), "COMPANY", css("--company"), css("--gov")], "circle-stroke-color": "rgba(0,0,0,.55)", "circle-stroke-width": 1 } });
+});
+</script>
+</body>
+</html>
