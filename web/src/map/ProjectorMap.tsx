@@ -11,6 +11,10 @@ import { restyleBasemap, GRAPHITE_LAND } from "./basemap";
 
 const OPENFREEMAP = "https://tiles.openfreemap.org/styles/dark";
 const ACTOR_COLOR: Record<string, string> = { GOV: "#F2F4F7", NGO: "#2CC9E0", COMPANY: "#F06AAE", CONTROL: "#8B5CF6" };
+// SIAT stage colors for the coast alert strip (drawn in the current stage color).
+const STAGE_HEX: Record<string, string> = { BLUE: "#2F6FEB", GREEN: "#1FA35B", YELLOW: "#E7B416", ORANGE: "#EA6A12", RED: "#D8322E", AFTER: "#8C96A3" };
+// Guerrero coast line (static) for the coast alert strip.
+const COAST: number[][] = [[-101.55, 17.64], [-101.2, 17.42], [-100.75, 17.2], [-100.4, 17.07], [-100.1, 16.95], [-99.9, 16.84], [-99.6, 16.73], [-99.4, 16.65], [-99.1, 16.6], [-98.82, 16.58]];
 function localStyle(): StyleSpecification {
   return { version: 8, glyphs: "/fonts/{fontstack}/{range}.pbf", sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": GRAPHITE_LAND } }] };
 }
@@ -84,7 +88,12 @@ export function ProjectorMap({ frame, layers, issues }: { frame: any; layers: Re
 
   function addLayers(m: MLMap) {
     const empty = { type: "FeatureCollection", features: [] } as any;
-    for (const id of ["cone", "track", "tscircle", "roads", "impact", "shelters", "shipments", "sites", "storm", "issueflags"]) m.addSource(id, { type: "geojson", data: empty });
+    for (const id of ["cone", "track", "tscircle", "roads", "impact", "shelters", "shipments", "sites", "storm", "issueflags", "coast"]) m.addSource(id, { type: "geojson", data: empty });
+    // Coast alert strip in the current stage color, with a soft glow underneath.
+    m.addLayer({ id: "coast-glow", type: "line", source: "coast", layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": "#EA6A12", "line-width": 22, "line-blur": 14, "line-opacity": 0.45 } });
+    m.addLayer({ id: "coast", type: "line", source: "coast", layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": "#EA6A12", "line-width": 7 } });
     // Storm graphics are white (never compete with the stage color): cone 13% fill,
     // white track, white TS-force ring. AI impact is violet; shelters/trucks keep
     // status/actor colors with a white outline.
@@ -127,6 +136,11 @@ export function ProjectorMap({ frame, layers, issues }: { frame: any; layers: Re
     const fc = (feats: any[]) => ({ type: "FeatureCollection", features: feats });
     // storm track + cone + current position + TS-force circle
     const storm = trackAt(g.track, frame.hMinus);
+    // coast alert strip: static line, recolored to the current stage
+    const stageHex = STAGE_HEX[frame.color] ?? "#EA6A12";
+    S("coast", fc([{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: COAST } }]));
+    m.setPaintProperty("coast", "line-color", stageHex);
+    m.setPaintProperty("coast-glow", "line-color", stageHex);
     S("track", fc([{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: g.track.map((p) => [p.lon, p.lat]) } }]));
     S("cone", fc([{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: conePolygon(g.track) } }]));
     S("storm", fc([{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [storm.lon, storm.lat] } }]));

@@ -279,40 +279,68 @@ a { color: var(--ngo); }
 .responder select, .responder input { font-size: 12px; }
 .xs.muted, .muted.xs { font-size: 11px; color: var(--muted); }
 
-/* /projector large type (§2: body ≥24px, numbers ≥48px) */
-.proj { position: fixed; inset: 0; background: var(--bg); color: var(--text); display: flex; flex-direction: column; font-size: 24px; }
-.proj-top { display: flex; align-items: center; gap: 24px; padding: 16px 24px; border-bottom: 1px solid var(--line); min-height: 96px; }
-.proj-brand { font-weight: 700; font-size: 26px; } .proj-brand .proto { color: var(--muted); font-weight: 400; font-size: 18px; }
-.proj-colorbox { margin-left: auto; padding: 10px 22px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; }
-.proj-color { font-size: 34px; font-weight: 800; } .proj-h { font-size: 20px; }
-.proj-frozen { background: #334155; color: #e2e8f0; padding: 8px 16px; border-radius: 8px; font-weight: 700; }
-.proj-body { flex: 1; display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px; padding: 24px; min-height: 0; }
-.proj-scores { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-content: start; }
-.proj-metric { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
-.pm-val { font-size: 72px; font-weight: 800; line-height: 1; } .pm-label { font-size: 20px; margin-top: 6px; } .pm-today { color: var(--muted); font-size: 18px; }
-.pm-note { color: #ea580c; font-size: 15px; margin-top: 4px; }
-.proj-right { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
-.proj-inject { background: #3b1111; border: 1px solid #7f1d1d; border-radius: 12px; padding: 14px 18px; }
-.pi-title { font-size: 26px; font-weight: 700; color: #fecaca; } .pi-text { font-size: 20px; color: #fca5a5; }
-.proj-list { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; overflow: auto; }
-.pl-head { color: var(--muted); font-size: 18px; margin-bottom: 8px; }
-.pl-row { display: grid; grid-template-columns: 96px 1fr 64px; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 20px; }
-.pl-kind { color: var(--ngo); } .pl-time { color: var(--muted); text-align: right; }
-.pl-badge { font-size: 14px; border: 1px solid currentColor; border-radius: 4px; padding: 0 5px; margin-left: 4px; }
-.proj-ticker { padding: 10px 24px; border-top: 1px solid var(--line); color: var(--muted); font-size: 18px; white-space: nowrap; overflow: hidden; }
-.proj-badge { padding: 6px 24px 12px; color: var(--muted); font-size: 16px; }
-.proj-round { background: var(--panel); border: 1px solid var(--line); padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 20px; }
+/* ════════════ /projector (1920×1080; matches projector-mockup) ════════════
+   Full-bleed map with the stage block as the hero; everything else floats and
+   stays quiet. Type is scaled up (spec §2: body ≥24px, numbers ≥48px). */
+.proj { position: fixed; inset: 0; background: var(--sea); color: var(--ink); font-size: 24px; overflow: hidden; }
+.proj .proj-map { position: absolute; inset: 0; }
+.proj-connecting { display: grid; place-items: center; gap: 12px; }
+.proj-connecting .ex-wm { font-size: 40px; }
 
-/* §10.1 map-left layout: map (≈1,280 px) + right rail (≈640 px) */
-.proj-body-map { grid-template-columns: 2fr 1fr; }
-.proj-mapwrap { position: relative; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; min-height: 0; }
-.proj-map { position: absolute; inset: 0; }
-.proj-maplegend { position: absolute; top: 12px; left: 12px; background: rgba(11,18,32,0.82); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 16px; }
-.proj-maplegend label { color: var(--muted); cursor: pointer; } .proj-maplegend label.on { color: var(--text); }
-.proj-aitag { position: absolute; bottom: 10px; left: 12px; right: 12px; background: rgba(11,18,32,0.82); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; font-size: 16px; color: #c4b5fd; text-align: center; }
-.proj-scorestrip { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.proj-scorestrip .pm-val { font-size: 52px; }
-.proj-scorestrip .pm-label { font-size: 16px; } .proj-scorestrip .pm-today { font-size: 15px; }
+.proj-stage { position: absolute; left: 40px; top: 36px; z-index: 6; }
+.proj .stage .chip { padding: 20px 28px 22px; min-width: 290px; }
+.proj .stage .chip .name { font-size: 60px; } .proj .stage .chip .meaning { font-size: 22px; margin-top: 10px; max-width: 300px; }
+.proj .stage .clock { padding: 18px 30px 20px; }
+.proj .stage .clock .big { font-size: 60px; } .proj .stage .clock .big small { font-size: 30px; }
+.proj .stage .clock .sub { font-size: 22px; margin-top: 10px; }
+
+.proj-brand { position: absolute; right: 40px; top: 40px; text-align: right; z-index: 6; }
+.proj-brand .wordmark { font-weight: 800; font-size: 30px; letter-spacing: -.01em; }
+.proj-brand .tag { font-size: 18px; color: var(--haze); margin-top: 2px; }
+.proj-illus { position: absolute; right: 40px; top: 112px; font-size: 16px; color: var(--haze); z-index: 6; }
+.proj-frozen { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); background: rgba(40,44,51,.9);
+  color: var(--ink); padding: 10px 20px; border-radius: var(--r-pill); font-weight: 700; z-index: 7; }
+
+/* Right rail: four scores, then The list */
+.proj-rail { position: absolute; right: 40px; top: 150px; width: 470px; display: flex; flex-direction: column; gap: 14px; z-index: 6; }
+.proj-scores { padding: 8px 26px; }
+.proj-scores .score { display: grid; grid-template-columns: 128px 1fr; align-items: baseline; padding: 11px 0; }
+.proj-scores .score + .score { border-top: 1px solid var(--glass-edge); }
+.proj-scores .score .v { font-size: 58px; font-weight: 700; line-height: 1; }
+.proj-scores .score .l { font-size: 22px; line-height: 1.2; }
+.proj-scores .score .t { display: block; font-size: 19px; color: var(--haze); margin-top: 3px; }
+.proj-scores .score .t.note { color: var(--warn); }
+.proj-list { padding: 16px 26px; max-height: 420px; overflow: auto; }
+.proj-list h2 { font-size: 20px; font-weight: 600; color: var(--haze); margin-bottom: 2px; }
+.proj-list .row { padding: 11px 0; font-size: 21px; line-height: 1.3; }
+.proj-list .row + .row { border-top: 1px solid var(--glass-edge); }
+.proj-list .row .meta { display: flex; gap: 12px; margin-top: 4px; font-size: 17px; color: var(--haze); align-items: center; }
+.proj-list .vbadge { font-size: 16px; }
+
+/* Inject lower third, edged in the stage color */
+.proj-inject { position: absolute; left: 40px; bottom: 196px; width: 900px; padding: 22px 28px 24px 34px; z-index: 6; }
+.proj-inject::before { content: ""; position: absolute; left: 0; top: 16px; bottom: 16px; width: 6px; border-radius: 3px; background: var(--edge, var(--stage-orange)); }
+.proj-inject .title { font-size: 34px; font-weight: 700; line-height: 1.15; }
+.proj-inject .effect { font-size: 23px; color: var(--haze); margin-top: 8px; line-height: 1.3; }
+.proj-inject .ask { font-size: 26px; font-weight: 600; margin-top: 12px; }
+
+/* Legend bottom-right, above the timeline (scaled) */
+.proj-legend { position: absolute; right: 40px; bottom: 150px; width: 470px; z-index: 6; }
+.proj-legend .legend { font-size: 17px; }
+.proj-legend .ramp { height: 12px; } .proj-legend .sw { height: 12px; }
+.proj-legend .keys { gap: 22px; }
+
+/* Stage timeline + ticker along the bottom (scaled) */
+.proj-timeline { position: absolute; left: 40px; right: 40px; bottom: 64px; z-index: 6; }
+.proj-timeline .timeline { height: 64px; gap: 16px; }
+.proj-timeline .play { width: 64px; height: 64px; font-size: 26px; }
+.proj-timeline .bar { height: 44px; }
+.proj-timeline .seg { font-size: 21px; padding-left: 12px; }
+.proj-timeline .ph .bubble { font-size: 20px; padding: 4px 12px; }
+.proj-timeline .ticks { font-size: 16px; }
+.proj .ticker { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; z-index: 6; }
+.proj .ticker .crawl { font-size: 21px; padding-left: 40px; }
+.proj .ticker .crawl span { margin-right: 56px; }
 
 /* /cards (print: black on white) */
 .cards-page { background: #fff; color: #111; min-height: 100%; }
