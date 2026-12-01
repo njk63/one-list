@@ -5,7 +5,7 @@ services:
   - type: web
     name: one-list
     runtime: node
-    plan: starter
+    plan: free        # the team will not pay; a client keep-alive hits /api/health every 5 min so the free instance doesn't sleep mid-session
     # --include=dev so Vite is available for the build (Render sets NODE_ENV=production).
     buildCommand: npm install --include=dev && npm run build
     startCommand: npm start

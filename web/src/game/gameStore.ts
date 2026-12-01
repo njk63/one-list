@@ -44,6 +44,8 @@ export const useGame = create<GameState>((set, get) => ({
     socket.on("disconnect", () => set({ connected: false }));
     socket.on("state", (snap: GameSnap) => set({ snap }));
     set({ socket });
+    // R22: keep the free Render instance awake while a live surface is open.
+    setInterval(() => { fetch("/api/health").catch(() => {}); }, 5 * 60 * 1000);
   },
   control: (type, payload) => new Promise((resolve) => {
     const { socket, pin } = get();

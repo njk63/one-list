@@ -14,6 +14,10 @@ const CONTROL_PIN = process.env.CONTROL_PIN ?? "0000";
 const app = express();
 app.use(express.json({ limit: "1mb" }));
 
+// Lightweight keep-alive (R22): the /control and /projector clients poll this every
+// 5 min so the free Render instance doesn't sleep mid-session.
+app.get("/api/health", (_req, res) => res.json({ ok: true }));
+
 // ── live game room (team-run Control, §12.5) ─────────────────────────────────
 const room = new GameRoom();
 app.get("/api/game", (_req, res) => res.json(room.snapshot()));
