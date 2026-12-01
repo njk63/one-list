@@ -7,6 +7,10 @@ import { StageBlock, StageTimeline, Ticker, ImpactLegend, VerifBadge, stageVar }
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 const LAYERS = { gov: true, ngo: true, companies: true, forecast: true, impact: true };
+// Source descriptor shown on each list row's meta line (where the record came from).
+const SOURCE: Record<string, string> = {
+  RECEIPT: "Receiver log", DISPATCH: "Movement", ARRIVED: "Delivery", PLEDGE_RELEASED: "Pledge released", OFFER: "Offer",
+};
 // The trade-off question per inject (spec §5.3), shown in bold in the lower third.
 const INJECT_ASK: Record<string, string> = {
   INJ1: "Run Green and Yellow together, or wait for a waiver?",
@@ -25,7 +29,7 @@ export function Projector() {
   const f = snap.frame;
   const ctx = makeFmtCtx(snap);
   const activeInject = snap.injectsFired.length ? snap.injects.find((i: any) => i.id === snap.injectsFired[snap.injectsFired.length - 1]) : null;
-  const listRows = snap.log.filter((e) => ["PLEDGE_RELEASED", "DISPATCH", "ARRIVED", "RECEIPT", "OFFER"].includes(e.type)).slice(-3).reverse();
+  const listRows = snap.log.filter((e) => ["PLEDGE_RELEASED", "DISPATCH", "ARRIVED", "RECEIPT", "OFFER"].includes(e.type)).slice(-2).reverse();
   const tickerLines = snap.log.slice(-8).reverse().map((e) => fmtEvent(e, ctx));
   const round = snap.rounds.find((r: any) => r.color === f.color);
   const roundN = round && Number.isInteger(round.n) && round.n > 0 ? round.n : undefined;
@@ -56,8 +60,8 @@ export function Projector() {
           {listRows.length === 0 && <div className="row">No deliveries logged yet.</div>}
           {listRows.map((e) => (
             <div key={e.seq} className="row">
-              <span>{fmtEvent(e, ctx)}</span>
-              <div className="meta"><VerifBadge level={levelForEvent(e)} /><span className="num">{fmtH(e.t - 76)}</span></div>
+              <span className="sentence">{fmtEvent(e, ctx)}</span>
+              <div className="meta"><VerifBadge level={levelForEvent(e)} /><span className="num">{fmtH(e.t - 76)}</span><span>{SOURCE[e.type] ?? "Record"}</span></div>
             </div>
           ))}
         </div>
