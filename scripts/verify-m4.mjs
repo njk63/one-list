@@ -22,13 +22,18 @@ await p.waitForTimeout(300);
 const g2 = await fetch("http://localhost:8080/api/game").then(x=>x.json());
 console.log("after UI dispatch logLen", g2.logLen, "(was", err0+")");
 pass = pass && g2.logLen > err0;
-// /projector
+// /projector (R3: map left + rail)
 const pr = await ctx.newPage();
+pr.on("console", m => m.type()==="error" && console.log("  proj err:", m.text()));
 await pr.goto("http://localhost:8080/projector", { waitUntil: "domcontentloaded" });
 await pr.waitForSelector(".pm-val", { timeout: 8000 });
 const metrics = await pr.locator(".pm-val").count();
-console.log("projector metrics:", metrics);
-pass = pass && metrics>=4;
+await pr.waitForFunction(() => window.__projmapReady === true, { timeout: 12000 }).catch(()=>{});
+const mapReady = await pr.evaluate(() => window.__projmapReady === true);
+const canvas = await pr.locator(".proj-map canvas").count();
+const legend = await pr.locator(".proj-maplegend label").count();
+console.log("projector metrics:", metrics, "mapReady:", mapReady, "canvas:", canvas, "legend:", legend);
+pass = pass && metrics>=4 && mapReady && canvas>=1 && legend===5;
 // /cards
 const cp = await ctx.newPage();
 await cp.goto("http://localhost:8080/cards", { waitUntil: "domcontentloaded" });

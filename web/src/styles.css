@@ -144,6 +144,18 @@ a { color: var(--ngo); }
 .pl-kind { color: var(--ngo); } .pl-time { color: var(--muted); text-align: right; }
 .proj-ticker { padding: 10px 24px; border-top: 1px solid var(--line); color: var(--muted); font-size: 18px; white-space: nowrap; overflow: hidden; }
 .proj-badge { padding: 6px 24px 12px; color: var(--muted); font-size: 16px; }
+.proj-round { background: var(--panel); border: 1px solid var(--line); padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 20px; }
+
+/* §10.1 map-left layout: map (≈1,280 px) + right rail (≈640 px) */
+.proj-body-map { grid-template-columns: 2fr 1fr; }
+.proj-mapwrap { position: relative; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; min-height: 0; }
+.proj-map { position: absolute; inset: 0; }
+.proj-maplegend { position: absolute; top: 12px; left: 12px; background: rgba(11,18,32,0.82); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 16px; }
+.proj-maplegend label { color: var(--muted); cursor: pointer; } .proj-maplegend label.on { color: var(--text); }
+.proj-aitag { position: absolute; bottom: 10px; left: 12px; right: 12px; background: rgba(11,18,32,0.82); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; font-size: 16px; color: #c4b5fd; text-align: center; }
+.proj-scorestrip { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.proj-scorestrip .pm-val { font-size: 52px; }
+.proj-scorestrip .pm-label { font-size: 16px; } .proj-scorestrip .pm-today { font-size: 15px; }
 
 /* /cards (print: black on white) */
 .cards-page { background: #fff; color: #111; min-height: 100%; }

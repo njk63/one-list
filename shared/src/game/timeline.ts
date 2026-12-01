@@ -16,6 +16,7 @@ export interface Frame {
   deliveredTotal: number; needTotal: number; coverage: number;
   strandedSoFar: number; duplicatesSoFar: number; pledgesReleased: number; pledgesTotal: number;
   injectsFired: string[]; needsApproved: boolean;
+  roadStatus: Record<string, string>; // live road id → open|slow|blocked (projector road styling)
 }
 
 export interface Timeline {
@@ -53,6 +54,7 @@ function snapshot(st: GameState): Frame {
     deliveredTotal: dTot, needTotal: nTot, coverage: nTot ? dTot / nTot : 0,
     strandedSoFar: st.strandedTrucks, duplicatesSoFar: st.duplicateCount,
     pledgesReleased, pledgesTotal: st.scn.pledges.length, injectsFired: [...st.injectsFired], needsApproved: st.needsApproved,
+    roadStatus: Object.fromEntries(st.roadStatus),
   };
 }
 

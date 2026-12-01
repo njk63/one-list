@@ -1,0 +1,149 @@
+// §10.1 projector map (left 1,280 px). Driven by the LIVE game frame from the
+// Control room (socket), not the client reference timeline: it shows the real
+// team-run state — storm track + cone + wind circle, AI-layer impact shading,
+// sites with coverage fill bars, trucks moving along the roads, and road status.
+// Self-contained MapLibre (same OpenFreeMap-dark + offline fallback as MapView)
+// so the projector route doesn't depend on the Explore baseline store.
+import { useEffect, useRef, useState } from "react";
+import maplibregl, { Map as MLMap, GeoJSONSource, StyleSpecification } from "maplibre-gl";
+import { fetchScenario } from "../api";
+
+const OPENFREEMAP = "https://tiles.openfreemap.org/styles/dark";
+const ACTOR_COLOR: Record<string, string> = { GOV: "#E2E8F0", NGO: "#22D3EE", COMPANY: "#F472B6", CONTROL: "#8B5CF6" };
+function localStyle(): StyleSpecification {
+  return { version: 8, glyphs: "/fonts/{fontstack}/{range}.pbf", sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": "#0b1220" } }] };
+}
+
+// Scenario geometry the projector needs (static; fetched once).
+interface ScnGeo {
+  track: { h: number; lat: number; lon: number; rTS: number; cone: number }[];
+  nodes: Record<string, [number, number]>;
+  roads: { id: string; nodes: string[] }[];
+  sites: { id: string; name: string; actor: string; kind: string; lat: number; lon: number }[];
+}
+
+const KM = 1 / 111; // deg per km (lat); lon scaled by cos(lat)
+function trackAt(track: ScnGeo["track"], h: number): { lon: number; lat: number; rTS: number } {
+  if (h <= track[0].h) return track[0];
+  if (h >= track[track.length - 1].h) return track[track.length - 1];
+  for (let i = 0; i < track.length - 1; i++) {
+    const a = track[i], b = track[i + 1];
+    if (h >= a.h && h <= b.h) { const f = (h - a.h) / (b.h - a.h); return { lon: a.lon + (b.lon - a.lon) * f, lat: a.lat + (b.lat - a.lat) * f, rTS: a.rTS + (b.rTS - a.rTS) * f }; }
+  }
+  return track[track.length - 1];
+}
+function circle(lon: number, lat: number, km: number): number[][] {
+  const pts: number[][] = []; const latK = KM, lonK = KM / Math.max(0.2, Math.cos(lat * Math.PI / 180));
+  for (let i = 0; i <= 48; i++) { const a = (i / 48) * 2 * Math.PI; pts.push([lon + Math.cos(a) * km * lonK, lat + Math.sin(a) * km * latK]); }
+  return pts;
+}
+// Forecast cone: offset the track left/right by the cone radius at each point.
+function conePolygon(track: ScnGeo["track"]): number[][][] {
+  const left: number[][] = [], right: number[][] = [];
+  for (let i = 0; i < track.length; i++) {
+    const p = track[i], a = track[Math.max(0, i - 1)], b = track[Math.min(track.length - 1, i + 1)];
+    let dx = b.lon - a.lon, dy = b.lat - a.lat; const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
+    const latK = KM, lonK = KM / Math.max(0.2, Math.cos(p.lat * Math.PI / 180));
+    const px = -dy * p.cone * lonK, py = dx * p.cone * latK;
+    left.push([p.lon + px, p.lat + py]); right.push([p.lon - px, p.lat - py]);
+  }
+  return [[...left, ...right.reverse(), left[0]]];
+}
+
+export function ProjectorMap({ frame, layers }: { frame: any; layers: Record<string, boolean> }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<MLMap | null>(null);
+  const readyRef = useRef(false);
+  const geoRef = useRef<ScnGeo | null>(null);
+  const [, force] = useState(0);
+
+  useEffect(() => {
+    let fellBack = false;
+    const make = (style: string | StyleSpecification) => new maplibregl.Map({
+      container: ref.current!, style, center: [-99.9, 16.9], zoom: 7.4, attributionControl: { compact: true }, interactive: true,
+    });
+    let map = make(OPENFREEMAP); mapRef.current = map;
+    const onLoad = async (m: MLMap) => {
+      try { geoRef.current = normalize(await fetchScenario("delta26")); } catch (e) { console.error("proj scenario", e); }
+      addLayers(m); readyRef.current = true; update(m); force((n) => n + 1);
+      (window as any).__projmap = m; (window as any).__projmapReady = true;
+    };
+    const timer = setTimeout(() => {
+      if (!fellBack && !map.isStyleLoaded()) { fellBack = true; map.remove(); map = make(localStyle()); mapRef.current = map; map.on("load", () => onLoad(map)); }
+    }, 6000);
+    map.on("load", () => { clearTimeout(timer); onLoad(map); });
+    map.on("error", () => {});
+    return () => { clearTimeout(timer); map.remove(); mapRef.current = null; readyRef.current = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // push the live frame whenever it (or the layer toggles) change
+  useEffect(() => { const m = mapRef.current; if (m && readyRef.current) update(m); });
+
+  function addLayers(m: MLMap) {
+    const empty = { type: "FeatureCollection", features: [] } as any;
+    for (const id of ["cone", "track", "tscircle", "roads", "impact", "shelters", "shipments", "sites", "storm"]) m.addSource(id, { type: "geojson", data: empty });
+    m.addLayer({ id: "cone", type: "fill", source: "cone", paint: { "fill-color": "#f87171", "fill-opacity": 0.08 } });
+    m.addLayer({ id: "roads", type: "line", source: "roads", paint: {
+      "line-width": 3, "line-color": ["match", ["get", "status"], "blocked", "#dc2626", "slow", "#eab308", "#64748b"],
+      "line-dasharray": ["case", ["==", ["get", "status"], "slow"], ["literal", [2, 1.5]], ["literal", [1, 0]]] } });
+    m.addLayer({ id: "tscircle", type: "line", source: "tscircle", paint: { "line-color": "#f87171", "line-width": 1.4, "line-dasharray": [1, 1] } });
+    m.addLayer({ id: "track", type: "line", source: "track", paint: { "line-color": "#f87171", "line-width": 2.4, "line-dasharray": [2, 1] } });
+    m.addLayer({ id: "impact", type: "circle", source: "impact", paint: {
+      "circle-radius": ["interpolate", ["linear"], ["get", "ratio"], 0, 10, 0.55, 44],
+      "circle-color": ["match", ["get", "band"], "Severe", "#7f1d1d", "High", "#b45309", "Moderate", "#a16207", "n/a", "#475569", "#334155"],
+      "circle-opacity": 0.45, "circle-stroke-color": "#8B5CF6", "circle-stroke-width": 2 } });
+    m.addLayer({ id: "sites", type: "circle", source: "sites", paint: {
+      "circle-radius": 5, "circle-color": ["match", ["get", "actor"], "GOV", ACTOR_COLOR.GOV, "NGO", ACTOR_COLOR.NGO, "COMPANY", ACTOR_COLOR.COMPANY, "#A78BFA"],
+      "circle-stroke-color": "#0b1220", "circle-stroke-width": 1 } });
+    // shelters: a coverage "fill bar" — outer ring = need, inner dot = coverage color
+    m.addLayer({ id: "shelters-ring", type: "circle", source: "shelters", paint: { "circle-radius": 11, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#e2e8f0", "circle-stroke-width": 2 } });
+    m.addLayer({ id: "shelters", type: "circle", source: "shelters", paint: {
+      "circle-radius": ["interpolate", ["linear"], ["get", "coverage"], 0, 3, 1, 10],
+      "circle-color": ["interpolate", ["linear"], ["get", "coverage"], 0, "#DC2626", 0.5, "#EAB308", 1, "#16A34A"] } });
+    m.addLayer({ id: "shipments", type: "circle", source: "shipments", paint: {
+      "circle-radius": 5, "circle-color": ["match", ["get", "actor"], "GOV", ACTOR_COLOR.GOV, "NGO", ACTOR_COLOR.NGO, "COMPANY", ACTOR_COLOR.COMPANY, "#fff"],
+      "circle-stroke-color": "#0b1220", "circle-stroke-width": 1.5 } });
+    m.addLayer({ id: "storm", type: "circle", source: "storm", paint: { "circle-radius": 9, "circle-color": "#ef4444", "circle-stroke-color": "#fff", "circle-stroke-width": 2.5 } });
+  }
+
+  function update(m: MLMap) {
+    const g = geoRef.current; if (!g || !frame) return;
+    const S = (id: string, data: any) => (m.getSource(id) as GeoJSONSource)?.setData(data);
+    const vis = (id: string, on: boolean) => m.getLayer(id) && m.setLayoutProperty(id, "visibility", on ? "visible" : "none");
+    const fc = (feats: any[]) => ({ type: "FeatureCollection", features: feats });
+    // storm track + cone + current position + TS-force circle
+    const storm = trackAt(g.track, frame.hMinus);
+    S("track", fc([{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: g.track.map((p) => [p.lon, p.lat]) } }]));
+    S("cone", fc([{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: conePolygon(g.track) } }]));
+    S("storm", fc([{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [storm.lon, storm.lat] } }]));
+    S("tscircle", fc([{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: circle(storm.lon, storm.lat, storm.rTS) } }]));
+    // roads (live status)
+    S("roads", fc(g.roads.map((r) => ({ type: "Feature", properties: { status: frame.roadStatus?.[r.id] ?? "open" }, geometry: { type: "LineString", coordinates: r.nodes.map((n) => g.nodes[n]).filter(Boolean) } }))));
+    // sites by actor
+    S("sites", fc(g.sites.map((s) => ({ type: "Feature", properties: { actor: s.actor }, geometry: { type: "Point", coordinates: [s.lon, s.lat] } }))));
+    // AI-layer impact + shelters + trucks (from the live frame)
+    S("impact", fc((frame.impact ?? []).map((mi: any) => ({ type: "Feature", properties: { ratio: mi.ratio, band: mi.band }, geometry: { type: "Point", coordinates: [mi.lon, mi.lat] } }))));
+    S("shelters", fc((frame.shelters ?? []).map((s: any) => ({ type: "Feature", properties: { coverage: s.coverage }, geometry: { type: "Point", coordinates: [s.lon, s.lat] } }))));
+    S("shipments", fc((frame.shipments ?? []).map((s: any) => ({ type: "Feature", properties: { actor: s.actor }, geometry: { type: "Point", coordinates: s.pos } }))));
+    // corner-legend toggles
+    const gov = layers.gov !== false, ngo = layers.ngo !== false, co = layers.companies !== false;
+    vis("sites", gov || ngo || co);
+    m.setFilter("sites", ["in", ["get", "actor"], ["literal", [gov ? "GOV" : "_", ngo ? "NGO" : "_", co ? "COMPANY" : "_"]]]);
+    for (const id of ["track", "cone", "tscircle", "storm"]) vis(id, layers.forecast !== false);
+    vis("impact", layers.impact !== false);
+  }
+
+  return <div className="proj-map" ref={ref} />;
+}
+
+function normalize(raw: any): ScnGeo {
+  const nodes: Record<string, [number, number]> = {};
+  for (const [k, v] of Object.entries(raw.nodes ?? {})) nodes[k] = v as [number, number];
+  return {
+    track: raw.forecast.track.map((p: any) => ({ h: p.h, lat: p.lat, lon: p.lon, rTS: p.rTS, cone: p.cone })),
+    nodes,
+    roads: raw.roads.map((r: any) => ({ id: r.id, nodes: r.nodes })),
+    sites: raw.sites.map((s: any) => ({ id: s.id, name: s.name, actor: s.actor, kind: s.kind, lat: s.lat, lon: s.lon })),
+  };
+}
