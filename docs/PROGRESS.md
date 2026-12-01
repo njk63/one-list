@@ -11,26 +11,36 @@ One milestone per session. Update this file before ending every session (see CLA
 | M3 | Action engine + presenter + Review | ✅ Done |
 | M4 | Team-run Control | ✅ Done |
 
-**ALL M1–M4 DONE + Review rounds 2 (R3–R11, Q4), 3 (R12–R16), 4 (R17–R18), 5 (R19–R20) DONE.** (M5–M8 opt.)
+**ALL M1–M4 + Review rounds 2–6 (R3–R21, Q4) DONE — lean-plan build complete.** (M5–M8 optional.)
 
-**Resume note (for a fresh session)**: everything through M4 + REVIEW.md rounds 2–5 (R3–R20) + Answer Q4
-are done, committed one-per-item, and pushed. 32/32 Vitest pass; Playwright verify-m4 / verify-action /
+**Resume note (for a fresh session)**: everything through M4 + REVIEW.md rounds 2–6 (R3–R21) + Answer Q4
+are done, committed one-per-item, and pushed. 37/37 Vitest pass; Playwright verify-m4 / verify-action /
 verify-control / verify-map all pass. Reference run: 83% vs 0%, stranded 0, pledges 100%, recalled 0.
-Next review notes (if any) land in `docs/REVIEW.md`; fix OPEN items first. Process unchanged: questions →
-`docs/QUESTIONS.md` (+`// Q<n>`), commit/push small+often, no loops/wakeups.
+Lean-plan build is complete; per the reviewer, next items are design/visual/usability changes from Nick's
+own testing (freeze Thu Dec 3 after the 8 pm dry run, bug-fixes only after). Process unchanged: new review
+notes land in `docs/REVIEW.md` (fix OPEN first); questions → `docs/QUESTIONS.md`; commit/push small+often.
 
 ---
 
-## Review round 5 — R19–R20 (2026-12-01)
+## Review round 6 — R21 (2026-12-01)
 
-- **R19** (57b60d6): cap the capacity-clause choice at N units — `doRecallChoice` trims the last selected
-  pledge so the recalled total never exceeds `targetUnits` (cancelling more would break a pledge, which
-  the score would mislabel as a recall). +1 test (picks totalling 80 → recalled exactly 50).
-- **R20** (abd97dc): pact-ideal strands **0** trucks (was 3). Bots (`safeToDispatch`) hold any truck that
-  can't reach an in-zone destination before H-6; and the landfall sweep (`doLandfall`) no longer strands
-  convoys that depart at/after landfall — the 3 were the AFTER recovery pledges (P11/P13/P14) firing at
-  H0 and caught by a tie-timing artifact. Shelter needs still 83% (60–90% kept); regenerated
-  `reference-run.json`. +1 test; test 2 bounds unchanged.
+- **R21** (d5d6830): H0 stranding now follows §8.3/§8.6(3) strictly. The landfall sweep stranded any
+  in-transit truck whose destination was in the plain TS-force zone; now a truck is stranded only if
+  (A) its current position OR destination is inside the **core** (hurricane-force) zone and not arrived
+  (added `shipmentPos` interpolation; removed the plain inZone), or (B) it was stopped by a blocked road
+  (`blockedRoad` flag on no-route shipments) and sits inside the TS-force zone. R20's recovery-convoy
+  exclusion kept. Reference numbers unchanged (stranded 0) → reference-run.json not regenerated. +5 tests.
+
+---
+
+## Review round 5 — R19–R20 (2026-12-01) — condensed; see git abd97dc…57b60d6
+
+- **R19** (57b60d6): cap the capacity-clause choice at N — `doRecallChoice` trims the last selected pledge
+  so the recalled total never exceeds `targetUnits` (cancelling more would break a pledge, mislabelled as
+  a recall). +1 test. **R20** (abd97dc): pact-ideal strands **0** (was 3). Bots (`safeToDispatch`) hold a
+  truck that can't reach an in-zone destination before H-6; the landfall sweep no longer strands convoys
+  that depart at/after landfall (the 3 were the AFTER recovery pledges P11/P13/P14, a tie-timing artifact).
+  Shelter needs still 83%; regenerated `reference-run.json`. +1 test; test 2 bounds unchanged.
 
 ## Review round 4 — R17–R18 (2026-12-01) — condensed; see git 766344e…f058b44
 
