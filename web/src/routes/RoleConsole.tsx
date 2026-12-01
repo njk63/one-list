@@ -100,6 +100,9 @@ export function RoleConsole({ snap, run }: { snap: any; run: Run }) {
         {pinnedFor(role, actor, color).map((it, i) => <PinButton key={i} it={it} role={role} run={run} snap={snap} />)}
       </div>
 
+      {/* R17: capacity-clause choice (only the recalled role, while pending) */}
+      <RecallChoice snap={snap} role={role} run={run} />
+
       {/* Work list */}
       <div className="worklist">
         <div className="wl-col">
@@ -212,6 +215,32 @@ function ReceiptLogger({ snap, role, run, small }: any) {
       <button className={"btn ghost " + (small ? "xs" : "")} onClick={() => log(true)}>Accept</button>
       <button className="btn ghost xs" onClick={() => log(false)}>Reject</button>
     </span>
+  );
+}
+
+// §8.1/R17 capacity clause: Home Depot picks which undispatched generator/tarp
+// pledges to cancel, up to the recalled total, before the deadline (else the
+// engine auto-adopts proportionally). Only shown to the recall's role while open.
+function RecallChoice({ snap, role, run }: { snap: any; role: string; run: Run }) {
+  const d = snap.recallDecision;
+  const [sel, setSel] = useState<Record<string, boolean>>({});
+  if (!d || d.resolved || d.role !== role) return null;
+  const eligible = snap.pledges.filter((p: any) => d.eligiblePledges.includes(p.id) && p.status === "filed");
+  const picks = eligible.filter((p: any) => sel[p.id]).map((p: any) => ({ pledgeId: p.id, qty: p.qty }));
+  const chosen = picks.reduce((a: number, p: any) => a + p.qty, 0);
+  return (
+    <div className="recall-choice">
+      <div className="rc-h">⚠ Capacity clause — cancel {d.targetUnits} units of undispatched generators/tarps (choose which)</div>
+      {eligible.length === 0 && <div className="rc-note">nothing left undispatched — pre-positioned goods are safe</div>}
+      {eligible.map((p: any) => (
+        <label key={p.id} className="rc-item">
+          <input type="checkbox" checked={!!sel[p.id]} onChange={(e) => setSel((s) => ({ ...s, [p.id]: e.target.checked }))} />
+          {qtyItem(p.commodity, p.qty)}
+        </label>
+      ))}
+      <button className="btn xs" disabled={!picks.length} onClick={() => run("act", { type: "RECALL_CHOICE", actor: role, payload: { picks } })}>Cancel {chosen} units</button>
+      <span className="rc-note">If unresolved by the deadline, applied proportionally (auto-adopted).</span>
+    </div>
   );
 }
 

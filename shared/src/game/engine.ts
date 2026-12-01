@@ -27,6 +27,15 @@ export interface Issue {
 export interface Offer { id: string; company: string; commodity: ScCommodity; qty: number; fromSiteId: string; t: number; status: "open" | "allocated"; toSiteId?: string }
 export interface Bulletin { id: string; t: number; kind: string; text: string }
 export interface CommitResponse { response: "meet" | "exceed" | "partial" | "cannot"; qty?: number; reason?: string; t: number }
+// §8.1/R17 capacity clause: the recall reaches only Home Depot's undispatched
+// pledged generators and tarps. Home Depot picks which units to cancel before the
+// deadline; otherwise the engine applies the cut proportionally ("auto-adopted").
+export interface RecallDecision {
+  role: string; fraction: number; commodities: ScCommodity[]; eligiblePledges: string[];
+  targetUnits: number; deadlineT: number; resolved: boolean; autoAdopted: boolean;
+}
+export const RECALL_COMMODITIES: ScCommodity[] = ["GEN", "NFI"]; // generators, tarps (§8.1)
+export const CAPACITY_RECALL_WINDOW_H = 6; // deadline to choose before auto-adopt
 
 export interface GameEvent { seq: number; t: number; actor: string; type: string; payload: any }
 interface Scheduled { t: number; seq: number; type: string; data: any }
@@ -34,7 +43,7 @@ interface Scheduled { t: number; seq: number; type: string; data: any }
 export interface GameAction {
   type: "DISPATCH" | "RELEASE_PLEDGE" | "APPROVE_NEEDS" | "OVERRIDE_COLOR" | "ISSUE_WAIVER" |
         "SECURE_WAREHOUSE" | "FIRE_INJECT" | "FREEZE" | "UNFREEZE" | "ROUTING_DECISION" |
-        "COMMIT_RESPONSE" | "POST_OFFER" | "ALLOCATE_OFFER" | "LOG_RECEIPT" | "RECORD";
+        "COMMIT_RESPONSE" | "POST_OFFER" | "ALLOCATE_OFFER" | "LOG_RECEIPT" | "RECORD" | "RECALL_CHOICE";
   actor: string; // role id or CONTROL/BOT
   payload?: any;
 }
@@ -59,6 +68,7 @@ export interface GameState {
   priceFlags: { commodity: string; municipality: string }[];
   recalls: { role: string; fraction: number }[];
   recalledPledgeQty: Record<string, number>; // R16: units a capacity recall pulled per pledge
+  recallDecision: RecallDecision | null; // R17: pending capacity-clause choice
   duplicateCount: number;
   strandedTrucks: number;
   issues: Issue[];
@@ -98,7 +108,7 @@ export function initGame(scn: Scenario): GameState {
     needsApproved: false, securedWarehouses: new Set(), occupancyMult: {},
     roadStatus, stock, deliveredTotal: {}, deliveredByH0: {},
     pledges: Object.fromEntries(scn.pledges.map((p) => [p.id, { status: "filed" }])),
-    shipments: [], needs: [], injectsFired: [], priceFlags: [], recalls: [], recalledPledgeQty: {},
+    shipments: [], needs: [], injectsFired: [], priceFlags: [], recalls: [], recalledPledgeQty: {}, recallDecision: null,
     duplicateCount: 0, strandedTrucks: 0,
     issues: [], offers: [], bulletins: [], commitmentResponses: {}, uncoveredRaised: new Set(), overdueRaised: new Set(), rejectedKeys: new Set(),
     scheduled: [], log: [], seq: 0,
@@ -192,6 +202,28 @@ function processScheduled(st: GameState, ev: Scheduled) {
   else if (ev.type === "LANDFALL") doLandfall(st);
   else if (ev.type === "ARRIVE") arrive(st, ev.data.shipmentId);
   else if (ev.type === "UNFREEZE") unfreeze(st);
+  else if (ev.type === "RECALL_AUTOADOPT") autoAdoptRecall(st);
+}
+
+// R17: at the deadline, if Home Depot didn't choose, apply the capacity cut
+// proportionally across the pledges still undispatched and label it auto-adopted.
+function autoAdoptRecall(st: GameState) {
+  const d = st.recallDecision;
+  if (!d || d.resolved) return;
+  const still = d.eligiblePledges
+    .map((id) => st.scn.pledges.find((p) => p.id === id))
+    .filter((p): p is NonNullable<typeof p> => !!p && st.pledges[p.id]?.status === "filed");
+  const pool = still.reduce((a, p) => a + p.qty, 0);
+  let remaining = Math.min(d.targetUnits, pool);
+  const applied = remaining;
+  for (let i = 0; i < still.length && remaining > 0; i++) {
+    const p = still[i];
+    const share = i === still.length - 1 ? remaining : Math.round(d.targetUnits * p.qty / pool);
+    const cut = Math.max(0, Math.min(p.qty, share, remaining));
+    if (cut > 0) { st.recalledPledgeQty[p.id] = (st.recalledPledgeQty[p.id] ?? 0) + cut; remaining -= cut; }
+  }
+  d.resolved = true; d.autoAdopted = true;
+  emit(st, "ENGINE", "RECALL_AUTOADOPTED", { role: d.role, units: applied });
 }
 
 function setColor(st: GameState, color: ScColor) {
@@ -294,18 +326,25 @@ function applyInjectEffect(st: GameState, e: any) {
       break;
     case "recall": {
       st.recalls.push({ role: e.role, fraction: e.fraction });
-      // §8.6(4) R16: the recalled share of the role's still-undispatched pledged
-      // units counts as "not kept" and is reported separately. When those pledges
-      // later fire (as signed), they fire the reduced quantity (see firePledge).
-      for (const p of st.scn.pledges) {
-        if (p.company !== e.role || p.commodity === "TRUCK") continue;
-        if (st.pledges[p.id]?.status !== "filed") continue;
-        const cut = Math.round(p.qty * e.fraction);
-        if (cut > 0) st.recalledPledgeQty[p.id] = (st.recalledPledgeQty[p.id] ?? 0) + cut;
+      // §8.1/R17: the clause reaches only undispatched pledged generators and tarps
+      // (GEN, NFI). Goods released before the inject are safe. Home Depot chooses
+      // which units to cancel before the deadline; if it doesn't, the engine applies
+      // the cut proportionally and labels it "auto-adopted" (§8.6 item 4, degrade-
+      // don't-block). Cancelled units count as not kept (see scoring).
+      const eligible = st.scn.pledges.filter((p) => p.company === e.role
+        && RECALL_COMMODITIES.includes(p.commodity) && st.pledges[p.id]?.status === "filed");
+      const pool = eligible.reduce((a, p) => a + p.qty, 0);
+      const targetUnits = Math.round(pool * e.fraction);
+      if (targetUnits > 0) {
+        const deadlineT = st.t + CAPACITY_RECALL_WINDOW_H;
+        st.recallDecision = { role: e.role, fraction: e.fraction, commodities: [...RECALL_COMMODITIES],
+          eligiblePledges: eligible.map((p) => p.id), targetUnits, deadlineT, resolved: false, autoAdopted: false };
+        schedule(st, deadlineT, "RECALL_AUTOADOPT", {});
+        raiseIssue(st, { type: "capacity_recall", severity: "high", owners: [e.role, "G1"],
+          text: `Capacity clause: ${e.role} must cancel ${targetUnits} units of undispatched generators/tarps (choose which)` });
       }
-      raiseIssue(st, { type: "capacity_recall", severity: "high", owners: [e.role, "G1"],
-        text: `Capacity clause: ${e.role} recalls ${Math.round(e.fraction * 100)}% of undispatched pledged stock` });
-      // recall uncommitted (unreleased) stock at the role's sites: reduce confirmed stock
+      // 40% cut to uncommitted (unpledged) store/DC stock stays — the physical
+      // pull-back of Home Depot inventory, separate from the pledge decision.
       for (const s of st.scn.sites) if (s.role === e.role) {
         const bag = st.stock[s.id]; if (!bag) continue;
         for (const c of Object.keys(bag)) bag[c] = Math.round(bag[c] * (1 - e.fraction));
@@ -388,6 +427,7 @@ export function applyAction(st: GameState, a: GameAction): ActionResult {
     case "POST_OFFER": { const { commodity, qty, fromSiteId } = a.payload ?? {}; if (!(qty > 0)) return reject(st, a, "offer needs a quantity"); addOffer(st, a.actor, commodity, qty, fromSiteId); return { ok: true }; }
     case "ALLOCATE_OFFER": return doAllocateOffer(st, a);
     case "LOG_RECEIPT": return doLogReceipt(st, a);
+    case "RECALL_CHOICE": return doRecallChoice(st, a);
     // Generic typed record (§8.5c Update/Report/Log menu actions that have no
     // dedicated engine effect): logged with provenance so every action is on the
     // ledger even when its operational effect is narrative in the demo.
@@ -490,6 +530,27 @@ function doAllocateOffer(st: GameState, a: GameAction): ActionResult {
   if (sh) sh.offerId = o.id;
   emit(st, "G1", "OFFER_ALLOCATED", { offerId, toSiteId, shipmentId: sh?.id });
   return { ok: true, shipmentId: sh?.id };
+}
+
+// R17: Home Depot (the recall's role) cancels its own undispatched generator/tarp
+// pledges up to the recalled total. The chosen units count as not kept (scoring);
+// resolving the decision stops the auto-adopt from firing.
+function doRecallChoice(st: GameState, a: GameAction): ActionResult {
+  const d = st.recallDecision;
+  if (!d || d.resolved) return reject(st, a, "no capacity-clause decision pending");
+  if (a.actor !== d.role) return reject(st, a, `only ${d.role} makes the capacity-clause choice`);
+  const picks: { pledgeId: string; qty?: number }[] = a.payload?.picks ?? [];
+  let total = 0;
+  for (const pick of picks) {
+    if (!d.eligiblePledges.includes(pick.pledgeId)) return reject(st, a, "pledge not eligible for recall");
+    const p = st.scn.pledges.find((x) => x.id === pick.pledgeId);
+    if (!p || st.pledges[p.id]?.status !== "filed") continue; // already dispatched → safe
+    const cut = Math.max(0, Math.min(p.qty, pick.qty ?? p.qty));
+    if (cut > 0) { st.recalledPledgeQty[p.id] = (st.recalledPledgeQty[p.id] ?? 0) + cut; total += cut; }
+  }
+  d.resolved = true;
+  emit(st, a.actor, "RECALL_CHOICE", { units: total, picks });
+  return { ok: true };
 }
 
 function doDispatch(st: GameState, a: GameAction): ActionResult {

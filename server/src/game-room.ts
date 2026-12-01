@@ -102,6 +102,7 @@ export class GameRoom {
       pledges: this.st.scn.pledges.map((p) => ({ ...p, status: this.st.pledges[p.id]?.status, response: this.st.commitmentResponses[p.id] })),
       issues: this.st.issues,
       offers: this.st.offers,
+      recallDecision: this.st.recallDecision,
       bulletins: this.st.bulletins.slice(-12),
       shipments: this.st.shipments.map((s) => ({
         id: s.id, actor: s.actor, ownerRole: s.ownerRole, commodity: s.commodity, qty: s.qty,

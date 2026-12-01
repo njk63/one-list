@@ -104,6 +104,8 @@ export function fmtEvent(e: any, ctx: FmtCtx): string {
       const sh = ctx.shipment(p.shipmentId);
       return `${sh ? qtyItem(sh.commodity, sh.qty) : "A truck"} stranded — ${p.reason}`;
     }
+    case "RECALL_CHOICE": return `${who} cancelled ${p.units} units under the capacity clause`;
+    case "RECALL_AUTOADOPTED": return `Capacity clause auto-adopted — ${p.units} units of generators/tarps recalled`;
     case "ISSUE": return `Issue — ${p.text}`;
     case "COLOR": return `Signal raised to ${p.color}`;
     case "OVERRIDE_COLOR": return `EOC set the signal to ${p.color}`;

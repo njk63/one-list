@@ -160,6 +160,44 @@ describe("test 10 · engine-raised issues (R8, §8.5a)", () => {
   });
 });
 
+describe("test 11 · capacity-clause scope (R17, §8.1)", () => {
+  const RECALL = ["P6", "P7", "P8", "P9"]; // Home Depot's GEN/NFI pledges
+  it("INJ3 scopes the recall to undispatched GEN/NFI pledges, never chainsaws", () => {
+    const st = initGame(scn); // BLUE: all pledges still filed
+    fireInject(st, "INJ3");
+    const d = st.recallDecision!;
+    expect(d).toBeTruthy();
+    expect(d.eligiblePledges.sort()).toEqual(RECALL);
+    expect(d.eligiblePledges).not.toContain("P11"); // SAW chainsaws excluded
+    expect(d.targetUnits).toBe(Math.round((20 + 60 + 15 + 30) * 0.4)); // 50
+  });
+  it("Home Depot's choice cancels only the chosen GEN/NFI units; chainsaws untouched", () => {
+    const st = initGame(scn);
+    fireInject(st, "INJ3");
+    applyAction(st, { type: "RECALL_CHOICE", actor: "P1", payload: { picks: [{ pledgeId: "P6", qty: 20 }, { pledgeId: "P8", qty: 15 }, { pledgeId: "P9", qty: 15 }] } });
+    expect(st.recallDecision!.resolved).toBe(true);
+    expect(st.recalledPledgeQty["P6"]).toBe(20);
+    expect(st.recalledPledgeQty["P11"] ?? 0).toBe(0); // chainsaws safe
+    for (const pid of Object.keys(st.recalledPledgeQty)) expect(RECALL).toContain(pid);
+  });
+  it("auto-adopts after the deadline when Home Depot doesn't choose; chainsaws untouched", () => {
+    const st = initGame(scn);
+    fireInject(st, "INJ3");
+    advanceTo(st, st.recallDecision!.deadlineT + 0.01);
+    expect(st.recallDecision!.autoAdopted).toBe(true);
+    const recalled = Object.entries(st.recalledPledgeQty);
+    expect(recalled.length).toBeGreaterThan(0);
+    expect(st.recalledPledgeQty["P11"] ?? 0).toBe(0);
+    for (const [pid] of recalled) expect(RECALL).toContain(pid);
+  });
+  it("pact-ideal run: GEN/NFI pledges already out by the recall → recalled 0, pledges kept 100%", () => {
+    const { scores, state } = runHeadlessGame(scn, "pact-ideal");
+    expect(scores.pledgesRecalledUnits).toBe(0);
+    expect(scores.pledgesKept).toBe(1);
+    expect(state.recallDecision).toBeNull(); // pool was 0 → no decision created
+  });
+});
+
 describe("test 6 · hard rules (§8.1)", () => {
   function fresh(color: "GREEN" | "YELLOW" | "RED"): GameState {
     const st = initGame(scn);
