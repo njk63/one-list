@@ -94,7 +94,7 @@ function CountryPanel({ code, member }: { code: string; member: boolean }) {
 
 interface SummaryResult {
   label: string; countryCodes: string[]; byKind: Record<string, number>; inScopeCount: number;
-  warehousePallets: number; population: number; populationBasis: string;
+  warehousePallets: number | null; population: number | null; populationBasis: string;
   admin2Count: number | null; admin2Basis: string; leadReceivers: string[];
   earlyActionCount: number; countriesCount: number; exceptionLane: string[];
 }
@@ -111,7 +111,12 @@ function AreaSummary({ member }: { member: boolean }) {
     (async () => {
       const sites = await sitesOnce();
       const kindCount = (scope: any[]) => { const b: Record<string, number> = {}; for (const p of scope) b[p.kind] = (b[p.kind] ?? 0) + 1; return b; };
-      const pallets = (scope: any[]) => scope.filter((p) => ["warehouse", "staging", "collection"].includes(p.kind)).reduce((a, p) => a + (p.capacityPallets ?? 0), 0);
+      // Σ pallet capacity across warehouse/staging/collection sites — but "n/a"
+      // (null), not 0, when no site in scope has a capacity value (R39).
+      const pallets = (scope: any[]): number | null => {
+        const withCap = scope.filter((p) => ["warehouse", "staging", "collection"].includes(p.kind) && p.capacityPallets != null);
+        return withCap.length ? withCap.reduce((a, p) => a + p.capacityPallets, 0) : null;
+      };
 
       if (summaryPolygon) {
         const [places, admin2] = await Promise.all([placesOnce(), admin2Once()]);
@@ -135,8 +140,9 @@ function AreaSummary({ member }: { member: boolean }) {
         const placePop = placesIn.reduce((a, p) => a + (p.pop > 0 ? p.pop : 0), 0);
         const countryCodes = [...new Set([...inScope.map((p) => p.country), ...placesIn.map((p) => p.adm0), ...a2countries].filter((c) => c && pact.has(c)))];
         const countries = meta.countries.filter((c) => countryCodes.includes(c.code));
-        // population from inside the shape (pact countries), never whole-country totals
-        const population = placePop > 0 ? placePop : admin2KnownPop;
+        // population from inside the shape (pact countries), never whole-country
+        // totals; null ("n/a") when there is no population data inside (R39)
+        const population = placePop > 0 ? placePop : admin2KnownPop > 0 ? admin2KnownPop : null;
         const populationBasis = placePop > 0
           ? `Σ ${placesIn.length} populated places inside the area, pact countries (illustrative)${admin2WithPop ? ` · ${admin2WithPop} admin-2 w/ census pop` : ""}`
           : admin2KnownPop > 0 ? `Σ ${admin2WithPop} admin-2 areas with census population` : "no population data inside the shape";
@@ -155,7 +161,7 @@ function AreaSummary({ member }: { member: boolean }) {
         if (!cancelled) setR({
           label: `${countryCodes.length} countries selected`, countryCodes, byKind: kindCount(inScope), inScopeCount: inScope.length,
           warehousePallets: pallets(inScope),
-          population: countries.reduce((a, c) => a + (c.population ?? 0), 0), populationBasis: "country totals (whole countries selected)",
+          population: countries.reduce((a, c) => a + (c.population ?? 0), 0) || null, populationBasis: "country totals (whole countries selected)",
           admin2Count: meta.adminAreas.filter((a) => a.level === 2 && countryCodes.includes(a.country_code)).length,
           admin2Basis: "all admin-2 in the selected countries",
           leadReceivers: [...new Set(countries.map((c) => c.lead_receiver))],
@@ -185,7 +191,7 @@ function AreaSummary({ member }: { member: boolean }) {
         {r.admin2Count != null && <><span className="k">Admin-2 areas</span><span title={r.admin2Basis}>{fmt(r.admin2Count)}</span></>}
         <span className="k">Population</span><span title={r.populationBasis}>{fmt(r.population)}</span>
         <span className="k">Lead receivers</span><span>{r.leadReceivers.join(", ") || "—"}</span>
-        <span className="k">Warehouse space</span><span>{fmt(r.warehousePallets)} pallets</span>
+        <span className="k">Warehouse space</span><span title="Pallet capacity of warehouse/staging/collection sites in scope">{r.warehousePallets == null ? "n/a" : `${fmt(r.warehousePallets)} pallets`}</span>
         {member && <><span className="k">Early-action plans</span><span>{r.earlyActionCount} of {r.countriesCount}</span></>}
         {member && <><span className="k">Exception lane</span><span>{r.exceptionLane.length ? r.exceptionLane.join(", ") : "none"}</span></>}
       </div>
