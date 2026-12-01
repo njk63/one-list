@@ -65,6 +65,7 @@ export function Projector() {
             </div>
           ))}
         </div>
+        <div className="proj-legend"><ImpactLegend /></div>
       </div>
 
       {activeInject && (
@@ -75,7 +76,6 @@ export function Projector() {
         </div>
       )}
 
-      <div className="proj-legend"><ImpactLegend /></div>
       <div className="proj-timeline"><StageTimeline nowH={f.hMinus} /></div>
       <Ticker lines={tickerLines} />
     </div>
