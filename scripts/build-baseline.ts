@@ -6,7 +6,7 @@
 import Database from "better-sqlite3";
 import { readdirSync, existsSync, readFileSync, rmSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { DB_PATH, RAW, GEO, MANIFEST, MAIN, log, nowIso } from "./lib/util.js";
+import { DB_PATH, RAW, GEO, MANIFEST, MAIN, LESSER_ANTILLES, log, nowIso } from "./lib/util.js";
 import type { Manifest } from "./lib/util.js";
 import type { Source } from "@one-list/shared";
 import { COUNTRY_SEED } from "./seed/countries.js";
@@ -17,6 +17,38 @@ import { classifyStore } from "./lib/brands.js";
 function readJsonSafe<T>(path: string, fallback: T): T {
   try { return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) as T : fallback; }
   catch (e) { log(`  (could not read ${path}: ${(e as Error).message})`); return fallback; }
+}
+
+// ── point-in-country (ray casting) for scoping airports/ports (fix 4) ────────
+function pointInRing(lon: number, lat: number, ring: number[][]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+    if (((yi > lat) !== (yj > lat)) && lon < ((xj - xi) * (lat - yi)) / (yj - yi + 0) + xi) inside = !inside;
+  }
+  return inside;
+}
+function pointInGeom(lon: number, lat: number, geom: any): boolean {
+  if (!geom) return false;
+  const polys = geom.type === "Polygon" ? [geom.coordinates] : geom.type === "MultiPolygon" ? geom.coordinates : [];
+  for (const poly of polys) {
+    if (!poly.length || !pointInRing(lon, lat, poly[0])) continue;      // outer ring
+    let inHole = false;
+    for (let h = 1; h < poly.length; h++) if (pointInRing(lon, lat, poly[h])) { inHole = true; break; }
+    if (!inHole) return true;
+  }
+  return false;
+}
+// Build an ISO-3 lookup from admin-0 features (bbox pre-filter then exact test).
+function makeCountryOf(admin0: { features?: any[] }) {
+  const feats = (admin0.features ?? []).map((f) => {
+    const iso = f.properties?.ADM0_A3 ?? f.properties?.adm0_a3;
+    return { iso, geom: f.geometry };
+  }).filter((f) => f.iso);
+  return (lon: number, lat: number): string | null => {
+    for (const f of feats) if (pointInGeom(lon, lat, f.geom)) return f.iso;
+    return null;
+  };
 }
 
 // Collect source rows from every fetch manifest.
@@ -121,6 +153,15 @@ function main() {
     const pop = f.properties?.POP_EST ?? f.properties?.pop_est;
     if (iso && Number.isFinite(pop)) popByIso.set(iso, Math.round(pop));
   }
+  const countryOf = makeCountryOf(admin0);
+  // Resolve a point to a pact country code, or null if outside the 14 (fix 4).
+  const pactCodeOf = (lon: number, lat: number): string | null => {
+    const iso = countryOf(lon, lat);
+    if (!iso) return null;
+    if (MAIN.includes(iso as any)) return iso;
+    if (LESSER_ANTILLES.includes(iso as any)) return "LCA_GROUP";
+    return null;
+  };
   if (popByIso.size) ensureSource("ne-admin0", "Natural Earth 10m — Country boundaries", "ok");
 
   // ── countries ──
@@ -185,10 +226,11 @@ function main() {
         capacity_pallets: null, capacity_people: null, in_impact_zone: 0, real: 1,
         source_tag: "Team docs (approx. coords)", source_id: "seed-country-readiness", as_of: asOf }); nEoc++;
     }
-    // Regional hubs.
+    // Regional hubs. CDEMA hubs in Lesser Antilles states map to the grouped row (fix 4).
     for (const h of HUB_SEED) {
+      const cc = LESSER_ANTILLES.includes(h.countryCode as any) ? "LCA_GROUP" : h.countryCode;
       insSite.run({ id: h.id, name: h.name, owner: h.owner, actor: "NGO", kind: h.kind,
-        lat: h.lat, lon: h.lon, municipality: h.municipality, country_code: h.countryCode,
+        lat: h.lat, lon: h.lon, municipality: h.municipality, country_code: cc,
         capacity_pallets: null, capacity_people: null, in_impact_zone: 0, real: 1,
         source_tag: `Team docs — ${h.note} (approx. coords)`, source_id: "seed-regional-hubs", as_of: asOf }); nHub++;
     }
@@ -214,23 +256,30 @@ function main() {
         source_tag: "OpenStreetMap, may be incomplete", source_id: "osm-stores", as_of: asOf });
       if (c.kind === "dc") nDc++; else nStore++;
     });
-    // Airports + ports (Natural Earth point layers) → sites, in-region only.
+    // Airports + ports (Natural Earth): assign a pact country code; drop any
+    // outside the 14 pact countries (e.g. US/UK territories) (fix 4).
+    let airOut = 0, portOut = 0;
     const airports = readJsonSafe<{ features?: any[] }>(join(GEO, "airports.geojson"), {});
     (airports.features ?? []).forEach((f, i) => {
       const [lon, lat] = f.geometry.coordinates;
+      const cc = pactCodeOf(lon, lat);
+      if (!cc) { airOut++; return; }
       insSite.run({ id: `air-${i}`, name: f.properties.name ?? `Airport ${i}`, owner: "—", actor: "GOV", kind: "airport",
-        lat, lon, municipality: "", country_code: "", capacity_pallets: null, capacity_people: null,
+        lat, lon, municipality: "", country_code: cc, capacity_pallets: null, capacity_people: null,
         in_impact_zone: 0, real: 1, source_tag: "Natural Earth 10m", source_id: "ne-airports", as_of: asOf }); nAir++;
     });
     if (nAir) ensureSource("ne-airports", "Natural Earth 10m — Airports", "ok");
     const ports = readJsonSafe<{ features?: any[] }>(join(GEO, "ports.geojson"), {});
     (ports.features ?? []).forEach((f, i) => {
       const [lon, lat] = f.geometry.coordinates;
+      const cc = pactCodeOf(lon, lat);
+      if (!cc) { portOut++; return; }
       insSite.run({ id: `port-${i}`, name: f.properties.name ?? `Port ${i}`, owner: "—", actor: "GOV", kind: "port",
-        lat, lon, municipality: "", country_code: "", capacity_pallets: null, capacity_people: null,
+        lat, lon, municipality: "", country_code: cc, capacity_pallets: null, capacity_people: null,
         in_impact_zone: 0, real: 1, source_tag: "Natural Earth 10m", source_id: "ne-ports", as_of: asOf }); nPort++;
     });
     if (nPort) ensureSource("ne-ports", "Natural Earth 10m — Ports", "ok");
+    log(`  dropped outside pact scope: ${airOut} airports, ${portOut} ports`);
 
     // National Red Cross society HQs (gap 5) — at each capital (EOC coords) with a
     // small offset so they don't sit exactly on the EOC pin; tagged "approx."

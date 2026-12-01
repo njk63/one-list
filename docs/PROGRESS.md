@@ -7,9 +7,40 @@ One milestone per session. Update this file before ending every session (see CLA
 | # | Milestone | State |
 |---|---|---|
 | M1 | Regional baseline data | ✅ Done (+ gap fixes) |
-| M2 | Explore map | ✅ Done |
-| M3 | Action engine + presenter + Review | ⬜ Next |
+| M2 | Explore map | ✅ Done (+ fixes) |
+| M3 | Action engine + presenter + Review | 🔵 Next |
 | M4 | Team-run Control | ⬜ |
+
+**Resume note (for a fresh session)**: M1+M2 done & pushed. M2 fix list (Nick's 2:55am msg, 8 items)
+applied. Autopilot through M4: finish M2 fixes → M3 (lean plan + minimal AI layer §9.1/§9.2) → M4 (+/cards).
+Process: log questions to `docs/QUESTIONS.md` (+`// Q<n>`), read `docs/REVIEW.md` after each commit and
+fix OPEN items first, commit/push small+often, no loops/wakeups. M3 done = Vitest tests 2,3,4,6 pass +
+bots finish a headless game with scores. M4 done = 4-round game from /control, no phones, all actions logged.
+
+---
+
+## M2 fixes (2026-12-01, autopilot)
+
+Addresses all 8 items from the 2:55am list:
+1. **Fonts/rendering** — symbol layers (`cluster-count`, `tracks-label`) now set `text-font: ["Noto Sans
+   Regular"]`; glyph PBFs bundled in `web/public/fonts`, offline style points there. **Verified headless
+   (Playwright, `scripts/verify-map.mjs`) online AND network-blocked**: clusters=19, cluster labels=19,
+   all 5 track lines + labels render. Fixes the missing sites/tracks the reviewer saw in 3b5ac9c.
+2. **Partial-area population** — drawn/buffer summary sums populated places inside the shape (pact
+   countries), + known admin-2 census pop; whole-country totals only for whole-country select. Basis labeled. [Q2]
+3. **Historical-track buffer** — pick a track in the layer panel → turf buffer (150 km) → cross-border
+   summary; Julia 2022 → 5 CA pact countries, ~633 admin-2 (verified via tsx). [Q1]
+4. **Scope** — airports/ports get a pact country code via point-in-country; 50 airports + 84 ports
+   outside the 14 dropped; Lesser-Antilles CDEMA hubs mapped to `LCA_GROUP`.
+5. **Pact toggle** hides regional-body outlines (gated by tier); labels fixed ("Early-action CHF", "EOC").
+6. **Mexico stores** — `fetch-osm` queries MEX by `brand` (Home Depot/Walmart/Bodega Aurrera/Sam's Club)
+   to beat the timeout. Re-run in progress; result folds into a follow-up data commit (if Overpass fails
+   again it's logged, per the degrade rule).
+7. **render.yaml** `plan: starter`.
+8. No loops/scheduled wakeups (confirmed none active).
+
+**Review items addressed**: R1 (finish 8 fixes + Playwright verify online/blocked) — done & verified in
+this commit; item 6 data lands in the follow-up. R2 (commit now) — done. (hashes in the commit log)
 
 ---
 

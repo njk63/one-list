@@ -12,6 +12,13 @@ export async function fetchSites(): Promise<GeoJSON.FeatureCollection> {
 }
 let _sites: Promise<GeoJSON.FeatureCollection> | null = null;
 export function sitesOnce(): Promise<GeoJSON.FeatureCollection> { return (_sites ??= fetchSites()); }
+
+// Cached geo loads used by the cross-border summary.
+const _geo: Record<string, Promise<GeoJSON.FeatureCollection>> = {};
+export function geoOnce(name: string): Promise<GeoJSON.FeatureCollection> { return (_geo[name] ??= fetchGeo(name)); }
+export const placesOnce = () => geoOnce("places.geojson");
+export const tracksOnce = () => geoOnce("tracks.geojson");
+export const admin2Once = () => geoOnce("admin2.geojson");
 export async function fetchGeo(name: string): Promise<GeoJSON.FeatureCollection> {
   const r = await fetch(`/geo/${name}`);
   if (!r.ok) throw new Error(`geo ${name} failed`);

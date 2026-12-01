@@ -9,10 +9,13 @@ const OPENFREEMAP = "https://tiles.openfreemap.org/styles/dark";
 const LAND = "#172036";
 const LAND_SELECTED = "#1f2d4d";
 
+// Offline style points glyphs at the bundled Noto Sans PBFs in web/public/fonts,
+// so symbol layers (labels, cluster counts) render with no network (fix 1).
+const GLYPH_FONT = ["Noto Sans Regular"];
 function localStyle(): StyleSpecification {
   return {
     version: 8,
-    glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+    glyphs: "/fonts/{fontstack}/{range}.pbf",
     sources: {},
     layers: [{ id: "bg", type: "background", paint: { "background-color": "#0b1220" } }],
   };
@@ -82,6 +85,8 @@ export function MapView() {
       readyRef.current = true;
       wireInteractions(m);
       applyAll(m);
+      (window as any).__map = m;        // exposed for headless render checks
+      (window as any).__mapReady = true;
     };
     map.on("load", () => { useStore.getState().setBasemapOnline(!fellBack); onLoad(map); });
     map.on("error", (e) => { /* tile errors are non-fatal; land + data still render */ void e; });
@@ -148,8 +153,13 @@ export function MapView() {
       m.addLayer({ id: "tracks-line", type: "line", source: "tracks",
         paint: { "line-color": "#94A3B8", "line-width": 1.6, "line-dasharray": [2, 1.5], "line-opacity": 0.8 } });
       m.addLayer({ id: "tracks-label", type: "symbol", source: "tracks",
-        layout: { "symbol-placement": "line", "text-field": ["concat", ["get", "name"], " ", ["get", "year"]], "text-size": 11 },
+        layout: { "symbol-placement": "line", "text-font": GLYPH_FONT, "text-field": ["concat", ["get", "name"], " ", ["get", "year"]], "text-size": 11 },
         paint: { "text-color": "#cbd5e1", "text-halo-color": "#0b1220", "text-halo-width": 1 } }); }
+
+    // current area-summary shape (drawn polygon or historical-track buffer)
+    m.addSource("summary-area", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    m.addLayer({ id: "summary-fill", type: "fill", source: "summary-area", paint: { "fill-color": "#EAB308", "fill-opacity": 0.12 } });
+    m.addLayer({ id: "summary-line", type: "line", source: "summary-area", paint: { "line-color": "#EAB308", "line-width": 1.5, "line-dasharray": [2, 1] } });
 
     // sites (clustered)
     m.addSource("sites", { type: "geojson", data: sites, cluster: true, clusterRadius: 46, clusterMaxZoom: 6 });
@@ -157,7 +167,7 @@ export function MapView() {
       paint: { "circle-color": "#334155", "circle-stroke-color": "#64748B", "circle-stroke-width": 1,
         "circle-radius": ["step", ["get", "point_count"], 14, 50, 18, 500, 24, 2000, 30] } });
     m.addLayer({ id: "cluster-count", type: "symbol", source: "sites", filter: ["has", "point_count"],
-      layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 12 }, paint: { "text-color": "#F1F5F9" } });
+      layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": GLYPH_FONT, "text-size": 12 }, paint: { "text-color": "#F1F5F9" } });
     m.addLayer({ id: "sites-pt", type: "circle", source: "sites", filter: ["!", ["has", "point_count"]],
       paint: {
         "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, 3, 10, 6],
@@ -254,29 +264,48 @@ export function MapView() {
   // ── reactive styling from the store ─────────────────────────────────────────
   function applyAll(m: MLMap) {
     const s = useStore.getState();
+    const isMember = s.tier !== "PUBLIC";
     // site visibility by owner group
     const kinds = enabledKinds(s.layerOn);
     m.setFilter("sites-pt", ["all", ["!", ["has", "point_count"]], ["in", ["get", "kind"], ["literal", kinds]]]);
     // hazard
     const hz = s.layerOn["layer-hazard"] ? "visible" : "none";
     for (const id of ["tracks-line", "tracks-label"]) if (m.getLayer(id)) m.setLayoutProperty(id, "visibility", hz);
-    // pact body outline
-    if (m.getLayer("pact-body")) m.setLayoutProperty("pact-body", "visibility", s.layerOn["layer-pact"] ? "visible" : "none");
-    // choropleth
-    m.setPaintProperty("admin0-fill", "fill-color", fillExpr(s.colorBy));
+    // Pact: regional-body outline is hidden when Pact is off OR tier < Member (fix 5).
+    const pactOn = s.layerOn["layer-pact"] && isMember;
+    if (m.getLayer("pact-body")) m.setLayoutProperty("pact-body", "visibility", pactOn ? "visible" : "none");
+    // choropleth — member-only metrics fall back to flat land at Public tier
+    const cb = (s.colorBy === "tier" || s.colorBy === "early_action") && !isMember ? "none" : s.colorBy;
+    m.setPaintProperty("admin0-fill", "fill-color", fillExpr(cb));
     // admin2
     if (m.getLayer("admin2-fill")) m.setLayoutProperty("admin2-fill", "visibility", s.showAdmin2 ? "visible" : "none");
   }
 
   const layerOn = useStore((s) => s.layerOn);
   const colorBy = useStore((s) => s.colorBy);
+  const tier = useStore((s) => s.tier);
   const showAdmin2 = useStore((s) => s.showAdmin2);
   const selection = useStore((s) => s.selection);
   const summaryCountries = useStore((s) => s.summaryCountries);
+  const summaryPolygon = useStore((s) => s.summaryPolygon);
+
+  // render + fit the current summary shape
+  useEffect(() => {
+    const m = mapRef.current; if (!m || !readyRef.current || !m.getSource("summary-area")) return;
+    const src = m.getSource("summary-area") as GeoJSONSource;
+    if (!summaryPolygon) { src.setData({ type: "FeatureCollection", features: [] }); return; }
+    src.setData({ type: "Feature", properties: {}, geometry: summaryPolygon as any });
+    let minX = 180, minY = 90, maxX = -180, maxY = -90;
+    const polys = summaryPolygon.type === "Polygon" ? [summaryPolygon.coordinates] : summaryPolygon.coordinates;
+    for (const poly of polys) for (const ring of poly) for (const [x, y] of ring) {
+      if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
+    }
+    m.fitBounds([[minX, minY], [maxX, maxY]], { padding: 60, maxZoom: 7 });
+  }, [summaryPolygon]);
 
   useEffect(() => { const m = mapRef.current; if (m && readyRef.current) applyAll(m);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layerOn, colorBy]);
+  }, [layerOn, colorBy, tier]);
 
   useEffect(() => {
     const m = mapRef.current; if (!m || !readyRef.current) return;

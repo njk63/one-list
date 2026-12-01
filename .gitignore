@@ -12,3 +12,6 @@ exports/
 data/onelist.db-journal
 data/onelist.db-wal
 data/onelist.db-shm
+
+# Reviewer-owned channel (read, do not commit)
+docs/REVIEW.md

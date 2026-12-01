@@ -24,7 +24,8 @@ interface State {
   basemapOnline: boolean;
   selection: Selection;
   summaryCountries: string[];         // shift-clicked country codes
-  summaryPolygon: GeoJSON.Polygon | null;
+  summaryPolygon: GeoJSON.Polygon | GeoJSON.MultiPolygon | null;
+  summaryLabel: string | null;        // e.g. "Julia 2022 track buffer (150 km)"
   view: View;
   setMeta: (m: Meta) => void;
   setError: (e: string) => void;
@@ -36,7 +37,7 @@ interface State {
   setBasemapOnline: (v: boolean) => void;
   select: (s: Selection) => void;
   toggleSummaryCountry: (code: string) => void;
-  setSummaryPolygon: (p: GeoJSON.Polygon | null) => void;
+  setSummaryPolygon: (p: GeoJSON.Polygon | GeoJSON.MultiPolygon | null, label?: string | null) => void;
   clearSummary: () => void;
   setView: (v: View) => void;
 }
@@ -87,7 +88,7 @@ export const useStore = create<State>((set, get) => {
     mode: "explore", tier: init.tier ?? "PUBLIC", colorBy: init.colorBy ?? "none",
     layerOn: init.layerOn ?? { ...DEFAULT_LAYERS },
     showAdmin2: init.showAdmin2 ?? false, basemapOnline: true,
-    selection: init.selection ?? null, summaryCountries: [], summaryPolygon: null,
+    selection: init.selection ?? null, summaryCountries: [], summaryPolygon: null, summaryLabel: null,
     view: init.view ?? { ...DEFAULT_VIEW },
     setMeta: (m) => set({ meta: m, loaded: true }),
     setError: (e) => set({ error: e }),
@@ -100,10 +101,10 @@ export const useStore = create<State>((set, get) => {
     select: (s) => { set({ selection: s }); sync(); },
     toggleSummaryCountry: (code) => set((s) => ({
       summaryCountries: s.summaryCountries.includes(code) ? s.summaryCountries.filter((c) => c !== code) : [...s.summaryCountries, code],
-      summaryPolygon: null, selection: { type: "summary" },
+      summaryPolygon: null, summaryLabel: null, selection: { type: "summary" },
     })),
-    setSummaryPolygon: (poly) => set({ summaryPolygon: poly, summaryCountries: [], selection: poly ? { type: "summary" } : null }),
-    clearSummary: () => set({ summaryCountries: [], summaryPolygon: null }),
+    setSummaryPolygon: (poly, label = null) => set({ summaryPolygon: poly, summaryLabel: label, summaryCountries: [], selection: poly ? { type: "summary" } : null }),
+    clearSummary: () => set({ summaryCountries: [], summaryPolygon: null, summaryLabel: null }),
     setView: (v) => { set({ view: v }); sync(); },
   };
 });

@@ -5,7 +5,7 @@ services:
   - type: web
     name: one-list
     runtime: node
-    plan: free
+    plan: starter
     # --include=dev so Vite is available for the build (Render sets NODE_ENV=production).
     buildCommand: npm install --include=dev && npm run build
     startCommand: npm start

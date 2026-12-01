@@ -21,6 +21,17 @@ const ENDPOINTS = [
 const STORE_REGEX = "Home Depot|Walmart|Bodega Aurrera|Sam's Club|Paiz|Despensa Familiar|Maxi Pal[ií]|Pal[ií]|La Despensa de Don Juan";
 const PER_REQ = 60_000;
 
+// Mexico is huge: a name-regex scan of the whole country times out. Query by the
+// indexed `brand` tag (the banners present in Mexico) to stay under the timeout
+// (fix 6). The ingest classifier reads brand+name, so these still normalize.
+function storeQuery(iso: string): string {
+  if (iso === "MEX") {
+    const brands = "Home Depot|Walmart|Bodega Aurrera|Mi Bodega Aurrer|Sam.?s Club";
+    return `[out:json][timeout:50];area["ISO3166-1:alpha3"="MEX"]->.a;nwr["brand"~"${brands}",i](area.a);out center;`;
+  }
+  return `[out:json][timeout:55];area["ISO3166-1:alpha3"="${iso}"]->.a;nwr["shop"]["name"~"${STORE_REGEX}",i](area.a);out center;`;
+}
+
 interface OsmPoint { name: string; lat: number; lon: number; country: string; brand?: string; shop?: string }
 
 async function overpass(query: string): Promise<any | null> {
@@ -80,8 +91,7 @@ async function main() {
     if (b.expired()) break;
     // Brand stores — skip if this country already has data.
     if (!storeHave.has(iso)) {
-      const sq = `[out:json][timeout:55];area["ISO3166-1:alpha3"="${iso}"]->.a;nwr["shop"]["name"~"${STORE_REGEX}",i](area.a);out center;`;
-      const sj = await overpass(sq);
+      const sj = await overpass(storeQuery(iso));
       if (sj) { const pts = toPoints(sj, iso, true); stores.push(...pts); storeHave.add(iso); storeNew.push(iso); log(`  + stores ${iso}: ${pts.length}`); }
       else { failed.push(`stores:${iso}`); log(`  ✗ stores ${iso}: all endpoints failed`); }
     }

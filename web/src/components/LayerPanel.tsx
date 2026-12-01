@@ -1,5 +1,10 @@
+import { useEffect, useState } from "react";
+import buffer from "@turf/buffer";
 import { useStore, type ColorBy } from "../store";
 import { LAYER_GROUPS } from "../colors";
+import { tracksOnce } from "../api";
+
+const TRACK_BUFFER_KM = 150; // Q1: storm-corridor width; spec's "61 admin-2" readout is illustrative, not a target
 
 const RANK = { PUBLIC: 0, MEMBER: 1, EOC: 2 } as const;
 const COLORBY: { id: ColorBy; label: string; member?: boolean }[] = [
@@ -7,11 +12,21 @@ const COLORBY: { id: ColorBy; label: string; member?: boolean }[] = [
   { id: "population", label: "Population" },
   { id: "risk", label: "Risk" },
   { id: "tier", label: "Readiness tier", member: true },
-  { id: "early_action", label: "Early-action €", member: true },
+  { id: "early_action", label: "Early-action CHF", member: true },
 ];
 
 export function LayerPanel() {
   const meta = useStore((s) => s.meta)!;
+  const setSummaryPolygon = useStore((s) => s.setSummaryPolygon);
+  const [tracks, setTracks] = useState<{ name: string; year: number; feat: any }[]>([]);
+  useEffect(() => {
+    tracksOnce().then((fc) => setTracks(fc.features.map((f) => ({ name: (f.properties as any).name, year: (f.properties as any).year, feat: f }))))
+      .catch(() => setTracks([]));
+  }, []);
+  const useTrackBuffer = (t: { name: string; year: number; feat: any }) => {
+    const buffered = buffer(t.feat, TRACK_BUFFER_KM, { units: "kilometers" }) as any;
+    if (buffered?.geometry) setSummaryPolygon(buffered.geometry, `${t.name} ${t.year} track buffer (${TRACK_BUFFER_KM} km)`);
+  };
   const layerOn = useStore((s) => s.layerOn);
   const toggleLayer = useStore((s) => s.toggleLayer);
   const tier = useStore((s) => s.tier);
@@ -65,6 +80,16 @@ export function LayerPanel() {
         <button className="link" style={{ marginLeft: 4 }} onClick={() => (window as any).__startDraw?.()}>draw a polygon</button>
         <div style={{ marginTop: 2 }}>double-click to finish the polygon.</div>
       </div>
+      {tracks.length > 0 && (
+        <div style={{ marginTop: 6 }}>
+          <div style={{ fontSize: 12, color: "var(--muted)" }}>Or a historical track buffer ({TRACK_BUFFER_KM} km):</div>
+          <div className="colorby">
+            {tracks.map((t) => (
+              <button key={t.name + t.year} onClick={() => useTrackBuffer(t)}>{t.name} {t.year}</button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="src-tag" style={{ marginTop: 10 }}>
         Basemap: {online ? "live (OpenFreeMap)" : "offline fallback"} · baseline v{meta.version}

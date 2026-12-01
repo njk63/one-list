@@ -40,8 +40,8 @@ export function Topbar() {
         Illustrative scenario · fictional storm · no organization has committed to these figures
       </span>
       <div className="seg" title="Access tier — hides or reveals Member/EOC fields and layers">
-        {(["PUBLIC", "MEMBER", "EOC"] as const).map((t) => (
-          <button key={t} className={tier === t ? "on" : ""} onClick={() => setTier(t)}>{t[0] + t.slice(1).toLowerCase()}</button>
+        {([["PUBLIC", "Public"], ["MEMBER", "Member"], ["EOC", "EOC"]] as const).map(([t, label]) => (
+          <button key={t} className={tier === t ? "on" : ""} onClick={() => setTier(t)}>{label}</button>
         ))}
       </div>
       <a href="/about" className="pill">About</a>
