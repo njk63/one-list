@@ -31,7 +31,7 @@ export function Projector() {
           <span className="proj-color" style={{ color: f.color === "YELLOW" ? "#111" : "#fff" }}>{f.color} · {BAND[f.color]}</span>
           <span className="proj-h" style={{ color: f.color === "YELLOW" ? "#111" : "#fff" }}>{fmtH(f.hMinus)} · Cat {f.category}</span>
         </div>
-        {round && <div className="proj-round">Round {round.n}/4</div>}
+        {round && <div className="proj-round">{Number.isInteger(round.n) ? `Round ${round.n}/4` : "Landfall"}</div>}
         {snap.clock.frozen && <div className="proj-frozen">PLATFORM FROZEN · network down</div>}
       </div>
 
