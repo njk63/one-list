@@ -7,7 +7,7 @@ import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   loadScenario, initGame, advanceTo, applyAction, fireInject, frameOf, score, todayBaseline,
-  botTick, shipmentVerification, seedDiscrepancyDemo, type GameState, type GameAction, type Scenario, type BotMode,
+  botTick, shipmentVerification, shipmentStatusWords, seedDiscrepancyDemo, type GameState, type GameAction, type Scenario, type BotMode,
 } from "@one-list/shared";
 import { ROOT } from "./db.js";
 import { readFileSync, existsSync } from "node:fs";
@@ -107,7 +107,7 @@ export class GameRoom {
       shipments: this.st.shipments.map((s) => ({
         id: s.id, actor: s.actor, ownerRole: s.ownerRole, commodity: s.commodity, qty: s.qty,
         from: s.fromSiteId, to: s.toSiteId, status: s.status, receivedQty: s.receivedQty,
-        verification: shipmentVerification(this.st, s),
+        verification: shipmentVerification(this.st, s), statusWords: shipmentStatusWords(this.st, s),
       })),
       roles: this.scn.roles,
       sites: this.scn.sites.map((s) => ({ id: s.id, name: s.name, kind: s.kind, actor: s.actor, role: s.role, municipality: s.municipality })),

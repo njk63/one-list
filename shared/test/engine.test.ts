@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadScenario } from "../src/scenario.js";
-import { initGame, advanceTo, fireInject, applyAction, seedDiscrepancyDemo, shipmentVerification, type GameState, type Shipment } from "../src/game/engine.js";
+import { initGame, advanceTo, fireInject, applyAction, seedDiscrepancyDemo, shipmentVerification, shipmentStatusWords, type GameState, type Shipment } from "../src/game/engine.js";
 import { runHeadlessGame } from "../src/game/runner.js";
 import { score, todayBaseline } from "../src/game/scoring.js";
 
@@ -277,6 +277,14 @@ describe("test 13 · Red-rule hold then H0 judgement (R23, §8.3)", () => {
     st.shipments.push(mk({ id: "HT", status: "held", heldAt: coords("CRM-CHI") })); // TS-force zone, not core
     advanceTo(st, st.landfallGameT + 0.01);
     expect(st.shipments.find((s) => s.id === "HT")!.status).toBe("held");
+  });
+  it("R26: a held truck keeps its Confirmed badge and reads its status in words", () => {
+    const st = initGame(scn);
+    const out = mk({ id: "HO", status: "held", heldAt: coords("WM-MEX-DC") }); // outside the zone (CDMX)
+    expect(shipmentVerification(st, out)).toBe("Confirmed"); // not "Stale"
+    expect(shipmentStatusWords(st, out)).toBe("Held outside the zone, H-6");
+    const inz = mk({ id: "HI", status: "held", heldAt: coords("CRM-CHI") }); // TS-force zone
+    expect(shipmentStatusWords(st, inz)).toBe("Held in the zone, H-6");
   });
 });
 

@@ -525,13 +525,34 @@ function doLogReceipt(st: GameState, a: GameAction): ActionResult {
 export function shipmentVerification(st: GameState, sh: Shipment, graceH = RECEIPT_GRACE_H): string {
   if (sh.status === "in_transit") return "Confirmed";
   if (sh.status === "stranded") return "Disputed";
-  if (sh.status === "held") return "Stale"; // stopped in place under the Red rule
+  // A held truck keeps its existing (Confirmed) badge — the dispatch is real; it
+  // stopped in place. Its situation is shown in words via shipmentStatusWords (R26).
+  if (sh.status === "held") return "Confirmed";
   if (sh.receivedQty != null) {
     if (sh.receiverVerdict === "rejected") return "Disputed";
     return sh.receivedQty === sh.qty ? "Corroborated" : "Disputed";
   }
   if (sh.status === "arrived") return (sh.arriveT != null && st.t >= sh.arriveT + graceH) ? "Unverified" : "Confirmed";
   return "Estimated";
+}
+
+// Plain-language shipment status (R26). For a held truck this reads e.g. "Held
+// outside the zone, H-6" rather than leaning on the badge (which stays its real
+// verification level). Separate from the badge vocabulary on purpose.
+export function shipmentStatusWords(st: GameState, sh: Shipment): string {
+  switch (sh.status) {
+    case "held": {
+      const at = sh.heldAt;
+      const inZone = at ? zoneOf(st.scn, at.lat, at.lon).inZone : false;
+      return `Held ${inZone ? "in" : "outside"} the zone, H-6`;
+    }
+    case "in_transit": return "In transit";
+    case "arrived": return sh.receivedQty != null ? "Received" : "Delivered, unverified";
+    case "stranded": return sh.blockedRoad ? "Stranded (blocked road)" : "Stranded in the zone";
+    case "loading": return "Loading";
+    case "cancelled": return "Cancelled";
+    default: return sh.status;
+  }
 }
 
 // R7 extra-bank demo: "company logs 40, Cruz Roja logs 28" — one Control button.
