@@ -11,36 +11,40 @@ One milestone per session. Update this file before ending every session (see CLA
 | M3 | Action engine + presenter + Review | ✅ Done |
 | M4 | Team-run Control | ✅ Done |
 
-**ALL M1–M4 DONE + Review rounds 2 (R3–R11, Q4) and 3 (R12–R16) DONE.** (M5–M8 optional per the lean plan.)
+**ALL M1–M4 DONE + Review rounds 2 (R3–R11, Q4), 3 (R12–R16), 4 (R17–R18) DONE.** (M5–M8 optional.)
 
-**Resume note (for a fresh session)**: everything through M4 + REVIEW.md round-2 (R3–R11) and round-3
-(R12–R16) + Answer Q4 are done, committed one-per-item, and pushed. 26/26 Vitest pass; Playwright
-verify-m4 / verify-action / verify-control / verify-map all pass. Next review notes (if any) land in
-`docs/REVIEW.md`; fix OPEN items first. Process unchanged: questions → `docs/QUESTIONS.md` (+`// Q<n>`),
-commit/push small+often, no loops/wakeups.
+**Resume note (for a fresh session)**: everything through M4 + REVIEW.md round-2 (R3–R11), round-3
+(R12–R16), round-4 (R17–R18) + Answer Q4 are done, committed one-per-item, and pushed. 30/30 Vitest
+pass; Playwright verify-m4 / verify-action / verify-control / verify-map all pass. Next review notes
+(if any) land in `docs/REVIEW.md`; fix OPEN items first. Process unchanged: questions →
+`docs/QUESTIONS.md` (+`// Q<n>`), commit/push small+often, no loops/wakeups.
 
 ---
 
-## Review round 3 — R12–R16 (2026-12-01, projector polish before Wed Dec 2)
+## Review round 4 — R17–R18 (2026-12-01)
 
-One commit per item, each Vitest + Playwright green before pushing. Shared web formatter in
-`web/src/format.ts`; engine changes in `shared/src/game/{engine,bots,scoring}.ts`.
+- **R17** (766344e): scoped the capacity clause (§8.1) to Home Depot's *undispatched* pledged generators
+  and tarps (GEN/NFI) only — never chainsaws. On INJ3 the engine opens a `RecallDecision` (targetUnits =
+  40% of the still-filed GEN/NFI pool), P1 gets a task-list widget to cancel which units
+  (`RECALL_CHOICE`), and if unresolved by the deadline the engine auto-adopts proportionally
+  (`RECALL_AUTOADOPTED`). 40% cut to unpledged store/DC stock unchanged. Pact-ideal pool is 0 (goods
+  already out by H-18) → recalled 0, pledges kept back to **100%**; regenerated `reference-run.json`.
+  +4 engine tests (30 total). This resolves the R16 judgment call.
+- **R18** (f058b44): pluralized unit words via one helper (`itemWords` in format.ts) — "1 pallet of
+  water" / "11 pallets of water", "1 generator" / "20 generators". Also wordified the EOC
+  "Requests pending" offer line.
 
-- **R12** (27b2ab9): one shared `fmtH()` rounds game time to whole hours ("H-7") — killed the
-  "H-6.8000…" float noise on /projector, Control, the role Glance strip, The List, ticker, /log.
-- **R13** (fc3d705): ticker renders plain-language sentences via `fmtEvent()` (not raw JSON). Engine
-  `reject()` logs one REJECTED per (actor, reason, color) + `rejectedKeys`; bots memoize a rejected
-  dispatch per color/destination (`botDispatch`) so they stop retrying. +1 test (26 total).
-- **R14** (e4e7373): The List, task-list commitments, EOC "late", Offers panel read as words — owner,
-  item, qty+unit, site name, badge, time ("Walmart de México moved 40 pallets of food → Cruz Roja
-  Staging Chilpancingo · Confirmed"; "Home Depot Mexico: 60 chainsaws → Cruz Roja Warehouse Acapulco").
-  `pledgeLabel`/`qtyItem`/`eventKind` in format.ts; dropped dead `kindLabel`/`detail`.
-- **R15** (cc6b70a): RED round carries n=3.5 → the projector header now shows "Landfall", not
-  "Round 3.5/4" (integer rounds keep "Round N/4").
-- **R16** (3c04f88): capacity recall (INJ3) now reduces pledges kept — engine tracks `recalledPledgeQty`,
-  firePledge fires the reduced qty, `score()` exposes `pledgesRecalledUnits`. Projector + Control show
-  "recalled (capacity clause): 24 units" under Pledges kept. Reference run 100% → 96%; regenerated
-  `data/reference-run.json` (83% / 0% / stranded 3 / pledges 96% / recalled 24).
+## Review round 3 — R12–R16 (2026-12-01, projector polish) — condensed; see git 27b2ab9…3c04f88
+
+One commit per item, Vitest + Playwright green each. Shared web formatter `web/src/format.ts`.
+
+- **R12** (27b2ab9): one `fmtH()` rounds game time to whole hours ("H-7") — killed "H-6.8000…" float
+  noise everywhere. **R13** (fc3d705): ticker → plain-language `fmtEvent()`; engine logs one REJECTED
+  per (actor, reason, color); bots memoize rejected dispatches (`botDispatch`) so they stop retrying.
+- **R14** (e4e7373): The List, task-list commitments, EOC "late", Offers read as words (owner · item ·
+  qty+unit · site · badge · time) via `pledgeLabel`/`qtyItem`/`eventKind`. **R15** (cc6b70a): RED round
+  (n=3.5) shows "Landfall", not "Round 3.5/4". **R16** (3c04f88): superseded by R17 — the capacity
+  recall now only touches GEN/NFI (was any commodity incl. chainsaws).
 
 ---
 
