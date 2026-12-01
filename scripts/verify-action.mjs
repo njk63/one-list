@@ -1,0 +1,23 @@
+import { chromium } from "playwright";
+const b = await chromium.launch();
+const p = await b.newContext().then(c=>c.newPage());
+p.on("console", m => m.type()==="error" && console.log("  err:", m.text()));
+await p.goto("http://localhost:8080/", { waitUntil: "domcontentloaded" });
+await p.waitForFunction(() => window.__mapReady === true, { timeout: 25000 });
+// click Action
+await p.getByRole("button", { name: "Action", exact: true }).click();
+// wait for timeline to build + overlays
+await p.waitForFunction(() => { try { return window.__map.getSource("act-shelters")?._data?.features?.length > 0; } catch { return false; } }, { timeout: 20000 });
+// step forward ~20 frames to get storm moving + shipments
+for (let i=0;i<22;i++) await p.getByRole("button", { name: "Next" }).click();
+await p.waitForTimeout(600);
+const r = await p.evaluate(() => {
+  const m = window.__map;
+  const q = (l) => { try { return m.queryRenderedFeatures({layers:[l]}).length; } catch { return -1; } };
+  return { impact: q("act-impact"), shelters: q("act-shelters"), ship: q("act-ship"), storm: (()=>{try{return m.getSource("act-storm")._data?.geometry?1:0}catch{return -1}})(), track: q("act-track-line") };
+});
+console.log("Action overlays:", JSON.stringify(r));
+const ok = r.impact>0 && r.shelters>0 && r.storm>0 && r.track>0;
+console.log(ok ? "ACTION RENDER PASS" : "ACTION RENDER FAIL");
+await b.close();
+process.exit(ok?0:1);

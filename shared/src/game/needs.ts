@@ -40,7 +40,7 @@ export function computeNeeds(scn: Scenario, category: number, occupancyMult: Rec
   return out;
 }
 
-export interface MuniImpact { code: string; name: string; affected: number; ratio: number; band: "Low" | "Moderate" | "High" | "Severe" }
+export interface MuniImpact { code: string; name: string; lat: number; lon: number; affected: number; ratio: number; band: "Low" | "Moderate" | "High" | "Severe" }
 
 // §9.1 AI-layer impact estimate per municipality (deterministic, documented).
 export function computeImpact(scn: Scenario, category: number): MuniImpact[] {
@@ -59,6 +59,6 @@ export function computeImpact(scn: Scenario, category: number): MuniImpact[] {
     else ratio = 0.05 * catScale * Math.max(0, 1 - (best - rTS) / 150);
     const affected = Math.round(m.population * ratio * (0.6 + 0.4 * m.vulnerability));
     const band = ratio >= 0.4 ? "Severe" : ratio >= 0.2 ? "High" : ratio >= 0.08 ? "Moderate" : "Low";
-    return { code: m.code, name: m.name, affected, ratio: +ratio.toFixed(3), band };
+    return { code: m.code, name: m.name, lat: m.lat, lon: m.lon, affected, ratio: +ratio.toFixed(3), band };
   });
 }

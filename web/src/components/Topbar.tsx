@@ -4,6 +4,7 @@ import { sitesOnce } from "../api";
 
 export function Topbar() {
   const mode = useStore((s) => s.mode);
+  const setMode = useStore((s) => s.setMode);
   const tier = useStore((s) => s.tier);
   const setTier = useStore((s) => s.setTier);
   const select = useStore((s) => s.select);
@@ -27,10 +28,10 @@ export function Topbar() {
   return (
     <div className="topbar">
       <div className="brand">One List <small>regional readiness map</small></div>
-      <div className="seg" title="Modes (Action & Review arrive in M3)">
-        <button className={mode === "explore" ? "on" : ""}>Explore</button>
-        <button disabled>Action</button>
-        <button disabled>Review</button>
+      <div className="seg" title="Explore · Action (run Delta-26) · Review (replay)">
+        <button className={mode === "explore" ? "on" : ""} onClick={() => setMode("explore")}>Explore</button>
+        <button className={mode === "action" ? "on" : ""} onClick={() => setMode("action")}>Action</button>
+        <button className={mode === "review" ? "on" : ""} onClick={() => setMode("review")}>Review</button>
       </div>
       <form onSubmit={search}>
         <input type="search" placeholder="Search place, organization, site ID…" value={q} onChange={(e) => setQ(e.target.value)} />

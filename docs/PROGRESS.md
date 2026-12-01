@@ -8,8 +8,8 @@ One milestone per session. Update this file before ending every session (see CLA
 |---|---|---|
 | M1 | Regional baseline data | ✅ Done (+ gap fixes) |
 | M2 | Explore map | ✅ Done (+ fixes) |
-| M3 | Action engine + presenter + Review | 🔵 Next |
-| M4 | Team-run Control | ⬜ |
+| M3 | Action engine + presenter + Review | ✅ Done |
+| M4 | Team-run Control | 🔵 Next |
 
 **Resume note (for a fresh session)**: M1+M2 done & pushed. M2 fix list (Nick's 2:55am msg, 8 items)
 applied. Autopilot through M4: finish M2 fixes → M3 (lean plan + minimal AI layer §9.1/§9.2) → M4 (+/cards).
@@ -32,8 +32,25 @@ bots finish a headless game with scores. M4 done = 4-round game from /control, n
   Headless runner + `scripts/reference-run.ts` → `data/reference-run.json`. **Reference run: pact 83% /
   today 0% before landfall, stranded 3, pledges kept 100%.** **Vitest: 14 tests pass — acceptance 1, 2,
   3, 4, 6.** (`npm test`)
-- **M3e**: web Action mode + AI layer (§9.1/§9.2) + Step/Auto-play + Review. Next.
+- **M3e ✅ (web Action mode)**: `shared/src/game/timeline.ts` builds a deterministic playback timeline
+  (the pact-ideal reference run) client-side from `/api/scenario/delta26`. Topbar Explore/Action/Review
+  switch; `web/src/action/` (useAction controller + ActionBar). Map overlays update per frame:
+  **§9.1 impact bubbles (AI-layer violet tag, toggleable)**, shelter coverage pins (red→green),
+  moving shipment dots, storm position + forecast track. Bottom bar: color timeline, Step / Auto-play /
+  scrub, **§9.2 needs AI-draft → EOC-approved** status, score strip (shelter needs met now + before
+  landfall **pact vs today**, stranded, pledges, duplicates), inject banners, illustrative badge.
+  Review loads the run paused at landfall. **Headless-verified (Playwright)**: impact/shelters/shipments/
+  storm/track all render in Action mode (`scripts/verify-action.mjs`).
+- **M3 done gate met**: acceptance tests 2,3,4,6 pass + bots finish a headless game with scores.
 - Q4 (approx FETCH municipality pops), Q5 (reference-run target coverage 82%) logged.
+
+**Review items addressed**: R1 (8 M2 fixes + Playwright verify) — c39cdde; R2 (commit now) — c39cdde/debb145.
+
+**Resume note**: M1–M3 done & pushed. Next = **M4** (team-run Control, no phones): `/control` (clock,
+injects, freeze, act-as-role, editor, reset, export), `/projector`, coordination records + verification
+badges + `/log`, actor task lists, EOC board, + the printable `/cards` (lean plan). Engine + scenario +
+timeline already exist in `shared/src/game`. M4 done = full 4-round game from /control, no phones, every
+action logged.
 
 ## M2 fixes (2026-12-01, autopilot)
 

@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { Meta } from "./types";
+import type { Timeline } from "@one-list/shared";
 
 export type Tier = "PUBLIC" | "MEMBER" | "EOC";
 export type Mode = "explore" | "action" | "review";
@@ -27,6 +28,12 @@ interface State {
   summaryPolygon: GeoJSON.Polygon | GeoJSON.MultiPolygon | null;
   summaryLabel: string | null;        // e.g. "Julia 2022 track buffer (150 km)"
   view: View;
+  // Action mode (scenario playback)
+  timeline: Timeline | null;
+  frameIdx: number;
+  playing: boolean;
+  speed: number;                      // frames advanced per tick
+  aiLayerOn: boolean;                 // §9.1/§9.2 AI layer visibility
   setMeta: (m: Meta) => void;
   setError: (e: string) => void;
   setMode: (m: Mode) => void;
@@ -40,6 +47,12 @@ interface State {
   setSummaryPolygon: (p: GeoJSON.Polygon | GeoJSON.MultiPolygon | null, label?: string | null) => void;
   clearSummary: () => void;
   setView: (v: View) => void;
+  setTimeline: (t: Timeline | null) => void;
+  setFrame: (i: number) => void;
+  step: (d: number) => void;
+  togglePlay: () => void;
+  setSpeed: (s: number) => void;
+  toggleAiLayer: () => void;
 }
 
 const DEFAULT_LAYERS = {
@@ -90,6 +103,7 @@ export const useStore = create<State>((set, get) => {
     showAdmin2: init.showAdmin2 ?? false, basemapOnline: true,
     selection: init.selection ?? null, summaryCountries: [], summaryPolygon: null, summaryLabel: null,
     view: init.view ?? { ...DEFAULT_VIEW },
+    timeline: null, frameIdx: 0, playing: false, speed: 1, aiLayerOn: true,
     setMeta: (m) => set({ meta: m, loaded: true }),
     setError: (e) => set({ error: e }),
     setMode: (m) => set({ mode: m }),
@@ -106,5 +120,11 @@ export const useStore = create<State>((set, get) => {
     setSummaryPolygon: (poly, label = null) => set({ summaryPolygon: poly, summaryLabel: label, summaryCountries: [], selection: poly ? { type: "summary" } : null }),
     clearSummary: () => set({ summaryCountries: [], summaryPolygon: null, summaryLabel: null }),
     setView: (v) => { set({ view: v }); sync(); },
+    setTimeline: (t) => set({ timeline: t, frameIdx: 0, playing: false }),
+    setFrame: (i) => set((s) => ({ frameIdx: s.timeline ? Math.max(0, Math.min(s.timeline.frames.length - 1, i)) : 0 })),
+    step: (d) => set((s) => ({ frameIdx: s.timeline ? Math.max(0, Math.min(s.timeline.frames.length - 1, s.frameIdx + d)) : 0, playing: false })),
+    togglePlay: () => set((s) => ({ playing: !s.playing })),
+    setSpeed: (sp) => set({ speed: sp }),
+    toggleAiLayer: () => set((s) => ({ aiLayerOn: !s.aiLayerOn })),
   };
 });

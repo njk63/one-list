@@ -2,7 +2,7 @@
 // small read API over the baseline SQLite DB, plus PIN-protected /admin edits.
 // No runtime network calls (basemap tiles are fetched by the browser directly).
 import express from "express";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ROOT, getMeta, getSitesGeoJSON, getCountry, upsertSite, getVersions } from "./db.js";
 
@@ -19,6 +19,16 @@ app.get("/api/country/:code", (req, res) => {
   return c ? res.json(c) : res.status(404).json({ error: "country not found" });
 });
 app.get("/api/versions", (_req, res) => res.json(getVersions()));
+// Scenario JSON for Action mode (the engine runs client-side; deterministic).
+app.get("/api/scenario/:id", (req, res) => {
+  const file = join(ROOT, "data", `scenario-${req.params.id}.json`);
+  if (!existsSync(file)) return res.status(404).json({ error: "scenario not found" });
+  res.type("json").send(readFileSync(file, "utf8"));
+});
+app.get("/api/reference-run", (_req, res) => {
+  const file = join(ROOT, "data", "reference-run.json");
+  return existsSync(file) ? res.type("json").send(readFileSync(file, "utf8")) : res.status(404).json({ error: "not generated" });
+});
 
 // ── /admin write (PIN) — versioned edit (§12.1, /admin) ──────────────────────
 app.post("/api/admin/site", (req, res) => {

@@ -29,6 +29,11 @@ export async function fetchCountry(code: string): Promise<CountryDetail> {
   if (!r.ok) throw new Error("country load failed");
   return r.json();
 }
+export async function fetchScenario(id: string): Promise<unknown> {
+  const r = await fetch(`/api/scenario/${id}`);
+  if (!r.ok) throw new Error("scenario load failed");
+  return r.json();
+}
 export async function postAdminSite(pin: string, patch: Record<string, unknown>, author = "admin") {
   const r = await fetch("/api/admin/site", {
     method: "POST",

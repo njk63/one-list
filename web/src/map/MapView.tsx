@@ -176,8 +176,51 @@ export function MapView() {
         "circle-stroke-width": ["case", ["==", ["get", "inImpactZone"], true], 1.6, 0.6],
       } });
 
+    // ── Action-mode overlays (hidden until Action/Review) ─────────────────────
+    const empty = { type: "FeatureCollection", features: [] } as any;
+    m.addSource("act-track", { type: "geojson", data: empty });
+    m.addLayer({ id: "act-track-line", type: "line", source: "act-track", layout: { visibility: "none" },
+      paint: { "line-color": "#f87171", "line-width": 2, "line-dasharray": [2, 1] } });
+    m.addSource("act-impact", { type: "geojson", data: empty });
+    m.addLayer({ id: "act-impact", type: "circle", source: "act-impact", layout: { visibility: "none" },
+      paint: {
+        "circle-radius": ["interpolate", ["linear"], ["get", "affected"], 0, 6, 200000, 34],
+        "circle-color": ["match", ["get", "band"], "Severe", "#7f1d1d", "High", "#b45309", "Moderate", "#a16207", "#334155"],
+        "circle-opacity": 0.5, "circle-stroke-color": "#8B5CF6", "circle-stroke-width": 1.5,
+      } });
+    m.addSource("act-shelters", { type: "geojson", data: empty });
+    m.addLayer({ id: "act-shelters", type: "circle", source: "act-shelters", layout: { visibility: "none" },
+      paint: {
+        "circle-radius": 7,
+        "circle-color": ["interpolate", ["linear"], ["get", "coverage"], 0, "#DC2626", 0.5, "#EAB308", 1, "#16A34A"],
+        "circle-stroke-color": "#0b1220", "circle-stroke-width": 1.5,
+      } });
+    m.addSource("act-ship", { type: "geojson", data: empty });
+    m.addLayer({ id: "act-ship", type: "circle", source: "act-ship", layout: { visibility: "none" },
+      paint: {
+        "circle-radius": 4,
+        "circle-color": ["match", ["get", "actor"], "GOV", ACTOR_COLOR.GOV, "NGO", ACTOR_COLOR.NGO, "COMPANY", ACTOR_COLOR.COMPANY, "#fff"],
+        "circle-stroke-color": "#0b1220", "circle-stroke-width": 1,
+      } });
+    m.addSource("act-storm", { type: "geojson", data: empty });
+    m.addLayer({ id: "act-storm", type: "circle", source: "act-storm", layout: { visibility: "none" },
+      paint: { "circle-radius": 8, "circle-color": "#ef4444", "circle-stroke-color": "#fff", "circle-stroke-width": 2 } });
+
     // store admin2 features for lazy toggle
     (m as any)._areaById = areaById;
+  }
+
+  // explore-only layers toggled off during Action/Review
+  const EXPLORE_LAYERS = ["clusters", "cluster-count", "sites-pt", "pact-body", "admin2-fill"];
+  const ACTION_LAYERS = ["act-track-line", "act-impact", "act-shelters", "act-ship", "act-storm"];
+  function stormAtH(track: { lon: number; lat: number; h: number }[], h: number): [number, number] {
+    if (h <= track[0].h) return [track[0].lon, track[0].lat];
+    if (h >= track[track.length - 1].h) return [track[track.length - 1].lon, track[track.length - 1].lat];
+    for (let i = 0; i < track.length - 1; i++) {
+      const a = track[i], b = track[i + 1];
+      if (h >= a.h && h <= b.h) { const f = (h - a.h) / (b.h - a.h); return [a.lon + (b.lon - a.lon) * f, a.lat + (b.lat - a.lat) * f]; }
+    }
+    return [track[track.length - 1].lon, track[track.length - 1].lat];
   }
 
   // lazy-load admin-2 geometry the first time it's shown
@@ -333,6 +376,37 @@ export function MapView() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selection]);
+
+  // ── Action/Review overlay: toggle layers + push the current frame ──────────
+  const mode = useStore((s) => s.mode);
+  const timeline = useStore((s) => s.timeline);
+  const frameIdx = useStore((s) => s.frameIdx);
+  const aiLayerOn = useStore((s) => s.aiLayerOn);
+  useEffect(() => {
+    const m = mapRef.current; if (!m || !readyRef.current) return;
+    const vis = (id: string, v: boolean) => { if (m.getLayer(id)) m.setLayoutProperty(id, "visibility", v ? "visible" : "none"); };
+    const action = mode !== "explore";
+    if (!action) {
+      for (const id of ACTION_LAYERS) vis(id, false);
+      for (const id of ["clusters", "cluster-count", "sites-pt"]) vis(id, true);
+      applyAll(m);
+      return;
+    }
+    for (const id of ["clusters", "cluster-count", "sites-pt", "pact-body", "admin2-fill", "tracks-line", "tracks-label"]) vis(id, false);
+    for (const id of ACTION_LAYERS) vis(id, true);
+    vis("act-impact", aiLayerOn);
+    if (!timeline) return;
+    const f = timeline.frames[Math.min(frameIdx, timeline.frames.length - 1)];
+    const S = (id: string, data: any) => (m.getSource(id) as GeoJSONSource)?.setData(data);
+    S("act-track", { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: timeline.track.map((p) => [p.lon, p.lat]) } });
+    S("act-storm", { type: "Feature", properties: {}, geometry: { type: "Point", coordinates: stormAtH(timeline.track, f.hMinus) } });
+    S("act-impact", { type: "FeatureCollection", features: f.impact.map((mi) => ({ type: "Feature", properties: { affected: mi.affected, band: mi.band, name: mi.name }, geometry: { type: "Point", coordinates: [mi.lon, mi.lat] } })) });
+    S("act-shelters", { type: "FeatureCollection", features: f.shelters.map((s) => ({ type: "Feature", properties: { coverage: s.coverage, name: s.name }, geometry: { type: "Point", coordinates: [s.lon, s.lat] } })) });
+    S("act-ship", { type: "FeatureCollection", features: f.shipments.map((s) => ({ type: "Feature", properties: { actor: s.actor }, geometry: { type: "Point", coordinates: s.pos } })) });
+    // on first entry, frame the Guerrero theater
+    if ((m as any)._actFramed !== timeline.scenario) { (m as any)._actFramed = timeline.scenario; m.fitBounds([[-101.8, 16.5], [-98.9, 17.9]], { padding: 80, maxZoom: 8, duration: 600 }); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, timeline, frameIdx, aiLayerOn]);
 
   // outline shift-click summary countries
   useEffect(() => {
