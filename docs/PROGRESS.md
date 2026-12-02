@@ -99,22 +99,17 @@ admin vulnerability → NULL (was country INFORM copied down); map shades it at 
 
 ## Review rounds 2–4 — R3–R18 + Q4 (2026-12-01) — condensed; see git 679f4c4…f058b44
 
-**Round 2 (R3–R11, Q4)** built the full M4 coordination layer Q6 deferred: /projector live map, actor task
-list, `COMMIT_RESPONSE`, Offers + `ALLOCATE_OFFER`, two-party `LOG_RECEIPT` + 40/28, engine typed issues +
-map flags, EOC four columns, one badge vocabulary, G1-only OVERRIDE_COLOR; Q4 unsourced pops → null/n/a.
-**Round 3 (R12–R16)**: `fmtH()` whole hours; plain-language ticker/List/commitments (`fmtEvent`/
-`pledgeLabel`); "Landfall" label; R16 superseded by R17. **Round 4 (R17–R18)**: capacity clause scoped to
-Home Depot GEN/NFI with a choice widget; pluralized unit words. Skipped: Commitments Matrix, funder map,
-per-line AI review, hash chain.
-
----
+**R3–R11, Q4** built the full M4 coordination layer Q6 deferred: /projector live map, actor task list,
+`COMMIT_RESPONSE`, Offers + `ALLOCATE_OFFER`, two-party `LOG_RECEIPT` + 40/28, engine typed issues + map
+flags, EOC four columns, one badge vocabulary, G1-only OVERRIDE_COLOR; Q4 pops → null/n/a. **R12–R16** whole
+hours, plain-language ticker/List/commitments, "Landfall" label. **R17–R18** capacity clause scoped to Home
+Depot GEN/NFI with a choice widget + pluralized units. Skipped: Commitments Matrix, funder map, hash chain.
 
 ## M4 — Team-run Control (2026-12-01) — condensed
 
-- **Server-authoritative live game** (`server/src/game-room.ts` + Socket.IO): one room holds the shared
-  `GameState`; real-time clock, 4 injects, freeze/reset, bots-fill-seats; every action → engine → persisted
-  `runs/<id>.jsonl` (PIN-gated). Surfaces: **`/control`**, **`/projector`** (§10.1), **`/log`**, **`/cards`**.
-  Headless-verified (`verify-m4.mjs`/`verify-control.mjs`). Richer typed records built in review rounds 2–6.
+- **Server-authoritative live game** (`server/src/game-room.ts` + Socket.IO): shared `GameState`; real-time
+  clock, 4 injects, freeze/reset, bots-fill-seats; every action → engine → persisted `runs/<id>.jsonl`
+  (PIN-gated). Surfaces **`/control`**, **`/projector`** (§10.1), **`/log`**, **`/cards`**. Headless-verified.
 
 ## M3 — Action engine (2026-12-01) — condensed
 
