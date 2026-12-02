@@ -8,6 +8,8 @@ import { Control } from "./routes/Control";
 import { Log } from "./routes/Log";
 import { Projector } from "./routes/Projector";
 import { Cards } from "./routes/Cards";
+import { Join } from "./routes/Join";
+import { RolePage } from "./routes/RolePage";
 
 export function App() {
   const setMeta = useStore((s) => s.setMeta);
@@ -29,6 +31,8 @@ export function App() {
   if (path.startsWith("/log")) return <Log />;
   if (path.startsWith("/projector")) return <Projector />;
   if (path.startsWith("/cards")) return <Cards />;
+  if (path.startsWith("/join")) return <Join />;
+  if (path.startsWith("/role")) return <RolePage />;
 
   if (error) return <div className="page"><h2>Could not load the baseline</h2><p className="notice">{error}</p><p>Is the server running? (<code>npm run dev:server</code> on :8080)</p></div>;
   if (!loaded) return <div className="page"><p>Loading regional baseline…</p></div>;

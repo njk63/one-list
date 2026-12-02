@@ -22,6 +22,11 @@ export interface GameSnap {
   rounds: any[];
   injects: { id: string; title: string; text: string; round: number }[];
   injectsFired: string[];
+  requests?: any[];
+  needsReview?: Record<string, any>;
+  recallDecision?: any;
+  seats?: { entity: string; name: string }[];
+  lastLooked?: Record<string, number>;
 }
 
 interface GameState {
@@ -29,18 +34,32 @@ interface GameState {
   snap: GameSnap | null;
   connected: boolean;
   pin: string;
+  seat: string | null;                 // the entity this browser is seated as
   setPin: (p: string) => void;
   connect: () => void;
   control: (type: string, payload?: any) => Promise<{ ok: boolean; reason?: string; error?: string }>;
+  join: (entity: string, name: string) => Promise<{ ok: boolean; reason?: string }>;
+  leave: () => void;
+  looked: () => void;
+  // A seated player's action: always as their own entity (the server re-checks).
+  playerAct: (type: string, payload?: any) => Promise<{ ok: boolean; reason?: string }>;
 }
 
+const SEAT_KEY = "puente.seat", NAME_KEY = "puente.name";
+
 export const useGame = create<GameState>((set, get) => ({
-  socket: null, snap: null, connected: false, pin: "",
+  socket: null, snap: null, connected: false, pin: "", seat: null,
   setPin: (p) => set({ pin: p }),
   connect: () => {
     if (get().socket) return;
     const socket = io({ transports: ["websocket", "polling"] });
-    socket.on("connect", () => set({ connected: true }));
+    socket.on("connect", () => {
+      set({ connected: true });
+      // Re-claim a saved seat after a reload/reconnect (the server ties seats to
+      // the socket, so a fresh socket must re-join). MERGE-PLAN "Joining".
+      const saved = sessionStorage.getItem(SEAT_KEY);
+      if (saved) socket.emit("join", { entity: saved, name: sessionStorage.getItem(NAME_KEY) ?? "" }, (r: any) => { if (r?.ok) set({ seat: saved }); });
+    });
     socket.on("disconnect", () => set({ connected: false }));
     socket.on("state", (snap: GameSnap) => set({ snap }));
     set({ socket });
@@ -51,5 +70,25 @@ export const useGame = create<GameState>((set, get) => ({
     const { socket, pin } = get();
     if (!socket) return resolve({ ok: false, error: "not connected" });
     socket.emit("control", { pin, type, payload }, (r: any) => resolve(r ?? { ok: true }));
+  }),
+  join: (entity, name) => new Promise((resolve) => {
+    const { socket } = get();
+    if (!socket) return resolve({ ok: false, reason: "not connected" });
+    socket.emit("join", { entity, name }, (r: any) => {
+      if (r?.ok) { sessionStorage.setItem(SEAT_KEY, entity); sessionStorage.setItem(NAME_KEY, name ?? ""); set({ seat: entity }); }
+      resolve(r ?? { ok: false });
+    });
+  }),
+  leave: () => {
+    const { socket } = get();
+    socket?.emit("leave");
+    sessionStorage.removeItem(SEAT_KEY); sessionStorage.removeItem(NAME_KEY);
+    set({ seat: null });
+  },
+  looked: () => get().socket?.emit("looked"),
+  playerAct: (type, payload) => new Promise((resolve) => {
+    const { socket, seat } = get();
+    if (!socket || !seat) return resolve({ ok: false, reason: "not seated" });
+    socket.emit("playerAct", { type, actor: seat, payload }, (r: any) => resolve(r ?? { ok: false }));
   }),
 }));

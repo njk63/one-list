@@ -10,6 +10,14 @@ import { haversineKm, zoneOf } from "./geo.js";
 export type BotMode = "policy" | "pact-ideal";
 const SHELTER_C = ["GEN", "WAT", "NFI", "FOD", "HYG"]; // GEN/NFI first: fewer pallets, high value
 
+// Bots only play UNCLAIMED entities (MERGE-PLAN "bots for unclaimed entities"): a
+// seat a person has taken is left entirely to them. claimedSeats is empty in the
+// headless reference run, so this is a no-op there.
+function botAct(st: GameState, action: GameAction) {
+  if (st.claimedSeats.has(action.actor)) return { ok: false, reason: "seat claimed by a player" };
+  return applyAction(st, action);
+}
+
 // R20: never send a truck into the impact zone when it can't arrive before H-6
 // (it would strand at landfall); hold the goods at staging instead. Destinations
 // outside the TS-force zone are always fine.
@@ -27,6 +35,7 @@ function safeToDispatch(st: GameState, fromId: string, toId: string): boolean {
 // actor + color + destination + commodity, so a new color retries afresh.
 const botSkip = new WeakMap<GameState, Set<string>>();
 function botDispatch(st: GameState, action: GameAction) {
+  if (st.claimedSeats.has(action.actor)) return; // player-owned seat (bots skip)
   if (!safeToDispatch(st, action.payload.fromSiteId, action.payload.toSiteId)) return; // hold at staging (R20)
   const memo = botSkip.get(st) ?? (() => { const s = new Set<string>(); botSkip.set(st, s); return s; })();
   const key = `${action.actor}|${st.color}|${action.payload.toSiteId}|${action.payload.commodity}`;
@@ -62,22 +71,22 @@ function lastMile(st: GameState) {
 }
 
 export function botTick(st: GameState, mode: BotMode) {
-  if (!st.needsApproved) applyAction(st, { type: "APPROVE_NEEDS", actor: "G1" });
+  if (!st.needsApproved) botAct(st, { type: "APPROVE_NEEDS", actor: "G1" });
   // waivers activate at Yellow (pre-drafted); pact-ideal issues them early at Green
   if (!st.waiversActive && (st.color === "YELLOW" || (mode === "pact-ideal" && st.color === "GREEN")))
-    applyAction(st, { type: "ISSUE_WAIVER", actor: "G4" });
+    botAct(st, { type: "ISSUE_WAIVER", actor: "G4" });
 
   if (mode === "pact-ideal") {
     // release Yellow-color pledges early at Green
     if (st.color === "GREEN") for (const p of st.scn.pledges)
       if (p.releaseColor === "YELLOW" && st.pledges[p.id]?.status === "filed")
-        applyAction(st, { type: "RELEASE_PLEDGE", actor: p.company, payload: { pledgeId: p.id } });
+        botAct(st, { type: "RELEASE_PLEDGE", actor: p.company, payload: { pledgeId: p.id } });
     // secure in-zone warehouses at Orange (cuts landfall loss)
     if (COLOR_RANK[st.color] >= COLOR_RANK.ORANGE) for (const s of st.scn.sites)
       if (s.actor === "NGO" && s.kind === "warehouse" && !st.securedWarehouses.has(s.id))
-        applyAction(st, { type: "SECURE_WAREHOUSE", actor: s.role ?? "N1", payload: { siteId: s.id } });
+        botAct(st, { type: "SECURE_WAREHOUSE", actor: s.role ?? "N1", payload: { siteId: s.id } });
     // accept negotiation if a routing order is live
-    if (st.routingOrder && !st.routingDecision) applyAction(st, { type: "ROUTING_DECISION", actor: "G1", payload: { decision: "negotiate" } });
+    if (st.routingOrder && !st.routingDecision) botAct(st, { type: "ROUTING_DECISION", actor: "G1", payload: { decision: "negotiate" } });
     // modest extra: top up CRM-CHI from DCs to close the pre-landfall gap (before Orange)
     if (st.color === "GREEN" || st.color === "YELLOW") topUpFromDCs(st);
   }

@@ -29,37 +29,40 @@ checkpoints. Puente demo source extracted at ../puente-demo (read-only, for layo
   the selected pill calls `setSummaryPolygon(null)` (clears corridor + closes sheet); Escape handler in
   `Explore` clears selection+summary; × close already clears. New `scripts/verify-storms.mjs` (select →
   corridor+sheet present; deselect → both gone) PASSES. Step 0 done.
+- **Step 1 — /join + seats + permissions + engine additions** (48/48 Vitest; `verify-join` passes). New
+  `shared/src/roles.ts` = Puente role model (5 groups → 11 joinable entities G1/G4/G3·P1/P2/P3·P4·N1–N4;
+  Big Screen→/projector; L1/L2 bots-only) + `canActAs`. Server: `GameRoom.seats`/`socketSeat`, `claim`/
+  `releaseSocket`/`playerAct` (server rejects acting as another entity), `disconnect` frees the seat,
+  reset frees all; sockets `join`/`leave`/`looked`/`playerAct`; snapshot adds seats/requests/needsReview/
+  lastLooked. Bots gated on `st.claimedSeats` (inert in headless run → reference numbers unchanged).
+  **Engine additions** (engine.ts): Requests (`POST_REQUEST`/`ANSWER_REQUEST`, deadline + default-on-
+  timeout via `REQ_AUTOADOPT`; reallocation = a Request type P4→G1); per-owner draft review
+  (`REVIEW_NEEDS` approve/flag); `HOLD_COLOR`/`RELEASE_HOLD` (G1-only; pauses auto-advance, catches up on
+  release; frame exposes `held`/`heldColor`); since-you-last-looked (`lastLooked`+`markLooked`). Web:
+  `/join` + minimal `/role` shell (full demo shell=step 2, Home=step 3) + gameStore `seat`/`join`/
+  `playerAct` with sessionStorage re-claim. Deferred to step 2/3: map role-lens rendering, digest UI,
+  wordmark→role nav.
 
 ---
 
-## Restyle review — R27–R37 (2026-12-01)
+## Restyle review R27–R37 + DESIGN.md restyle (2026-12-01) — condensed; see git 13b2b7f…39392c4
 
-Polish against DESIGN.md + the mockups, one commit each; all in the UI, no engine/test changes.
-**R27/R34/R37**: projector list is a fixed region (rail = scores·list·legend stacked), 2 newest rows, each
-sentence full-width ≤2 lines with badge·time·source **under** it, never overlapping legend/timeline
-(verified Next round ×3, bots on). **R28**: AI impact as shaded admin-2 municipality polygons (4 violet
-steps) via `map/impact.ts`, projector + Scenario; class from §9.1 `ratio` so n/a-pop munis still shade.
-**R29**: projector framing (-100.25, 15.95, z6.75) + numbered track-point labels. **R36**: forecast cone
-widens toward the future (shared `map/cone.ts`, projector + Scenario; past track dotted, no cone over it).
-**R30**: natural list/ticker sentences, no arrows/dots. **R31**: Explore region framing, note in the
-shade-by panel, Companies split by brand (DCs/plants Public). **R32/R35**: Control + rail in words/sentence
-case — no codes/all-caps/emoji (issue text names commodity+destination, inject names in run of show,
-"Category 4", "Signal is now Orange", "Pact members only", full role names). **R33**: WCAG-AA contrast.
-
-## Restyle to DESIGN.md (2026-12-01) — condensed; see git 13b2b7f…82ac46d. 7-step build order: tokens+fonts · shared `components/design.tsx` · graphite `map/basemap.ts` · Explore floating rail/sheet/bottom bar + Explore/Scenario split · projector mockup · Control three columns.
+Polish against DESIGN.md + mockups, one commit each, UI-only. Projector list fixed region (scores·list·
+legend, 2 rows, meta under sentence, no overlap, verified ×3 bots); AI impact as 4-step admin-2 violet
+polygons (`map/impact.ts`); projector framing + track labels; cone widens to the future (`map/cone.ts`);
+natural sentences; Explore region framing, Companies split by brand (DCs/plants Public); Control/rail in
+words/sentence case (no codes/all-caps/emoji); WCAG-AA contrast. The restyle itself (git 13b2b7f…82ac46d):
+tokens+fonts · shared `components/design.tsx` · graphite `map/basemap.ts` · Explore floating rail/sheet/
+bottom bar + Explore/Scenario split · projector mockup · Control three columns.
 
 ---
 
 ## Review round 8 — R24–R26 (2026-12-01) — condensed; see git 52d1a0d…0e477ed
 
-**R24** (0e477ed): `scripts/fetch-homedepot-mx.ts` — focused Overpass query for Home Depot Mexico (brand
-Q864407), 60s timeout + endpoint fallback + dedup, wired into `fetch:all`; ~117 stores when Overpass is up
-but it was overloaded → failed gracefully, baseline unchanged (re-run to populate, Pending). **R25**
-(e388cf8): admin vulnerability → NULL (was the country INFORM value copied down); map shades vulnerability
-at country level, municipalities n/a. **R26** (52d1a0d): held truck keeps its Confirmed badge (not Stale);
-`shipmentStatusWords` reads "Held outside/in the zone, H-6".
-
----
+**R24** (0e477ed): `scripts/fetch-homedepot-mx.ts` focused Overpass query for Home Depot Mexico (brand
+Q864407, timeout+fallback+dedup, ~117 stores when up; failed gracefully → Pending re-run). **R25** (e388cf8):
+admin vulnerability → NULL (was country INFORM copied down); map shades it at country level, munis n/a.
+**R26** (52d1a0d): held truck keeps its Confirmed badge (not Stale); words "Held outside/in the zone, H-6".
 
 ## Workshop hosting (R22)
 
@@ -68,23 +71,13 @@ at country level, municipalities n/a. **R26** (52d1a0d): held truck keeps its Co
   live session** (a push redeploys/resets). **Backup (no network)**: `npm start` on the Control laptop, drag
   the `/projector` window onto the projector.
 
-## Review rounds 6–7 — R21–R23 (2026-12-01) — condensed; see git d5d6830…081ae2d
+## Review rounds 5–7 — R19–R23 (2026-12-01) — condensed; see git abd97dc…081ae2d
 
-**R21** (d5d6830): H0 stranding follows §8.3/§8.6(3) strictly — stranded only if (A) position OR destination
-is in the **core** zone and not arrived (`shipmentPos`; removed plain inZone), or (B) stopped by a blocked
-road in the TS-force zone. **R22** (1597deb): Render `plan: free` + GET `/api/health` keep-alive (hosting
-runbook above). **R23** (081ae2d): a Red-rule truck stops in place as **held** at its H-6 position, not
-stranded; the H0 sweep strands it only if that position is in the core zone (held→Stale badge later
-reverted by R26). +8 tests across the three.
-
----
-
-## Review round 5 — R19–R20 (2026-12-01) — condensed; see git abd97dc…57b60d6
-
-**R19** (57b60d6): cap the capacity-clause choice at N — `doRecallChoice` trims the last pledge so the total
-never exceeds `targetUnits`. **R20** (abd97dc): pact-ideal strands **0** (was 3) — bots hold trucks that
-can't reach an in-zone destination before H-6, and the landfall sweep skips convoys departing at/after
-landfall (the 3 were AFTER recovery pledges, a tie-timing artifact). 83% kept; `reference-run.json` regen.
+**R19** cap the capacity-clause choice at N (`doRecallChoice` trims last pledge). **R20** pact-ideal strands
+0 (bots hold trucks that can't reach in-zone before H-6; landfall sweep skips at/after-landfall convoys);
+83% kept, `reference-run.json` regen. **R21** H0 stranding per §8.3/§8.6(3): only if position OR dest in the
+**core** zone and not arrived, or stopped by a blocked road in the TS zone. **R22** Render `plan: free` +
+`/api/health` keep-alive. **R23** Red-rule truck stops as **held**; H0 sweep strands only if in core. +8 tests.
 
 ## Review rounds 2–4 — R3–R18 + Q4 (2026-12-01) — condensed; see git 679f4c4…f058b44
 

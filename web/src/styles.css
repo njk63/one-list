@@ -403,3 +403,29 @@ a { color: var(--ngo); }
 .rc-line { margin: 8px 0 2px; font-size: 15px; } .role-card ul { margin: 2px 0 8px 18px; font-size: 15px; }
 .rc-join { margin-top: 16px; color: #666; font-size: 12px; }
 @media print { .no-print { display: none; } body { background: #fff; } .role-card { border: none; } }
+
+/* ── /join + role-page shell (MERGE-PLAN step 1; demo-style restyle in step 2) ── */
+.join-page { max-width: 880px; margin: 0 auto; padding: 32px 20px 64px; }
+.join-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 8px; }
+.join-wm { font-weight: 800; font-size: 26px; letter-spacing: .3px; }
+.join-illus { color: var(--haze); font-size: 13px; }
+.join-page h1 { font-size: 22px; margin: 18px 0 12px; }
+.join-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.join-card { text-align: left; padding: 16px; border-radius: var(--r-panel, 8px); border: 1px solid var(--glass-edge); background: var(--glass); color: var(--ink); cursor: pointer; }
+.join-card:hover:not(:disabled) { border-color: var(--ink); }
+.join-card.taken, .join-card:disabled { opacity: .5; cursor: not-allowed; }
+.jc-label { font-weight: 700; font-size: 16px; margin-bottom: 4px; }
+.jc-sub { color: var(--haze); font-size: 13px; line-height: 1.35; }
+.jc-taken { margin-top: 8px; font-size: 12px; color: var(--stage-red, #D8322E); font-weight: 600; }
+.join-name { display: block; font-size: 13px; color: var(--haze); margin-bottom: 14px; }
+.join-name input { display: block; margin-top: 5px; padding: 7px 10px; border-radius: 6px; border: 1px solid var(--glass-edge); background: var(--surface, #fff); color: var(--ink); min-width: 220px; }
+.join-back { margin: 0 0 6px; } .join-msg { margin-top: 14px; color: var(--haze); } .join-resume { margin: 8px 0 14px; padding: 10px 12px; border-radius: 6px; background: var(--glass); border: 1px solid var(--glass-edge); }
+
+.role-shell { min-height: 100vh; }
+.role-topbar { display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-bottom: 1px solid var(--glass-edge); position: sticky; top: 0; background: var(--glass); z-index: 10; flex-wrap: wrap; }
+.role-topbar .color-chip { padding: 4px 14px; border-radius: var(--r-pill, 999px); font-weight: 700; font-size: 15px; }
+.role-topbar .role-hmin { font-size: 22px; font-weight: 700; }
+.role-topbar .role-entity { font-weight: 600; } .role-topbar .spacer { flex: 1; }
+.role-illus { padding: 6px 16px; font-size: 12px; color: var(--haze); border-bottom: 1px solid var(--glass-edge); }
+.role-body { max-width: 900px; margin: 0 auto; padding: 24px 20px; }
+.role-blurb { color: var(--haze); font-size: 15px; }

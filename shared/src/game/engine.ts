@@ -40,13 +40,32 @@ export interface RecallDecision {
 export const RECALL_COMMODITIES: ScCommodity[] = ["GEN", "NFI"]; // generators, tarps (§8.1)
 export const CAPACITY_RECALL_WINDOW_H = 6; // deadline to choose before auto-adopt
 
+// ── Requests (MERGE-PLAN engine addition 1) ──────────────────────────────────
+// A typed ask from one entity to another, each with a deadline and a default that
+// applies if nobody answers (labeled "auto-adopted"). Shown in "Needs your action",
+// Requests & Bulletins, and the EOC board's "Requests pending".
+export type RequestType =
+  | "waiver" | "crew_pass" | "early_color" | "funds" | "space" | "escort" | "reallocation" | "price_notice";
+export interface Request {
+  id: string; type: RequestType; from: string; to: string;
+  text: string; defaultIfUnanswered: string;
+  t: number; deadlineT: number;
+  status: "open" | "granted" | "denied" | "auto_adopted";
+  note?: string; answeredBy?: string; answeredT?: number;
+}
+export const REQUEST_DEFAULT_WINDOW_H = 8; // deadline ahead of posting if none given
+
+// Per-owner draft review (addition 2; cut-order item 7 = one approve-all/flag).
+export type NeedsReviewState = { decision: "approved" | "flagged"; note?: string; t: number };
+
 export interface GameEvent { seq: number; t: number; actor: string; type: string; payload: any }
 interface Scheduled { t: number; seq: number; type: string; data: any }
 
 export interface GameAction {
   type: "DISPATCH" | "RELEASE_PLEDGE" | "APPROVE_NEEDS" | "OVERRIDE_COLOR" | "ISSUE_WAIVER" |
         "SECURE_WAREHOUSE" | "FIRE_INJECT" | "FREEZE" | "UNFREEZE" | "ROUTING_DECISION" |
-        "COMMIT_RESPONSE" | "POST_OFFER" | "ALLOCATE_OFFER" | "LOG_RECEIPT" | "RECORD" | "RECALL_CHOICE";
+        "COMMIT_RESPONSE" | "POST_OFFER" | "ALLOCATE_OFFER" | "LOG_RECEIPT" | "RECORD" | "RECALL_CHOICE" |
+        "HOLD_COLOR" | "RELEASE_HOLD" | "POST_REQUEST" | "ANSWER_REQUEST" | "REVIEW_NEEDS";
   actor: string; // role id or CONTROL/BOT
   payload?: any;
 }
@@ -77,6 +96,12 @@ export interface GameState {
   issues: Issue[];
   offers: Offer[];
   bulletins: Bulletin[];
+  requests: Request[];                      // MERGE-PLAN addition 1
+  needsReview: Record<string, NeedsReviewState>; // per-owner draft review (addition 2)
+  heldColor: ScColor | null;                // G1 hold (addition 3); null = not held
+  heldPendingColor: ScColor | null;         // highest auto color suppressed while held
+  claimedSeats: Set<string>;                // entities played by a person, not a bot
+  lastLooked: Record<string, number>;       // per-entity log length at last visit (addition 4)
   commitmentResponses: Record<string, CommitResponse>;
   uncoveredRaised: Set<string>;
   overdueRaised: Set<string>;
@@ -113,7 +138,9 @@ export function initGame(scn: Scenario): GameState {
     pledges: Object.fromEntries(scn.pledges.map((p) => [p.id, { status: "filed" }])),
     shipments: [], needs: [], injectsFired: [], priceFlags: [], recalls: [], recalledPledgeQty: {}, recallDecision: null,
     duplicateCount: 0, strandedTrucks: 0,
-    issues: [], offers: [], bulletins: [], commitmentResponses: {}, uncoveredRaised: new Set(), overdueRaised: new Set(), rejectedKeys: new Set(),
+    issues: [], offers: [], bulletins: [], requests: [], needsReview: {},
+    heldColor: null, heldPendingColor: null, claimedSeats: new Set(), lastLooked: {},
+    commitmentResponses: {}, uncoveredRaised: new Set(), overdueRaised: new Set(), rejectedKeys: new Set(),
     scheduled: [], log: [], seq: 0,
     graph: new RoadGraph(scn, roadStatus), approvedDest, siteById, queuedDuringFreeze: [],
   };
@@ -200,12 +227,19 @@ export function advanceTo(st: GameState, targetT: number) {
 }
 
 function processScheduled(st: GameState, ev: Scheduled) {
-  if (ev.type === "COLOR") setColor(st, ev.data.color);
+  if (ev.type === "COLOR") {
+    // A G1 hold pauses automatic advances above the held color (addition 3): the
+    // scheduled color is remembered as pending and applied when the hold releases.
+    if (st.heldColor != null && COLOR_RANK[ev.data.color as ScColor] > COLOR_RANK[st.heldColor]) {
+      if (st.heldPendingColor == null || COLOR_RANK[ev.data.color as ScColor] > COLOR_RANK[st.heldPendingColor]) st.heldPendingColor = ev.data.color;
+    } else setColor(st, ev.data.color);
+  }
   else if (ev.type === "INJECT") fireInject(st, ev.data.id);
   else if (ev.type === "LANDFALL") doLandfall(st);
   else if (ev.type === "ARRIVE") arrive(st, ev.data.shipmentId);
   else if (ev.type === "UNFREEZE") unfreeze(st);
   else if (ev.type === "RECALL_AUTOADOPT") autoAdoptRecall(st);
+  else if (ev.type === "REQ_AUTOADOPT") autoAdoptRequest(st, ev.data.id);
 }
 
 // R17: at the deadline, if Home Depot didn't choose, apply the capacity cut
@@ -451,6 +485,7 @@ export function applyAction(st: GameState, a: GameAction): ActionResult {
     // acts as G1 for this; any other role is rejected and logged (R11).
     case "OVERRIDE_COLOR":
       if (a.actor !== "G1") return reject(st, a, "only the EOC (G1) can override the color");
+      st.heldColor = null; st.heldPendingColor = null; // advancing early clears a hold
       setColor(st, a.payload.color); emit(st, a.actor, "OVERRIDE_COLOR", a.payload); return { ok: true };
     case "ISSUE_WAIVER": st.waiversActive = true; emit(st, a.actor, "ISSUE_WAIVER", {}); return { ok: true };
     case "SECURE_WAREHOUSE": st.securedWarehouses.add(a.payload.siteId); emit(st, a.actor, "SECURE_WAREHOUSE", a.payload); return { ok: true };
@@ -458,6 +493,28 @@ export function applyAction(st: GameState, a: GameAction): ActionResult {
     case "FREEZE": freeze(st, a.payload.hours ?? 6); return { ok: true };
     case "UNFREEZE": unfreeze(st); return { ok: true };
     case "ROUTING_DECISION": st.routingDecision = a.payload.decision; if (a.payload.decision !== "accept") st.routingOrder = a.payload.decision === "negotiate"; emit(st, a.actor, "ROUTING_DECISION", a.payload); return { ok: true };
+    // §8.5d / addition 3: only the EOC (G1) may hold or release the signal.
+    case "HOLD_COLOR":
+      if (a.actor !== "G1") return reject(st, a, "only the EOC (G1) can hold the color");
+      st.heldColor = st.color; st.heldPendingColor = null;
+      emit(st, a.actor, "HOLD_COLOR", { color: st.color });
+      addBulletin(st, "color", `Signal held at ${st.color} by the EOC.`);
+      return { ok: true };
+    case "RELEASE_HOLD": {
+      if (a.actor !== "G1") return reject(st, a, "only the EOC (G1) can release a hold");
+      const target = st.heldPendingColor; st.heldColor = null; st.heldPendingColor = null;
+      emit(st, a.actor, "RELEASE_HOLD", {});
+      if (target) setColor(st, target); // catch up to where the schedule now stands
+      return { ok: true };
+    }
+    case "POST_REQUEST": return doPostRequest(st, a);
+    case "ANSWER_REQUEST": return doAnswerRequest(st, a);
+    case "REVIEW_NEEDS": {
+      const decision = a.payload?.decision === "flag" ? "flagged" : "approved";
+      st.needsReview[a.actor] = { decision, note: a.payload?.note, t: st.t };
+      emit(st, a.actor, "REVIEW_NEEDS", { decision, note: a.payload?.note });
+      return { ok: true };
+    }
     case "COMMIT_RESPONSE": return doCommitResponse(st, a);
     case "POST_OFFER": { const { commodity, qty, fromSiteId } = a.payload ?? {}; if (!(qty > 0)) return reject(st, a, "offer needs a quantity"); addOffer(st, a.actor, commodity, qty, fromSiteId); return { ok: true }; }
     case "ALLOCATE_OFFER": return doAllocateOffer(st, a);
@@ -469,6 +526,43 @@ export function applyAction(st: GameState, a: GameAction): ActionResult {
     case "RECORD": emit(st, a.actor, "RECORD", { record: a.payload?.record, detail: a.payload?.detail }); return { ok: true };
   }
   return { ok: false, reason: "unknown action" };
+}
+
+// ── Requests (addition 1): a typed ask with a deadline + a default that applies
+// if nobody answers. Reallocation proposals from the Retail Association (P4 → G1)
+// are a Request of type "reallocation" (addition 6).
+function doPostRequest(st: GameState, a: GameAction): ActionResult {
+  const p = a.payload ?? {};
+  if (!p.to || !p.type) return reject(st, a, "a request needs a recipient and a type");
+  const deadlineT = p.deadlineT ?? st.t + (p.windowH ?? REQUEST_DEFAULT_WINDOW_H);
+  const req: Request = {
+    id: `R${st.seq}`, type: p.type, from: a.actor, to: p.to,
+    text: p.text ?? "", defaultIfUnanswered: p.defaultIfUnanswered ?? "auto-adopted (granted)",
+    t: st.t, deadlineT, status: "open",
+  };
+  st.requests.push(req);
+  emit(st, a.actor, "REQUEST", { id: req.id, type: req.type, to: req.to, text: req.text });
+  schedule(st, deadlineT, "REQ_AUTOADOPT", { id: req.id });
+  st.scheduled.sort(cmp);
+  return { ok: true };
+}
+function doAnswerRequest(st: GameState, a: GameAction): ActionResult {
+  const req = st.requests.find((r) => r.id === a.payload?.id);
+  if (!req) return reject(st, a, "request not found");
+  if (req.status !== "open") return reject(st, a, "request already settled");
+  // Only the recipient (or Control acting for it) may answer.
+  if (a.actor !== req.to && a.actor !== "CONTROL") return reject(st, a, `only ${req.to} can answer this request`);
+  req.status = a.payload?.decision === "deny" ? "denied" : "granted";
+  req.answeredBy = a.actor; req.answeredT = st.t; req.note = a.payload?.note;
+  emit(st, a.actor, "REQUEST_ANSWER", { id: req.id, status: req.status, note: req.note });
+  return { ok: true };
+}
+function autoAdoptRequest(st: GameState, id: string) {
+  const req = st.requests.find((r) => r.id === id);
+  if (!req || req.status !== "open") return;
+  req.status = "auto_adopted"; req.answeredT = st.t;
+  emit(st, "ENGINE", "REQUEST_AUTOADOPT", { id: req.id, applied: req.defaultIfUnanswered });
+  addBulletin(st, "request", `Request ${req.id} auto-adopted at its deadline: ${req.defaultIfUnanswered}.`);
 }
 
 // §8.5c company response to a standing commitment at its color: meet · exceed(+qty)

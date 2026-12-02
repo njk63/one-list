@@ -86,6 +86,21 @@ room.onChange = () => io.emit("state", room.snapshot());
 
 io.on("connection", (socket) => {
   socket.emit("state", room.snapshot());
+
+  // ── player seats (no PIN): join a role+entity, act only as that entity ───────
+  socket.on("join", (msg: { entity: string; name?: string }, ack?: (r: any) => void) => {
+    const r = room.claim(socket.id, String(msg?.entity), String(msg?.name ?? ""));
+    ack?.(r);
+  });
+  socket.on("leave", (_m, ack?: (r: any) => void) => { room.releaseSocket(socket.id); ack?.({ ok: true }); });
+  socket.on("looked", (_m, ack?: (r: any) => void) => { const s = room.seatOf(socket.id); if (s) { room.markLooked(s); } ack?.({ ok: true }); });
+  // A seated player's action; the server checks the seat + actor (not the UI).
+  socket.on("playerAct", (a: any, ack?: (r: any) => void) => {
+    const r = room.playerAct(socket.id, a);
+    ack?.({ ok: r.ok, reason: r.reason });
+  });
+  socket.on("disconnect", () => room.releaseSocket(socket.id));
+
   socket.on("control", (msg: { pin: string; type: string; payload?: any }, ack?: (r: any) => void) => {
     if ((msg?.pin ?? "") !== CONTROL_PIN) { ack?.({ ok: false, error: "bad PIN" }); return; }
     try {

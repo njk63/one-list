@@ -18,6 +18,7 @@ export interface Frame {
   injectsFired: string[]; needsApproved: boolean;
   roadStatus: Record<string, string>; // live road id → open|slow|blocked (projector road styling)
   waiversActive: boolean; routingOrder: boolean; routingDecision: string | null; // EOC board "requests pending"
+  held: boolean; heldColor: ScColor | null; // G1 hold, shown on every page + projector
 }
 
 export interface Timeline {
@@ -57,6 +58,7 @@ function snapshot(st: GameState): Frame {
     pledgesReleased, pledgesTotal: st.scn.pledges.length, injectsFired: [...st.injectsFired], needsApproved: st.needsApproved,
     roadStatus: Object.fromEntries(st.roadStatus),
     waiversActive: st.waiversActive, routingOrder: st.routingOrder, routingDecision: st.routingDecision,
+    held: st.heldColor != null, heldColor: st.heldColor,
   };
 }
 

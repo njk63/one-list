@@ -7,7 +7,8 @@ import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   loadScenario, initGame, advanceTo, applyAction, fireInject, frameOf, score, todayBaseline,
-  botTick, shipmentVerification, shipmentStatusWords, seedDiscrepancyDemo, type GameState, type GameAction, type Scenario, type BotMode,
+  botTick, shipmentVerification, shipmentStatusWords, seedDiscrepancyDemo, JOINABLE_IDS, canActAs,
+  type GameState, type GameAction, type Scenario, type BotMode,
 } from "@one-list/shared";
 import { ROOT } from "./db.js";
 import { readFileSync, existsSync } from "node:fs";
@@ -22,6 +23,11 @@ export class GameRoom {
   botsOn = true;       // bots fill empty seats (team-run, no phones)
   mode: BotMode = "pact-ideal";
   runId = "run-1";
+  // Player seats (MERGE-PLAN "Joining"): an entity is "claimed" when a browser holds
+  // its seat; that entity is then played by the person, not a bot, and only that
+  // browser may submit actions as it (the server enforces it, not the UI).
+  seats = new Map<string, { name: string }>();     // entity id → seat holder
+  private socketSeat = new Map<string, string>();   // socket id → entity id
   private persistedLog = 0;
   private timer: ReturnType<typeof setInterval> | null = null;
   onChange: () => void = () => {};
@@ -37,10 +43,46 @@ export class GameRoom {
     this.playing = false;
     this.runId = `run-${Date.now()}`;
     this.persistedLog = 0;
+    this.seats.clear(); this.socketSeat.clear(); // Reset frees all seats (MERGE-PLAN)
     mkdirSync(join(ROOT, "runs"), { recursive: true });
     writeFileSync(join(ROOT, "runs", `${this.runId}.jsonl`), "");
     this.persist();
     this.onChange();
+  }
+
+  // ── seats + server-side permission ──────────────────────────────────────────
+  claim(socketId: string, entity: string, name: string): { ok: boolean; reason?: string; entity?: string } {
+    if (!JOINABLE_IDS.includes(entity)) return { ok: false, reason: "unknown entity" };
+    const held = this.seats.get(entity);
+    if (held && this.socketSeat.get(socketId) !== entity && [...this.socketSeat.values()].includes(entity))
+      return { ok: false, reason: "that seat is taken" };
+    this.releaseSocket(socketId, true); // a browser holds one seat at a time
+    this.seats.set(entity, { name: name?.trim() || "" });
+    this.socketSeat.set(socketId, entity);
+    this.st.claimedSeats.add(entity);
+    this.markLooked(entity);
+    this.onChange();
+    return { ok: true, entity };
+  }
+  releaseSocket(socketId: string, quiet = false) {
+    const entity = this.socketSeat.get(socketId);
+    if (!entity) return;
+    this.socketSeat.delete(socketId);
+    // free the seat only if no other live socket holds it
+    if (![...this.socketSeat.values()].includes(entity)) { this.seats.delete(entity); this.st.claimedSeats.delete(entity); }
+    if (!quiet) this.onChange();
+  }
+  seatOf(socketId: string): string | null { return this.socketSeat.get(socketId) ?? null; }
+  markLooked(entity: string) { this.st.lastLooked[entity] = this.st.log.length; }
+
+  // A player's action: allowed only if the socket holds that entity's seat and the
+  // action's actor IS that entity (MERGE-PLAN "a player cannot change another
+  // entity's data; the server rejects it").
+  playerAct(socketId: string, a: GameAction): { ok: boolean; reason?: string } {
+    const seat = this.seatOf(socketId);
+    if (!seat) return { ok: false, reason: "join a seat first" };
+    if (!canActAs(seat, a.actor)) return { ok: false, reason: `you are seated as ${seat}; you cannot act as ${a.actor}` };
+    return this.act(a);
   }
 
   private persist() {
@@ -102,7 +144,11 @@ export class GameRoom {
       pledges: this.st.scn.pledges.map((p) => ({ ...p, status: this.st.pledges[p.id]?.status, response: this.st.commitmentResponses[p.id] })),
       issues: this.st.issues,
       offers: this.st.offers,
+      requests: this.st.requests,
+      needsReview: this.st.needsReview,
       recallDecision: this.st.recallDecision,
+      seats: [...this.seats.entries()].map(([entity, s]) => ({ entity, name: s.name })),
+      lastLooked: this.st.lastLooked,
       bulletins: this.st.bulletins.slice(-12),
       shipments: this.st.shipments.map((s) => ({
         id: s.id, actor: s.actor, ownerRole: s.ownerRole, commodity: s.commodity, qty: s.qty,
