@@ -1,4 +1,5 @@
 import { chromium } from "playwright";
+const PIN = process.env.CONTROL_PIN || "0000"; // match the running server (R48/R61)
 const b = await chromium.launch();
 const ctx = await b.newContext();
 let pass = true;
@@ -7,9 +8,9 @@ const p = await ctx.newPage();
 p.on("console", m => m.type()==="error" && console.log("  ctrl err:", m.text()));
 await p.goto("http://localhost:8080/control", { waitUntil: "domcontentloaded" });
 await p.waitForSelector("text=Control");
-await p.fill('input[value=""]', "1234").catch(()=>{});
+await p.fill('input[value=""]', PIN).catch(()=>{});
 // PIN field: find the small input near "PIN"
-await p.getByRole("textbox").first().fill("1234");
+await p.getByRole("textbox").first().fill(PIN);
 for (let i=0;i<6;i++){ await p.getByRole("button", { name: /Next round/ }).click(); await p.waitForTimeout(150); }
 await p.waitForTimeout(400);
 const g = await fetch("http://localhost:8080/api/game").then(x=>x.json());
