@@ -374,3 +374,25 @@ describe("test 6 · hard rules (§8.1)", () => {
     expect(st.log.filter((e) => e.type === "REJECTED" && e.actor === "N1").length).toBe(1);
   });
 });
+
+describe("test 6b · the EOC may step the signal down, and the ledger agrees (R57)", () => {
+  const lastColor = (st: GameState) => [...st.log].reverse().find((e) => e.type === "OVERRIDE_COLOR" || e.type === "COLOR");
+  it("OVERRIDE_COLOR to a lower stage actually steps down; signal and ledger match", () => {
+    const st = initGame(scn);
+    applyAction(st, { type: "OVERRIDE_COLOR", actor: "G1", payload: { color: "ORANGE" } });
+    expect(st.color).toBe("ORANGE");
+    const r = applyAction(st, { type: "OVERRIDE_COLOR", actor: "G1", payload: { color: "GREEN" } });
+    expect(r.ok).toBe(true);
+    expect(st.color).toBe("GREEN");                       // the signal really stepped down
+    expect((lastColor(st)!.payload as any).color).toBe("GREEN"); // the ledger agrees with /api/game
+  });
+  it("a no-op override (already at that color) is an error and logs nothing", () => {
+    const st = initGame(scn);
+    applyAction(st, { type: "OVERRIDE_COLOR", actor: "G1", payload: { color: "YELLOW" } });
+    const before = st.log.length;
+    const r = applyAction(st, { type: "OVERRIDE_COLOR", actor: "G1", payload: { color: "YELLOW" } });
+    expect(r.ok).toBe(false);
+    expect(st.log.length).toBe(before);                   // no ledger entry for a change that didn't happen
+    expect(st.color).toBe("YELLOW");
+  });
+});

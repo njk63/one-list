@@ -263,8 +263,11 @@ function autoAdoptRecall(st: GameState) {
   emit(st, "ENGINE", "RECALL_AUTOADOPTED", { role: d.role, units: applied });
 }
 
-function setColor(st: GameState, color: ScColor) {
-  if (COLOR_RANK[color] < COLOR_RANK[st.color]) return; // never step backwards automatically
+function setColor(st: GameState, color: ScColor, opts: { force?: boolean } = {}) {
+  // The scheduled signal never steps backwards on its own; a forced EOC override may
+  // step down (R57). Either way, a no-op change emits nothing.
+  if (!opts.force && COLOR_RANK[color] < COLOR_RANK[st.color]) return;
+  if (color === st.color) return;
   st.color = color;
   emit(st, "ENGINE", "COLOR", { color });
   addBulletin(st, "color", `Signal is now ${color}. Commitments for ${color} are due.`);
@@ -483,10 +486,19 @@ export function applyAction(st: GameState, a: GameAction): ActionResult {
     case "APPROVE_NEEDS": st.needsApproved = true; emit(st, a.actor, "APPROVE_NEEDS", {}); return { ok: true };
     // §8.5d reserved power: only the EOC (G1) can override the signal. Control
     // acts as G1 for this; any other role is rejected and logged (R11).
-    case "OVERRIDE_COLOR":
+    // §8.5d reserved power: only the EOC (G1) can override the signal — advance early,
+    // hold, or step down (R57). A no-op override (already at that color) is an error
+    // and logs nothing, so the ledger never records a change that didn't happen.
+    case "OVERRIDE_COLOR": {
       if (a.actor !== "G1") return reject(st, a, "only the EOC (G1) can override the color");
-      st.heldColor = null; st.heldPendingColor = null; // advancing early clears a hold
-      setColor(st, a.payload.color); emit(st, a.actor, "OVERRIDE_COLOR", a.payload); return { ok: true };
+      const target = a.payload?.color as ScColor;
+      if (!(target in COLOR_RANK)) return reject(st, a, "unknown color");
+      if (target === st.color) return { ok: false, reason: `signal is already ${target}` };
+      st.heldColor = null; st.heldPendingColor = null; // an override clears any hold
+      setColor(st, target, { force: true });           // may advance early OR step down
+      emit(st, a.actor, "OVERRIDE_COLOR", { color: target });
+      return { ok: true };
+    }
     case "ISSUE_WAIVER": st.waiversActive = true; emit(st, a.actor, "ISSUE_WAIVER", {}); return { ok: true };
     case "SECURE_WAREHOUSE": st.securedWarehouses.add(a.payload.siteId); emit(st, a.actor, "SECURE_WAREHOUSE", a.payload); return { ok: true };
     case "FIRE_INJECT": fireInject(st, a.payload.id); return { ok: true };
