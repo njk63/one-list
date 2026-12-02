@@ -11,7 +11,7 @@ One milestone per session. Update this file before ending every session (see CLA
 | M3 | Action engine + presenter + Review | ✅ Done |
 | M4 | Team-run Control | ✅ Done |
 
-**ALL M1–M4 + Review R3–R54 + DESIGN restyle + Puente merge (steps 0–6) DONE.** 72/72 Vitest; 6 Playwright
+**ALL M1–M4 + Review R3–R55 + DESIGN restyle + Puente merge (steps 0–6) DONE.** 73/73 Vitest; 6 Playwright
 checks (join/storms/map/control/roles/lang). Reference run: 83% vs 0%, stranded 0, pledges 100%, recalled 0.
 **Pending**: re-run `npm run fetch:homedepot && npm run build:baseline` for Home Depot Mexico stores (R24).
 
@@ -19,6 +19,15 @@ checks (join/storms/map/control/roles/lang). Reference run: 83% vs 0%, stranded 
 
 Steps 0–6 done, then Merge Checkpoint Review R42–R48 done. Final screenshots in
 `docs/checkpoints/final/` (match the three mockups). Demo source at ../puente-demo (read-only).
+
+### Last Check fix R55 (2026-12-02) — committed, pushed; Government checkpoint re-shot
+
+- **R55** R53 had split each shelter-shortfall issue into its own "Needs your action" row (badge 7, generic
+  buttons), breaking non-negotiable 3. `issueRows` (`web/src/role/data.ts`) now groups same-kind issues into
+  one role-appropriate row — Government sees "6 shelters still short. Lowest: Técpan 3%, San Jerónimo 4%,
+  Coyuca 39%" → "Open in Needs & Commitments"; the "open issues" KPI reads the same `issueRows` so badge and
+  KPI agree (+grouping test). Engine copy → "X% covered" (`engine.ts`); engine-raised rows tag "Raised by the
+  platform" (new `platform_raised` source + i18n). Shared → every role. 73/73 Vitest; checkpoint re-shot.
 
 ### Final Checkpoint Review R49–R54 (2026-12-02) — one commit each, pushed; final screenshots re-shot
 
@@ -32,21 +41,14 @@ Steps 0–6 done, then Merge Checkpoint Review R42–R48 done. Final screenshots
 
 ### Merge Checkpoint Review R42–R48 (2026-12-02) — one commit each, pushed
 
-- **R42** projector uses the light system: removed `body.projector` dark scope; positron map, gray cone
-  (no edge), dark dotted track, dark storm dot/white ring, shelters white+dark ring, dark trucks, gray
-  impact everywhere (`impact.ts` + tokens), light ticker, Puente bridge logo (`components/BridgeLogo.tsx`)
-  in the brand panel. **R43** `--font-ui`/`--font-num` = the demo's system stack; dropped bundled Archivo.
-  **R44** Government Home matches its mockup (shared → all roles): two columns (main + right rail), live
-  role-lens mini map (`RoleMiniMap`; snapshot sites carry lat/lon), one dark primary button/row + source/
-  deadline tags, shelters coverage bar + "Short of" (frame computes most-short commodity), partners rows
-  with badge/time/source + no owner-name repeat, round sidebar badges (label span no longer stretches them),
-  scenario bar "… (fictional) · Advisory 9 · Round 3 of 4 · Day 3, HH:00", bridge-mark header, full-width
-  illustrative banner, alert-band next-color line. **R45** `nextHours` non-empty for every role (open items
-  due + what the next color triggers; +2 test). **R46** Explore contrast: shade-by chip + Start button
-  white-on-dark, track line/labels dark+white halo, visible rail swatches + actor marks, Puente brand pill
-  with the logo (no cluster collision). **R47** per-role test asserts expected non-empty items per role +
-  no cross-entity leak across all 11 entities (+5 test). **R48** verify scripts read `CONTROL_PIN` from env,
-  default `0000` (run against `npm start`, no setup). 71/71 Vitest; join/storms/map/control/roles/lang pass.
+- **R42** projector on the light system (positron map, gray cone, dark dotted track/storm/trucks, gray
+  `impact.ts`, light ticker, `BridgeLogo`). **R43** `--font-ui`/`--font-num` = demo system stack; dropped
+  Archivo. **R44** Government Home matches its mockup (shared → all roles): two columns, live `RoleMiniMap`,
+  one dark primary button + source/deadline tags, shelters coverage bar + "Short of", partners badge/time/
+  source rows, round sidebar badges, scenario bar, bridge header, illustrative banner, alert-band next-color.
+  **R45** `nextHours` non-empty for every role (+2 test). **R46** Explore contrast (shade-by/Start chips,
+  track halo, rail swatches, brand pill). **R47** per-role test: expected items + no cross-entity leak across
+  11 entities (+5 test). **R48** verify scripts read `CONTROL_PIN` from env, default `0000`. 71/71 Vitest.
 
 ### Steps 0–6 (2026-12-01) — condensed; see git 2b2cfc4…6e10dca + the R42–R48 round above
 
@@ -115,35 +117,33 @@ Depot GEN/NFI with a choice widget + pluralized units. Skipped: Commitments Matr
 
 - **Server-authoritative live game** (`server/src/game-room.ts` + Socket.IO): shared `GameState`; real-time
   clock, 4 injects, freeze/reset, bots-fill-seats; every action → engine → persisted `runs/<id>.jsonl`
-  (PIN-gated). Surfaces **`/control`**, **`/projector`** (§10.1), **`/log`**, **`/cards`**. Headless-verified.
+  (PIN-gated). Surfaces `/control`, `/projector` (§10.1), `/log`, `/cards`. Headless-verified.
 
 ## M3 — Action engine (2026-12-01) — condensed
 
-- **M3a–d** `scenario-delta26.json` (§5–6) + zod loader; deterministic engine `shared/src/game/` (seeded
-  RNG, event queue): clock/colors, Dijkstra routing, §6.5 needs, §9.1 impact, pledge auto-fire, last-mile,
-  landfall losses/stranding, §8.6 metrics, §8.7 today-baseline, §8.1 rules; policy + pact-ideal bots;
-  headless runner. **Acceptance 1–4, 6 pass.**
-- **M3e** web Action mode: `timeline.ts` playback; Explore/Action/Review switch; map overlays (impact,
-  coverage, shipments, storm+track); bottom bar (scrub, §9.2 needs AI-draft→EOC-approved, score strip,
-  injects). Headless-verified. (Q4/Q5 logged; Q4 → null+n/a.)
+- **M3a–d** `scenario-delta26.json` (§5–6) + zod loader; deterministic engine `shared/src/game/` (seeded RNG,
+  event queue): clock/colors, Dijkstra routing, §6.5 needs, §9.1 impact, pledge auto-fire, last-mile, landfall
+  losses/stranding, §8.6 metrics, §8.7 today-baseline, §8.1 rules; policy + pact-ideal bots; headless runner.
+  **Acceptance 1–4, 6 pass.** **M3e** web Action mode: `timeline.ts` playback; Explore/Action/Review switch;
+  map overlays (impact, coverage, shipments, storm+track); bottom bar (scrub, §9.2 needs AI-draft→EOC-approved,
+  score strip, injects). Headless-verified. (Q4/Q5 logged; Q4 → null+n/a.)
 
-## M2 — Explore map ✅ (2026-12-01) — condensed; see git 3b5ac9c; + M2 fixes (8 items, R1/R2): symbol-layer
-fonts + bundled glyph PBFs (render online AND network-blocked); partial-area pop [Q2]; track buffer [Q1];
-airports/ports scoped to 14 pact countries; Pact tier-gated; MEX store brand query; `render.yaml`.
+## M2 — Explore map ✅ (2026-12-01) — condensed; see git 3b5ac9c
 
-- **Server** (`server/`, Express + better-sqlite3, no runtime net): web app + `/geo` static + read API +
-  PIN-gated versioned `POST /api/admin/site`; SPA fallback. **Web** (Vite + React 18 + MapLibre + Zustand,
-  plain CSS): full-screen map, OpenFreeMap + 6 s offline fallback; owner-grouped layer rail w/ tier locks;
-  clustering; site/country panels; cross-border summary (+CSV); color-areas-by; tier switch; URL state;
-  `/about` + `/admin`. Deploy `render.yaml` (committed DB+geo → no fetch at deploy). Headless-verified.
+- **Server** (Express + better-sqlite3, no runtime net): web app + `/geo` static + read API + PIN-gated
+  versioned `POST /api/admin/site`; SPA fallback. **Web** (Vite + React 18 + MapLibre + Zustand, plain CSS):
+  full-screen map, OpenFreeMap + 6 s offline fallback; owner-grouped layer rail w/ tier locks; clustering;
+  site/country panels; cross-border summary (+CSV); color-areas-by; tier switch; URL state; `/about`+`/admin`.
+  Deploy `render.yaml` (committed DB+geo → no fetch at deploy). **M2 fixes (R1/R2)**: symbol-layer fonts +
+  bundled glyph PBFs (online AND network-blocked); partial-area pop [Q2]; track buffer [Q1]; airports/ports
+  scoped to 14 pact countries; Pact tier-gated; MEX store brand query. Headless-verified.
 
 ## M1 (regional baseline) + gap fixes ✅ — condensed; see git fe853f7 / 091f6e3 / debb145
 
 - **Baseline**: npm-workspace monorepo; timeboxed source-tagged fetch scripts (Natural Earth, geoBoundaries
-  ADM2, HURDAT2, OSM Overpass, DataMéxico, INFORM) with §6.0 fallbacks; `optimize-geo` (≤15 MB bundle);
-  `build-baseline` writes `data/onelist.db` v1 (sites=6709, sources=17), degrades with zero fetch. 5
-  historical tracks; country pop from NE (REAL). Gap fixes: fetch-osm hospitals/stores (MEX stores blocked
-  by Overpass 502), brand normalization, 30 Guerrero sites, Red Cross HQs, airports/ports scoped to 14 pact
-  countries. Fell back (labeled): admin-2 pop n/a; INFORM → illustrative vulnerability.
-- **Rebuild**: `npm install && npm run fetch:all && npx tsx scripts/optimize-geo.ts && npm run build:baseline`
-  (network only at build time). Re-run `fetch-osm` to fill OSM gaps when Overpass recovers.
+  ADM2, HURDAT2, OSM Overpass, DataMéxico, INFORM) with §6.0 fallbacks; `optimize-geo` (≤15 MB); `build-baseline`
+  writes `data/onelist.db` v1 (sites=6709, sources=17), degrades with zero fetch; 5 tracks; NE country pop (REAL).
+  Gap fixes: OSM hospitals/stores (MEX stores blocked by Overpass 502), brand normalization, 30 Guerrero sites,
+  Red Cross HQs, airports/ports scoped to 14 pact countries. Fell back (labeled): admin-2 pop n/a; INFORM →
+  illustrative vulnerability. **Rebuild**: `npm install && npm run fetch:all && npx tsx scripts/optimize-geo.ts
+  && npm run build:baseline` (network only at build time); re-run `fetch-osm` when Overpass recovers.
