@@ -40,8 +40,19 @@ checkpoints. Puente demo source extracted at ../puente-demo (read-only, for layo
   (`REVIEW_NEEDS` approve/flag); `HOLD_COLOR`/`RELEASE_HOLD` (G1-only; pauses auto-advance, catches up on
   release; frame exposes `held`/`heldColor`); since-you-last-looked (`lastLooked`+`markLooked`). Web:
   `/join` + minimal `/role` shell (full demo shell=step 2, Home=step 3) + gameStore `seat`/`join`/
-  `playerAct` with sessionStorage re-claim. Deferred to step 2/3: map role-lens rendering, digest UI,
-  wordmark→role nav.
+  `playerAct` with sessionStorage re-claim. Deferred to step 2/3: map role-lens rendering, digest UI.
+- **Step 2 — demo light system on the Map + role-page shell** (48/48 Vitest; join/storm/map checks pass;
+  **checkpoint screenshots in `docs/checkpoints/step-2/`**). *2a*: web `tokens.css` `:root` → demo light
+  palette (land #F2F1EC, sea #DDE5EE, white panels, slate text); dark "room" look scoped to
+  `body.projector`; Explore basemap → OpenFreeMap "positron"; map labels token-driven; `css()` reads
+  `<body>` so projector overrides apply. Explore matches explore-mockup (light), projector stays dark.
+  *2b*: role-page shell in the demo layout — `role/RoleShell.tsx` (dark header: Puente logo, alert chip,
+  ES stub, notifications badge, role+entity; scenario bar with storm/round/advisory + Map button; grouped
+  sidebar with per-module count badges; phone tab bar), `role/modules.ts` (7 visible modules grouped
+  Situation/Coordination/Operations), `role/data.ts` (`roleView` pulls per-module counts from the snap),
+  `role/icons.tsx`. RolePage routes `/role`=Home, `/role/<id>`=module; Home shows the alert band + "Needs
+  your action" placeholder (filled step 3); modules are placeholders (step 4). Per-role accent/entity/
+  blurb/badges verified (Government + NGO); matches role-government-mockup.
 
 ---
 
@@ -94,12 +105,9 @@ per-line AI review, hash chain.
 ## M4 — Team-run Control (2026-12-01) — condensed
 
 - **Server-authoritative live game** (`server/src/game-room.ts` + Socket.IO): one room holds the shared
-  `GameState`; real-time clock (1–6 gh/min, play/pause/step/jump/next-round), 4 injects, freeze/reset,
-  bots-fill-seats. Every Control/act-as-role action goes through the engine → persisted log
-  (`runs/<id>.jsonl`); PIN-gated. Surfaces: **`/control`** (clock, injects, act-as-role, scores, EOC board,
-  log, export), **`/projector`** (§10.1 map + List + scores + ticker), **`/log`** (badged ledger),
-  **`/cards`** (14 printable role cards). Done gate headless-verified (`scripts/verify-m4.mjs` +
-  `verify-control.mjs`). The richer typed records deferred by Q6 were then built in review rounds 2–6.
+  `GameState`; real-time clock, 4 injects, freeze/reset, bots-fill-seats; every action → engine → persisted
+  `runs/<id>.jsonl` (PIN-gated). Surfaces: **`/control`**, **`/projector`** (§10.1), **`/log`**, **`/cards`**.
+  Headless-verified (`verify-m4.mjs`/`verify-control.mjs`). Richer typed records built in review rounds 2–6.
 
 ## M3 — Action engine (2026-12-01) — condensed
 
