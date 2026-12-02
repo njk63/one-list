@@ -1,7 +1,7 @@
 /* One List — graphite "instrument" theme, driven by docs/design/tokens.css
    (imported in main.tsx before this file). The legacy variable names below are
    remapped onto the design tokens so every existing component picks up the new
-   palette and Archivo type; per-screen layout is restyled in later steps. */
+   palette and system-font type; per-screen layout is restyled in later steps. */
 :root {
   --bg: var(--canvas);                 /* page behind the map (light demo canvas) */
   --panel: var(--surface);             /* solid card base (white) */

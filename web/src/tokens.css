@@ -1,15 +1,6 @@
-/* One List design tokens. Source of truth for color, type, spacing, and surfaces.
-   Edit values here; every screen reads these variables. Rules for using them live in docs/DESIGN.md.
-   Fonts are bundled (docs/design/fonts → copy to web/public/fonts), so the app stays offline-safe. */
-
-@font-face { font-family: "Archivo"; src: url("/fonts/archivo-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "Archivo"; src: url("/fonts/archivo-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
-@font-face { font-family: "Archivo"; src: url("/fonts/archivo-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
-@font-face { font-family: "Archivo"; src: url("/fonts/archivo-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
-@font-face { font-family: "Archivo"; src: url("/fonts/archivo-latin-800-normal.woff2") format("woff2"); font-weight: 800; font-display: swap; }
-@font-face { font-family: "Archivo Narrow"; src: url("/fonts/archivo-narrow-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
-@font-face { font-family: "Archivo Narrow"; src: url("/fonts/archivo-narrow-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
-@font-face { font-family: "Archivo Narrow"; src: url("/fonts/archivo-narrow-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+/* Puente design tokens. Source of truth for color, type, spacing, and surfaces.
+   Edit values here; every screen reads these variables. Rules live in docs/DESIGN.md.
+   Type uses the system font stack (R43) — local, so the app stays offline-safe. */
 
 :root {
   /* ── Base palette: the Puente demo's light system (MERGE-PLAN item 2) ── */
@@ -67,14 +58,15 @@
   --warn:     #B45309;
   --bad:      #B91C1C;
 
-  /* ── Type ── */
-  --font-ui:   "Archivo", system-ui, sans-serif;
-  --font-num:  "Archivo Narrow", "Archivo", system-ui, sans-serif;  /* numbers, stage name, H-minus */
+  /* ── Type: the demo's system font stack for everything (R43). Numbers use the
+     same font (tabular figures); no condensed Archivo anywhere. ── */
+  --font-ui:   ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-num:  var(--font-ui);
   --num-features: "tnum" 1, "lnum" 1;
 
   /* Scale (laptop). Projector multiplies by --proj-scale. */
   --t-xs: 13px;  --t-s: 15px;  --t-m: 17px;  --t-l: 22px;  --t-xl: 30px;
-  --n-m: 28px;   --n-l: 40px;  --n-xl: 56px;  --n-hero: 60px;   /* hero numbers use Archivo, not Narrow: Narrow looks squeezed this large */
+  --n-m: 28px;   --n-l: 40px;  --n-xl: 56px;  --n-hero: 60px;   /* hero numbers use the system font, tabular figures */
   --proj-scale: 1.4;   /* projector: body ≥ 24 px, numbers ≥ 48 px (spec §2) */
 
   /* ── Shape and space ── */
