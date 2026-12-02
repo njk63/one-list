@@ -1,12 +1,12 @@
 // MERGE-PLAN step 5: four browsers (one per role) join, play two rounds, and every
 // action shows on /projector and /log. Each player acts from their own role page UI;
 // a presenter (control socket) advances the clock. Requires the server on :8080 with
-// CONTROL_PIN (default 1234). Exits non-zero if any action fails to propagate.
+// CONTROL_PIN (default 0000). Exits non-zero if any action fails to propagate.
 import { chromium } from "playwright";
 import { io } from "socket.io-client";
 
 const URL = process.env.URL || "http://localhost:8080";
-const PIN = process.env.CONTROL_PIN || "1234";
+const PIN = process.env.CONTROL_PIN || "0000";
 let pass = true;
 const check = (name, ok, extra = "") => { console.log(`[${name}]`, ok ? "✓" : "✗", extra); pass = pass && ok; };
 

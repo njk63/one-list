@@ -1,11 +1,11 @@
 // MERGE-PLAN step 6: the EN/ES toggle on a role page translates the visible strings,
 // the choice is per device (persists on reload), and the projector keeps its own
-// language. Requires the server on :8080 (CONTROL_PIN default 1234).
+// language. Requires the server on :8080 (CONTROL_PIN default 0000).
 import { chromium } from "playwright";
 import { io } from "socket.io-client";
 
 const URL = process.env.URL || "http://localhost:8080";
-const PIN = process.env.CONTROL_PIN || "1234";
+const PIN = process.env.CONTROL_PIN || "0000";
 let pass = true;
 const check = (name, ok, extra = "") => { console.log(`[${name}]`, ok ? "✓" : "✗", extra); pass = pass && ok; };
 

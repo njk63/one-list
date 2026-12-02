@@ -1,6 +1,9 @@
 import { io } from "socket.io-client";
 const s = io("http://localhost:8080");
-const ctrl = (type, payload) => new Promise((res) => s.emit("control", { pin: "1234", type, payload }, res));
+// Read the PIN from the env, defaulting to the server's own default (R48) so the
+// check runs against `npm start` with no extra setup.
+const PIN = process.env.CONTROL_PIN || "0000";
+const ctrl = (type, payload) => new Promise((res) => s.emit("control", { pin: PIN, type, payload }, res));
 await new Promise((r) => s.on("connect", r));
 let last = null; s.on("state", (st) => last = st);
 await ctrl("bots", { on: true });
