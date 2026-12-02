@@ -3,6 +3,7 @@
 // action per button (fired via playerAct). Same component everywhere so the action
 // logic (actionItems) and the look stay in one place.
 import { useRoleAction } from "./useRoleAction";
+import { useT } from "../i18n";
 import { MODULE_BY_ID } from "./modules";
 import type { ActionItem } from "./data";
 
@@ -10,7 +11,8 @@ const SOURCE_LABEL: Record<string, string> = { entity: "from a partner", ai: "AI
 
 export function ActionRows({ items, showModule = true }: { items: ActionItem[]; showModule?: boolean }) {
   const { fire, banner } = useRoleAction();
-  if (!items.length) return <p className="rs-note">You're clear here for now. New items appear as the storm advances.</p>;
+  const { t } = useT();
+  if (!items.length) return <p className="rs-note">{t("You're clear here for now. New items appear as the storm advances.")}</p>;
   return (
     <>
       {banner}
@@ -19,13 +21,13 @@ export function ActionRows({ items, showModule = true }: { items: ActionItem[]; 
           <div key={it.id} className="home-action">
             <div className="ha-main">
               <div className="ha-title">{it.title}</div>
-              <div className="ha-sub">{SOURCE_LABEL[it.source]}{it.from ? ` · ${it.from}` : ""}{it.deadline ? ` · ${it.deadline}` : ""}{showModule ? ` · ${MODULE_BY_ID[it.module].name}` : ""}</div>
+              <div className="ha-sub">{t(SOURCE_LABEL[it.source])}{it.from ? ` · ${it.from}` : ""}{it.deadline ? ` · ${it.deadline}` : ""}{showModule ? ` · ${t(MODULE_BY_ID[it.module].name)}` : ""}</div>
             </div>
             <div className="ha-btns">
-              {it.actions.length === 0 && <span className="rs-note">waiting</span>}
+              {it.actions.length === 0 && <span className="rs-note">{t("waiting")}</span>}
               {it.actions.map((a, i) => (
                 <button key={i} className={"btn " + (a.variant === "ghost" ? "ghost" : a.variant === "danger" ? "danger" : "")}
-                  onClick={() => fire(a.type, a.payload, a.label)}>{a.label}</button>
+                  onClick={() => fire(a.type, a.payload, a.label)}>{t(a.label)}</button>
               ))}
             </div>
           </div>

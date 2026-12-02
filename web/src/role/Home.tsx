@@ -8,18 +8,18 @@ import { entityById } from "@one-list/shared";
 import { useGame } from "../game/gameStore";
 import { makeFmtCtx, fmtEvent } from "../format";
 import { STAGE_META } from "../components/design";
+import { useT } from "../i18n";
 import { actionItems, kpis, roleTable, sinceDigest, partners, nextHours, type RowAction } from "./data";
 import { ActionRows } from "./ActionRows";
 
 const SIAT: Record<string, string> = { BLUE: "#1D4ED8", GREEN: "#15803D", YELLOW: "#FACC15", ORANGE: "#C2410C", RED: "#B91C1C", AFTER: "#475569" };
 const onStage = (c: string) => (c === "YELLOW" ? "#1B1D20" : "#fff");
 
-// The role's one-line job at this color.
-const roleJob = (color: string) => STAGE_META[color]?.meaning ?? "";
 const SOURCE_LABEL: Record<string, string> = { entity: "from a partner", ai: "AI layer", platform: "the platform" };
 
 export function Home({ seat }: { seat: string }) {
   const { snap, playerAct } = useGame();
+  const { t } = useT();
   const ent = entityById(seat);
   const group = ent?.group ?? "ngo";
   const [msg, setMsg] = useState("");
@@ -43,9 +43,9 @@ export function Home({ seat }: { seat: string }) {
   const colorControls = seat === "G1" && f ? (
     <div className="home-colorctl">
       {f.held
-        ? <button className="btn" onClick={() => fire({ label: "Release hold", type: "RELEASE_HOLD" })}>Release hold</button>
-        : <button className="btn ghost" onClick={() => fire({ label: "Hold color", type: "HOLD_COLOR" })}>Hold at {STAGE_META[f.color]?.name}</button>}
-      <button className="btn ghost" onClick={() => fire({ label: "Advance early", type: "OVERRIDE_COLOR", payload: { color: nextOf(f.color) } })}>Advance early</button>
+        ? <button className="btn" onClick={() => fire({ label: "Release hold", type: "RELEASE_HOLD" })}>{t("Release hold")}</button>
+        : <button className="btn ghost" onClick={() => fire({ label: "Hold color", type: "HOLD_COLOR" })}>{t("Hold at")} {t(STAGE_META[f.color]?.name ?? f.color)}</button>}
+      <button className="btn ghost" onClick={() => fire({ label: "Advance early", type: "OVERRIDE_COLOR", payload: { color: nextOf(f.color) } })}>{t("Advance early")}</button>
     </div>
   ) : null;
 
@@ -54,10 +54,10 @@ export function Home({ seat }: { seat: string }) {
       {/* 3 · Alert band */}
       {f && (
         <div className="alert-band" style={{ background: SIAT[f.color], color: onStage(f.color) }}>
-          <div className="ab-top"><span className="ab-name">{STAGE_META[f.color]?.name ?? f.color}</span>
-            <span className="ab-meta">{f.category ? `Category ${f.category}` : "—"} · {landfallWords(f.hMinus)}{f.held ? " · held" : ""}</span></div>
-          <div className="ab-job">{roleJob(f.color)}</div>
-          <div className="ab-auto">The alert color changed on its own with the official forecast.{group === "government" ? " You can hold it or advance early." : ""}</div>
+          <div className="ab-top"><span className="ab-name">{t(STAGE_META[f.color]?.name ?? f.color)}</span>
+            <span className="ab-meta">{f.category ? `${t("Category")} ${f.category}` : "—"} · {landfallWords(f.hMinus, t)}{f.held ? ` · ${t("held")}` : ""}</span></div>
+          <div className="ab-job">{t(STAGE_META[f.color]?.meaning ?? "")}</div>
+          <div className="ab-auto">{t("The alert color changed on its own with the official forecast.")}{group === "government" ? ` ${t("You can hold it or advance early.")}` : ""}</div>
           {colorControls}
         </div>
       )}
@@ -67,8 +67,8 @@ export function Home({ seat }: { seat: string }) {
 
       {/* 4 · Since you last looked */}
       <section className="rs-card">
-        <h2>Since you last looked</h2>
-        {digest.length === 0 && <p className="rs-note">Nothing new since your last visit.</p>}
+        <h2>{t("Since you last looked")}</h2>
+        {digest.length === 0 && <p className="rs-note">{t("Nothing new since your last visit.")}</p>}
         <ul className="home-list">
           {digest.map((d, i) => <li key={i}><a href={`/role/${d.module === "home" ? "" : d.module}`}>{d.text}</a></li>)}
         </ul>
@@ -76,7 +76,7 @@ export function Home({ seat }: { seat: string }) {
 
       {/* 5 · Needs your action */}
       <section className="rs-card">
-        <h2>Needs your action <span className="rs-count">{items.length}</span></h2>
+        <h2>{t("Needs your action")} <span className="rs-count">{items.length}</span></h2>
         <ActionRows items={items} />
       </section>
 
@@ -86,8 +86,8 @@ export function Home({ seat }: { seat: string }) {
           {kpiRow.map((k, i) => (
             <div key={i} className="home-kpi">
               <div className="hk-v num">{k.value}</div>
-              <div className="hk-l">{k.label}</div>
-              {k.today != null && <div className="hk-t">Today: {k.today}</div>}
+              <div className="hk-l">{t(k.label)}</div>
+              {k.today != null && <div className="hk-t">{t("Today:")} {k.today}</div>}
             </div>
           ))}
         </div>
@@ -95,10 +95,10 @@ export function Home({ seat }: { seat: string }) {
 
       {/* 7 · Role-specific table */}
       <section className="rs-card">
-        <h2>{table.title}</h2>
-        {table.rows.length === 0 ? <p className="rs-note">None right now.</p> : (
+        <h2>{t(table.title)}</h2>
+        {table.rows.length === 0 ? <p className="rs-note">{t("None right now.")}</p> : (
           <table className="home-table">
-            <thead><tr>{table.head.map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
+            <thead><tr>{table.head.map((h, i) => <th key={i}>{t(h)}</th>)}</tr></thead>
             <tbody>{table.rows.slice(0, 10).map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody>
           </table>
         )}
@@ -107,25 +107,25 @@ export function Home({ seat }: { seat: string }) {
       <div className="home-2col">
         {/* 8 · Your view of the map */}
         <section className="rs-card">
-          <h2>Your view of the map</h2>
-          <p className="rs-note">The shared map with your sites highlighted and everyone else dimmed.</p>
-          <a className="btn" href="/">Open map →</a>
+          <h2>{t("Your view of the map")}</h2>
+          <p className="rs-note">{t("The shared map with your sites highlighted and everyone else dimmed.")}</p>
+          <a className="btn" href="/">{t("Open map →")}</a>
         </section>
 
         {/* 9 · Live from partners */}
         <section className="rs-card">
-          <h2>Live from partners</h2>
-          {live.length === 0 && <p className="rs-note">No partner activity yet.</p>}
-          <ul className="home-list">{live.map((t, i) => <li key={i}>{t}</li>)}</ul>
+          <h2>{t("Live from partners")}</h2>
+          {live.length === 0 && <p className="rs-note">{t("No partner activity yet.")}</p>}
+          <ul className="home-list">{live.map((line, i) => <li key={i}>{line}</li>)}</ul>
         </section>
       </div>
 
       {/* 10 · Next hours */}
       <section className="rs-card">
-        <h2>Next hours</h2>
-        {ladder.now.length === 0 && ladder.nextColorSets.length === 0 && <p className="rs-note">Nothing scheduled for you before the next color.</p>}
-        {ladder.now.length > 0 && <><div className="home-sub">Due now</div><ul className="home-list">{ladder.now.map((t, i) => <li key={i}>{t}</li>)}</ul></>}
-        {ladder.nextColorSets.length > 0 && <><div className="home-sub">The next color sets off</div><ul className="home-list">{ladder.nextColorSets.map((t, i) => <li key={i}>{t}</li>)}</ul></>}
+        <h2>{t("Next hours")}</h2>
+        {ladder.now.length === 0 && ladder.nextColorSets.length === 0 && <p className="rs-note">{t("Nothing scheduled for you before the next color.")}</p>}
+        {ladder.now.length > 0 && <><div className="home-sub">{t("Due now")}</div><ul className="home-list">{ladder.now.map((line, i) => <li key={i}>{line}</li>)}</ul></>}
+        {ladder.nextColorSets.length > 0 && <><div className="home-sub">{t("The next color sets off")}</div><ul className="home-list">{ladder.nextColorSets.map((line, i) => <li key={i}>{line}</li>)}</ul></>}
       </section>
     </>
   );
@@ -133,4 +133,7 @@ export function Home({ seat }: { seat: string }) {
 
 const ORDER = ["BLUE", "GREEN", "YELLOW", "ORANGE", "RED", "AFTER"];
 const nextOf = (c: string) => ORDER[Math.min(ORDER.length - 1, ORDER.indexOf(c) + 1)];
-const landfallWords = (hMinus: number) => { const h = Math.round(hMinus); return h < 0 ? `landfall in ${Math.abs(h)} h` : h === 0 ? "at landfall" : `landfall ${h} h ago`; };
+const landfallWords = (hMinus: number, t: (s: string) => string) => {
+  const h = Math.round(hMinus);
+  return h < 0 ? `${t("landfall in")} ${Math.abs(h)} h` : h === 0 ? t("at landfall") : `${t("landfall")} ${h} h ${t("ago")}`;
+};

@@ -21,14 +21,11 @@ Home Depot Mexico stores (R24) once Overpass is responsive.
 Following MERGE-PLAN "Order of Work" steps 0–6, commit/push per step, screenshots at the step 2 and 4
 checkpoints. Puente demo source extracted at ../puente-demo (read-only, for layout/copy).
 
-- **Review items addressed**: R38, R39 verified already done (inject 2 names shelters; ContextPanel
-  `pallets()`/population return null→"n/a") — REVIEW.md just not re-marked. **R40** (rename to Puente):
-  wordmarks in Topbar (Explore), Projector (×2), Control bar (new `.ctrl-wm`), `web/index.html` title,
-  PROGRESS title. Repo/package names + illustrative badge + "The list" feature name unchanged. **R41**
-  (past-storm toggle off): `BottomBar` derives the active pill from the shared `summaryLabel`; re-clicking
-  the selected pill calls `setSummaryPolygon(null)` (clears corridor + closes sheet); Escape handler in
-  `Explore` clears selection+summary; × close already clears. New `scripts/verify-storms.mjs` (select →
-  corridor+sheet present; deselect → both gone) PASSES. Step 0 done.
+- **Step 0 — Review items**: R38/R39 verified already done (inject 2 names shelters; ContextPanel null→
+  "n/a") — REVIEW.md just not re-marked. **R40** rename One List→Puente (wordmarks, title, PROGRESS; repo/
+  package names + illustrative badge + "The list" kept). **R41** past-storm toggle off: `BottomBar` derives
+  the active pill from `summaryLabel`, re-click → `setSummaryPolygon(null)` clears corridor+sheet, Escape +
+  × clear too; `scripts/verify-storms.mjs` PASSES.
 - **Step 1 — /join + seats + permissions + engine additions** (48/48 Vitest; `verify-join` passes).
   `shared/src/roles.ts` Puente role model (5 groups → 11 joinable entities; Big Screen→/projector; L1/L2
   bots-only) + `canActAs`. Server `GameRoom` seats (`claim`/`releaseSocket`/`playerAct` rejects acting as
@@ -43,36 +40,39 @@ checkpoints. Puente demo source extracted at ../puente-demo (read-only, for layo
   palette (land #F2F1EC, sea #DDE5EE, white panels, slate text); dark "room" look scoped to
   `body.projector`; Explore basemap → OpenFreeMap "positron"; map labels token-driven; `css()` reads
   `<body>` so projector overrides apply. Explore matches explore-mockup (light), projector stays dark.
-  *2b*: role-page shell in the demo layout — `role/RoleShell.tsx` (dark header: Puente logo, alert chip,
-  ES stub, notifications badge, role+entity; scenario bar with storm/round/advisory + Map button; grouped
-  sidebar with per-module count badges; phone tab bar), `role/modules.ts` (7 visible modules grouped
-  Situation/Coordination/Operations), `role/data.ts` (`roleView` pulls per-module counts from the snap),
-  `role/icons.tsx`. RolePage routes `/role`=Home, `/role/<id>`=module; Home shows the alert band + "Needs
-  your action" placeholder (filled step 3); modules are placeholders (step 4). Per-role accent/entity/
-  blurb/badges verified (Government + NGO); matches role-government-mockup.
-- **Step 3 — Home ("Now") per role** (64/64 Vitest incl. 16 new per-role; vitest config now includes
-  `web/test`). `role/data.ts` `actionItems(snap,seat)` (pure, tested) is the single source for nav badges +
-  Home "Needs your action": only the entity's OWN open records, only its role's allowed actions
-  (government: approve needs / allocate offer / answer request; company: respond to commitment meet·exceed·
-  partial·cannot + recall choice; retail assoc: propose reassignment; ngo: log receipt; all: answer
-  requests to them). `role/Home.tsx` = one component for every role (Role Page Pattern 3–10): alert band
-  (+ G1 hold/advance), since-you-last-looked (from `lastLooked`), needs-your-action (one engine action per
-  row via `playerAct`), 4 KPIs (role-tailored, with "today"), one role-specific table, map link, live-from-
-  partners, next-hours. Verified: Government Home matches role-government-mockup; Walmart "Respond…Meet"
-  fires `COMMIT_RESPONSE`.
-- **Step 4 — module pages** (64/64 Vitest; join/storm/map/control checks pass; **checkpoint screenshots in
-  `docs/checkpoints/step-4/`**). `role/ModulePages.tsx` one component per module configured by role +
-  shared `role/ActionRows.tsx` + `role/useRoleAction.tsx`. **Needs & Commitments** (needs, commitments
-  mine/all, offers, post-offer/report), **Logistics & Delivery** (shipments w/ status words + verification
-  badge, Move-goods DISPATCH), **Permits & Access** (waiver status, exception queue, request→POST_REQUEST
-  to G4/G3), **Requests & Bulletins** (your requests, post-a-request, EOC bulletins — no free chat), **Key
-  Contacts** (role titles only, fictional), + light **Forecast & Alerts**. Verified: dispatch ✓, post
-  request P3→G1 (non-frozen), commitment responses; during a network freeze player actions correctly
-  **queue** (§8.4). `verify-control.mjs` needs `CONTROL_PIN=1234`.
+  *2b*: role-page shell in the demo layout — `role/RoleShell.tsx` (dark header, scenario bar + Map button,
+  grouped sidebar with per-module badges, phone tab bar), `role/modules.ts` (7 modules grouped Situation/
+  Coordination/Operations), `role/data.ts`, `role/icons.tsx`. RolePage routes `/role`=Home,
+  `/role/<id>`=module. Matches role-government-mockup.
+- **Step 3 — Home ("Now") per role** (+16 per-role Vitest; vitest now includes `web/test`). `role/data.ts`
+  `actionItems(snap,seat)` (pure, tested) is the single source for nav badges + Home "Needs your action":
+  only the entity's OWN open records, only its role's allowed actions (gov: approve needs / allocate offer /
+  answer request; company: respond meet·exceed·partial·cannot + recall; retail assoc: propose reassignment;
+  ngo: log receipt; all: answer requests). `role/Home.tsx` one component for every role (Pattern 3–10):
+  alert band (+G1 hold/advance), since-you-last-looked, needs-your-action (engine action/row via
+  `playerAct`), 4 role-tailored KPIs w/ "today", role table, map link, partners, next-hours. Verified:
+  Government Home matches the mockup; Walmart "Respond…Meet" fires `COMMIT_RESPONSE`.
+- **Step 4 — module pages** (checkpoint screenshots in `docs/checkpoints/step-4/`). `role/ModulePages.tsx`
+  one component/module + shared `ActionRows`/`useRoleAction`: **Needs & Commitments**, **Logistics &
+  Delivery** (shipments w/ status words + verification badge, Move-goods DISPATCH), **Permits & Access**
+  (exception queue, request→POST_REQUEST), **Requests & Bulletins** (post-a-request, EOC bulletins, no free
+  chat), **Key Contacts** (role titles only, fictional), + light **Forecast & Alerts**. Verified dispatch,
+  post request, commitment responses; player actions correctly **queue** during a network freeze (§8.4).
 - **Step 5 — four-browser integration** (`scripts/verify-roles.mjs`, PASSES). Four browsers join one role
   each (Government/Company/NGO/Retail Assoc), a presenter advances two rounds, each acts from its own role
   page (approve needs · post offer · report shortfall · post request · dispatch); every action reaches the
   shared state and shows on **/log** and **/projector**, no console errors.
+- **Step 6 — Spanish toggle (EN/ES)** (`scripts/verify-lang.mjs`, PASSES). `web/src/i18n.ts` per-device
+  (localStorage) lang store + `useT()`; the dictionary is keyed by the English string (drop-in `t("…")`,
+  missing keys fall back to English). Role shell, Home, all module pages, alert band, nav, KPIs, buttons,
+  stage names + job lines, and scenario chrome translated. Header ES/EN toggle wired. Verified: toggling ES
+  translates the role page, persists on reload, and the **projector keeps its own language** (per-device).
+  Known English remainders (acceptable for this non-blocking step): org/site names (never translated),
+  generated partner/digest sentences, and Explore/Control surfaces.
+
+**ALL MERGE-PLAN steps 0–6 DONE.** 64/64 Vitest + 6 Playwright checks (join/storms/map/control/roles/lang)
+pass. Checkpoint screenshots in `docs/checkpoints/step-2` and `step-4`. `verify-control`/`-roles`/`-lang`
+need `CONTROL_PIN=1234`.
 
 ---
 

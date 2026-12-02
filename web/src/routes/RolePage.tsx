@@ -4,6 +4,7 @@
 // /role/<moduleId> = that module.
 import { useEffect } from "react";
 import { useGame } from "../game/gameStore";
+import { useT } from "../i18n";
 import { RoleShell } from "../role/RoleShell";
 import { Home } from "../role/Home";
 import { ModulePage } from "../role/ModulePages";
@@ -11,6 +12,7 @@ import { isModuleId, MODULE_BY_ID, type ModuleId } from "../role/modules";
 
 export function RolePage() {
   const { connect, seat, looked } = useGame();
+  const { t } = useT();
   useEffect(() => { connect(); }, [connect]);
   useEffect(() => { if (seat) looked(); }, [seat, looked]);
 
@@ -24,7 +26,7 @@ export function RolePage() {
     <RoleShell seat={seat} active={active}>
       {active === "home"
         ? <Home seat={seat} />
-        : <><h1 className="rs-h1">{MODULE_BY_ID[active].name}</h1><ModulePage seat={seat} id={active} /></>}
+        : <><h1 className="rs-h1">{t(MODULE_BY_ID[active].name)}</h1><ModulePage seat={seat} id={active} /></>}
     </RoleShell>
   );
 }

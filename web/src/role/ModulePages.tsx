@@ -6,6 +6,7 @@ import { useState } from "react";
 import { entityById, groupOf, ROLE_GROUPS, JOINABLE_ENTITIES } from "@one-list/shared";
 import { useGame } from "../game/gameStore";
 import { makeFmtCtx, fmtEvent, commodityLabel, titleStages } from "../format";
+import { useT } from "../i18n";
 import { actionItems } from "./data";
 import { ActionRows } from "./ActionRows";
 import { useRoleAction } from "./useRoleAction";
@@ -35,6 +36,7 @@ const PURPOSE: Record<ModuleId, string> = {
 
 export function ModulePage({ seat, id }: { seat: string; id: ModuleId }) {
   const { snap } = useGame();
+  const { t } = useT();
   const items = snap ? actionItems(snap, seat).filter((i) => i.module === id) : [];
   const group = groupOf(seat) ?? "ngo";
   const body =
@@ -46,9 +48,9 @@ export function ModulePage({ seat, id }: { seat: string; id: ModuleId }) {
     : <ForecastBody seat={seat} snap={snap} />;
   return (
     <>
-      {PURPOSE[id] && <p className="rs-blurb">{PURPOSE[id]}</p>}
+      {PURPOSE[id] && <p className="rs-blurb">{t(PURPOSE[id])}</p>}
       <section className="rs-card">
-        <h2>Needs your action <span className="rs-count">{items.length}</span></h2>
+        <h2>{t("Needs your action")} <span className="rs-count">{items.length}</span></h2>
         <ActionRows items={items} showModule={false} />
       </section>
       {body}
@@ -57,7 +59,8 @@ export function ModulePage({ seat, id }: { seat: string; id: ModuleId }) {
 }
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
-  return <section className="rs-card"><h2>{title}</h2>{children}</section>;
+  const { t } = useT();
+  return <section className="rs-card"><h2>{t(title)}</h2>{children}</section>;
 }
 
 // ── Needs & Commitments ───────────────────────────────────────────────────────
@@ -98,21 +101,21 @@ function NeedsBody({ seat, snap, group }: any) {
 }
 
 function OfferForm({ seat, snap }: any) {
-  const { fire, banner } = useRoleAction();
+  const { fire, banner } = useRoleAction(); const { t } = useT();
   const [c, setC] = useState("WAT"); const [qty, setQty] = useState(20);
   const from = (snap?.sites ?? []).find((s: any) => s.role === seat && (s.kind === "dc" || s.kind === "store" || s.kind === "plant"))?.id
     ?? (snap?.sites ?? []).find((s: any) => s.role === seat)?.id ?? "";
   return <Card title="Report over-capacity (post an offer)">{banner}
     <div className="mod-form"><select value={c} onChange={(e) => setC(e.target.value)}>{COMMODITIES.map((x) => <option key={x} value={x}>{commodityLabel(x)}</option>)}</select>
       <input type="number" value={qty} min={1} onChange={(e) => setQty(+e.target.value)} style={{ width: 72 }} />
-      <button className="btn" onClick={() => fire("POST_OFFER", { commodity: c, qty, fromSiteId: from }, "Post offer")}>Post offer</button></div></Card>;
+      <button className="btn" onClick={() => fire("POST_OFFER", { commodity: c, qty, fromSiteId: from }, "Post offer")}>{t("Post offer")}</button></div></Card>;
 }
 function ReportForm({ seat }: any) {
-  const { fire, banner } = useRoleAction();
+  const { fire, banner } = useRoleAction(); const { t } = useT();
   return <Card title="Report a shortfall or an unexpected need">{banner}
     <div className="mod-form">
-      <button className="btn ghost" onClick={() => fire("RECORD", { record: "Reported shortfall" }, "Shortfall")}>Report shortfall</button>
-      <button className="btn ghost" onClick={() => fire("RECORD", { record: "Reported unexpected need" }, "Unexpected need")}>Unexpected need</button>
+      <button className="btn ghost" onClick={() => fire("RECORD", { record: "Reported shortfall" }, "Shortfall")}>{t("Report shortfall")}</button>
+      <button className="btn ghost" onClick={() => fire("RECORD", { record: "Reported unexpected need" }, "Unexpected need")}>{t("Unexpected need")}</button>
     </div></Card>;
 }
 
@@ -136,7 +139,7 @@ function LogisticsBody({ seat, snap, group }: any) {
   );
 }
 function MoveGoods({ seat, snap }: any) {
-  const { fire, banner } = useRoleAction();
+  const { fire, banner } = useRoleAction(); const { t } = useT();
   const sites = snap?.sites ?? [];
   const mineFirst = [...sites].sort((a: any, b: any) => (b.role === seat ? 1 : 0) - (a.role === seat ? 1 : 0));
   const [from, setFrom] = useState(mineFirst[0]?.id ?? ""); const [to, setTo] = useState(sites[0]?.id ?? "");
@@ -144,17 +147,17 @@ function MoveGoods({ seat, snap }: any) {
   return <Card title="Move goods (you pick the route and truck; destinations from the approved list)">{banner}
     <div className="mod-form">
       <select value={from} onChange={(e) => setFrom(e.target.value)}>{mineFirst.map((s: any) => <option key={s.id} value={s.id}>{siteWords(s.name)}</option>)}</select>
-      <span>to</span>
+      <span>{t("To").toLowerCase()}</span>
       <select value={to} onChange={(e) => setTo(e.target.value)}>{sites.map((s: any) => <option key={s.id} value={s.id}>{siteWords(s.name)}</option>)}</select>
       <select value={c} onChange={(e) => setC(e.target.value)}>{COMMODITIES.map((x) => <option key={x} value={x}>{commodityLabel(x)}</option>)}</select>
       <input type="number" value={qty} min={1} onChange={(e) => setQty(+e.target.value)} style={{ width: 64 }} />
-      <button className="btn" onClick={() => fire("DISPATCH", { fromSiteId: from, toSiteId: to, commodity: c, qty }, "Dispatch")}>Dispatch</button>
+      <button className="btn" onClick={() => fire("DISPATCH", { fromSiteId: from, toSiteId: to, commodity: c, qty }, "Dispatch")}>{t("Dispatch")}</button>
     </div></Card>;
 }
 
 // ── Permits & Access ──────────────────────────────────────────────────────────
 function PermitsBody({ seat, snap, group }: any) {
-  const { fire, banner } = useRoleAction();
+  const { fire, banner } = useRoleAction(); const { t } = useT();
   const waivers = snap?.frame?.waiversActive;
   const permitReqs = (snap?.requests ?? []).filter((r: any) => ["waiver", "crew_pass", "escort"].includes(r.type));
   const [type, setType] = useState("waiver"); const [text, setText] = useState("");
@@ -175,7 +178,7 @@ function PermitsBody({ seat, snap, group }: any) {
           <div className="mod-form">
             <select value={type} onChange={(e) => setType(e.target.value)}><option value="waiver">Trucking waiver</option><option value="crew_pass">Crew pass (zone entry)</option><option value="escort">Convoy escort</option></select>
             <input value={text} placeholder="what you need and where" onChange={(e) => setText(e.target.value)} style={{ minWidth: 220 }} />
-            <button className="btn" onClick={() => fire("POST_REQUEST", { to: type === "escort" ? "G3" : "G4", type, text: text || "permit request" }, "Request")}>Send to the EOC</button>
+            <button className="btn" onClick={() => fire("POST_REQUEST", { to: type === "escort" ? "G3" : "G4", type, text: text || "permit request" }, "Request")}>{t("Send to the EOC")}</button>
           </div>
         </Card>
       )}
@@ -185,7 +188,7 @@ function PermitsBody({ seat, snap, group }: any) {
 
 // ── Requests & Bulletins ──────────────────────────────────────────────────────
 function RequestsBody({ seat, snap }: any) {
-  const { fire, banner } = useRoleAction();
+  const { fire, banner } = useRoleAction(); const { t } = useT();
   const reqs = (snap?.requests ?? []).filter((r: any) => r.from === seat || r.to === seat);
   const bulletins = (snap?.bulletins ?? []).slice(-10).reverse();
   const targets = JOINABLE_ENTITIES.filter((e) => e.id !== seat);
@@ -200,11 +203,11 @@ function RequestsBody({ seat, snap }: any) {
       </Card>
       <Card title="Post a request (no free chat — typed records only)">{banner}
         <div className="mod-form">
-          <span>To</span>
+          <span>{t("To")}</span>
           <select value={to} onChange={(e) => setTo(e.target.value)}>{targets.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</select>
           <select value={type} onChange={(e) => setType(e.target.value)}><option value="funds">Funds</option><option value="space">Warehouse space</option><option value="reallocation">Reallocation proposal</option><option value="price_notice">Price notice</option></select>
           <input value={text} placeholder="what you are asking for" onChange={(e) => setText(e.target.value)} style={{ minWidth: 200 }} />
-          <button className="btn" onClick={() => fire("POST_REQUEST", { to, type, text: text || "request" }, "Send request")}>Send</button>
+          <button className="btn" onClick={() => fire("POST_REQUEST", { to, type, text: text || "request" }, "Send request")}>{t("Send")}</button>
         </div>
       </Card>
       <Card title="Bulletins (from the EOC)">

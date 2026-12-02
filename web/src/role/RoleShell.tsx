@@ -2,11 +2,11 @@
 // alert chip, ES, notifications, role + entity), scenario bar (storm, advisory,
 // round, Map button), grouped sidebar (only built modules, with count badges), and
 // a phone tab bar. One shell for every role; the body is passed in.
-import { useState } from "react";
 import { entityById, type RoleGroup } from "@one-list/shared";
 import { useGame } from "../game/gameStore";
 import { fmtH } from "../format";
 import { STAGE_META } from "../components/design";
+import { useT } from "../i18n";
 import { GROUPS, visibleModules, TABS, type ModuleId } from "./modules";
 import { roleView } from "./data";
 import { Icon } from "./icons";
@@ -24,7 +24,7 @@ function Badge({ count }: { count: number }) {
 
 export function RoleShell({ seat, active, children }: { seat: string; active: ModuleId; children: React.ReactNode }) {
   const { snap, leave } = useGame();
-  const [lang, setLang] = useState<"en" | "es">("en"); // ES wired in step 6
+  const { t, lang, setLang } = useT();
   const ent = entityById(seat);
   const group = ent?.group ?? "ngo";
   const accent = ROLE_ACCENT[group];
@@ -44,25 +44,25 @@ export function RoleShell({ seat, active, children }: { seat: string; active: Mo
       <header className="rs-header">
         <a className="rs-brand" href="/role"><span className="rs-logo"><Icon name="map" /></span><span className="rs-name">Puente</span></a>
         <a className="rs-alert" href="/role" style={{ background: SIAT[color], color: onStage(color) }}>
-          <span className="rs-dot" />{STAGE_META[color]?.name ?? color}
-          {f && <span className="rs-alert-t">· {fmtH(f.hMinus)}{f.held ? " · held" : ""}</span>}
+          <span className="rs-dot" />{t(STAGE_META[color]?.name ?? color)}
+          {f && <span className="rs-alert-t">· {fmtH(f.hMinus)}{f.held ? ` · ${t("held")}` : ""}</span>}
         </a>
         <span className="spacer" />
-        <button className="rs-lang" title="Language (English / Español) — coming" onClick={() => setLang(lang === "en" ? "es" : "en")}>{lang === "en" ? "ES" : "EN"}</button>
-        <button className="rs-bell" title="Notifications"><Icon name="bell" /><Badge count={rv.totalActions} /></button>
-        <button className="rs-user" onClick={() => { leave(); location.href = "/join"; }} title="Change role">
+        <button className="rs-lang" title="English / Español" onClick={() => setLang(lang === "en" ? "es" : "en")}>{lang === "en" ? "ES" : "EN"}</button>
+        <button className="rs-bell" title={t("Notifications")}><Icon name="bell" /><Badge count={rv.totalActions} /></button>
+        <button className="rs-user" onClick={() => { leave(); location.href = "/join"; }} title={t("Change role")}>
           <span className="rs-avatar" style={{ background: accent }}><Icon name="user" /></span>
-          <span className="rs-who"><b>{ent?.name ?? seat}</b><span>{GROUP_LABEL[group]}</span></span>
+          <span className="rs-who"><b>{ent?.name ?? seat}</b><span>{t(GROUP_LABEL[group])}</span></span>
         </button>
       </header>
 
       {/* Scenario bar */}
       <div className="rs-scenario">
-        <p className="rs-storm"><b>Hurricane Delta-26</b> <span>(fictional storm)</span>{roundLabel && <span> · {roundLabel}</span>}{round && Number.isInteger(round.n) ? <span> · Advisory {round.n + 6}</span> : null}</p>
-        <a className="rs-map" href="/"><Icon name="map" /> Map</a>
+        <p className="rs-storm"><b>Hurricane Delta-26</b> <span>{t("(fictional storm)")}</span>{roundLabel && <span> · {t(roundLabel.split(" ")[0])}{roundLabel.includes(" ") ? ` ${roundLabel.split(" ")[1]}` : ""}</span>}{round && Number.isInteger(round.n) ? <span> · {t("Advisory")} {round.n + 6}</span> : null}</p>
+        <a className="rs-map" href="/"><Icon name="map" /> {t("Map")}</a>
       </div>
 
-      <div className="rs-illus">Illustrative scenario · fictional storm · no organization has committed to these figures</div>
+      <div className="rs-illus">{t("Illustrative scenario · fictional storm · no organization has committed to these figures")}</div>
 
       <div className="rs-main">
         {/* Sidebar (desktop) */}
@@ -72,13 +72,13 @@ export function RoleShell({ seat, active, children }: { seat: string; active: Mo
             if (!list.length) return null;
             return (
               <div key={g.id} className="rs-navgrp">
-                <h2>{g.label}</h2>
+                <h2>{t(g.label)}</h2>
                 <ul>
                   {list.map((m) => (
                     <li key={m.id}>
                       <a className={"rs-navlink" + (active === m.id ? " on" : "")} href={m.id === "home" ? "/role" : `/role/${m.id}`}
                         onClick={(e) => { e.preventDefault(); go(m.id); }}>
-                        <Icon name={m.id} /><span>{m.name}</span><Badge count={rv.counts[m.id] ?? 0} />
+                        <Icon name={m.id} /><span>{t(m.name)}</span><Badge count={rv.counts[m.id] ?? 0} />
                       </a>
                     </li>
                   ))}
@@ -99,7 +99,7 @@ export function RoleShell({ seat, active, children }: { seat: string; active: Mo
             <a key={id} className={"rs-tab" + (active === id ? " on" : "")} href={id === "home" ? "/role" : `/role/${id}`}
               onClick={(e) => { e.preventDefault(); go(id); }}>
               <span className="rs-tab-ic"><Icon name={id} /><Badge count={rv.counts[id] ?? 0} /></span>
-              <span>{m.short}</span>
+              <span>{t(m.short)}</span>
             </a>
           );
         })}
