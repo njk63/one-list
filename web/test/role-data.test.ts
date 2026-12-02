@@ -90,6 +90,49 @@ describe("actionItems · only your own records, only your allowed actions", () =
   });
 });
 
+describe("Seeded state: expected non-empty items per role + no cross-entity leak (R47)", () => {
+  // At this fixed seeded state, each of these entities has a specific open item.
+  it("Government (G1) is asked to approve the AI needs list", () => {
+    expect(actionItems(snap, "G1").map((i) => i.id)).toContain("approve-needs");
+  });
+  it("Home Depot (P1) is asked to answer its own pledge", () => {
+    const it = actionItems(snap, "P1").find((x) => x.id === "commit-PL1");
+    expect(it).toBeTruthy();
+    expect(it!.actions.map((a) => a.type)).toContain("COMMIT_RESPONSE");
+  });
+  it("Cruz Roja (N1) is asked to log a receipt for an arrival at its site", () => {
+    const it = actionItems(snap, "N1").find((x) => x.id === "recv-S1");
+    expect(it).toBeTruthy();
+    expect(it!.actions.map((a) => a.type)).toContain("LOG_RECEIPT");
+  });
+  it("CENACED (P4) is offered to propose a reassignment for a member shortfall", () => {
+    expect(actionItems(snap, "P4").some((i) => i.actions.some((a) => a.type === "POST_REQUEST"))).toBe(true);
+  });
+
+  // No item ever belongs to another entity: check the underlying record's owner.
+  it("every item for every entity belongs to that entity", () => {
+    const pledgeOwner = (id: string) => snap.pledges.find((p) => `commit-${p.id}` === id)?.company;
+    const reqTo = (id: string) => snap.requests.find((r) => r.id === id)?.to;
+    const shipSiteRole = (id: string) => {
+      const sh = snap.shipments.find((s) => `recv-${s.id}` === id);
+      return sh ? snap.sites.find((s) => s.id === sh.to)?.role : undefined;
+    };
+    const issueOwners = (id: string) => snap.issues.find((i) => `issue-${i.id}` === id)?.owners;
+    for (const seat of JOINABLE_IDS) {
+      const group = groupOf(seat)!;
+      for (const it of actionItems(snap, seat)) {
+        if (it.id.startsWith("commit-")) expect(pledgeOwner(it.id)).toBe(seat);
+        else if (/^R\d+$/.test(it.id)) expect(reqTo(it.id)).toBe(seat);
+        else if (it.id.startsWith("recv-")) expect(shipSiteRole(it.id)).toBe(seat);
+        else if (it.id.startsWith("issue-")) expect(issueOwners(it.id)).toContain(seat);
+        else if (it.id === "approve-needs") expect(group).toBe("government");
+        else if (it.id.startsWith("offer-")) expect(group).toBe("government");
+        else if (it.id === "recall") expect(group).toBe("company");
+      }
+    }
+  });
+});
+
 describe("Next hours ladder is non-empty for every role (R45)", () => {
   it("Government at Orange has both open items and what the next color sets off", () => {
     const l = nextHours(snap, "G1");
