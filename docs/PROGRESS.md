@@ -58,8 +58,17 @@ checkpoints. Puente demo source extracted at ../puente-demo (read-only, for layo
   requests to them). `role/Home.tsx` = one component for every role (Role Page Pattern 3–10): alert band
   (+ G1 hold/advance), since-you-last-looked (from `lastLooked`), needs-your-action (one engine action per
   row via `playerAct`), 4 KPIs (role-tailored, with "today"), one role-specific table, map link, live-from-
-  partners, next-hours. Verified end-to-end: Government Home matches role-government-mockup; Walmart Home
-  "Respond … Meet" fires `COMMIT_RESPONSE` → ✓. Deferred to step 4: the module pages themselves.
+  partners, next-hours. Verified: Government Home matches role-government-mockup; Walmart "Respond…Meet"
+  fires `COMMIT_RESPONSE`.
+- **Step 4 — module pages** (64/64 Vitest; join/storm/map/control checks pass; **checkpoint screenshots in
+  `docs/checkpoints/step-4/`**). `role/ModulePages.tsx` one component per module configured by role +
+  shared `role/ActionRows.tsx` + `role/useRoleAction.tsx`. **Needs & Commitments** (needs, commitments
+  mine/all, offers, post-offer/report), **Logistics & Delivery** (shipments w/ status words + verification
+  badge, Move-goods DISPATCH), **Permits & Access** (waiver status, exception queue, request→POST_REQUEST
+  to G4/G3), **Requests & Bulletins** (your requests, post-a-request, EOC bulletins — no free chat), **Key
+  Contacts** (role titles only, fictional), + light **Forecast & Alerts**. Verified: dispatch ✓, post
+  request P3→G1 (non-frozen), commitment responses; during a network freeze player actions correctly
+  **queue** (§8.4). `verify-control.mjs` needs `CONTROL_PIN=1234`.
 
 ---
 
@@ -113,34 +122,23 @@ Depot GEN/NFI with a choice widget + pluralized units. Skipped: Commitments Matr
 
 ## M3 — Action engine (2026-12-01) — condensed
 
-- **M3a** `data/scenario-delta26.json` (full §5–6) + `shared/src/scenario.ts` (zod schema/loader, test 1).
-- **M3b–d** deterministic engine `shared/src/game/` (seeded RNG, event queue): clock/colors, Dijkstra
-  routing, §6.5 needs, §9.1 impact, standing-pledge auto-fire, last-mile, landfall losses/stranding,
-  §8.6 four metrics, §8.7 today-baseline, §8.1 hard rules; policy + pact-ideal bots; headless runner +
-  `reference-run.ts`. **Acceptance 1–4, 6 pass.**
-- **M3e** web Action mode: `timeline.ts` deterministic playback; Explore/Action/Review switch;
-  `web/src/action/` map overlays (impact bubbles, coverage pins, moving shipments, storm+track), bottom
-  bar (timeline, Step/Auto-play/scrub, §9.2 needs AI-draft→EOC-approved, score strip pact-vs-today,
-  injects, illustrative badge). Headless-verified (`verify-action.mjs`). (Q4/Q5 logged; Q4 → null+n/a.)
+- **M3a–d** `scenario-delta26.json` (§5–6) + zod loader; deterministic engine `shared/src/game/` (seeded
+  RNG, event queue): clock/colors, Dijkstra routing, §6.5 needs, §9.1 impact, pledge auto-fire, last-mile,
+  landfall losses/stranding, §8.6 metrics, §8.7 today-baseline, §8.1 rules; policy + pact-ideal bots;
+  headless runner. **Acceptance 1–4, 6 pass.**
+- **M3e** web Action mode: `timeline.ts` playback; Explore/Action/Review switch; map overlays (impact,
+  coverage, shipments, storm+track); bottom bar (scrub, §9.2 needs AI-draft→EOC-approved, score strip,
+  injects). Headless-verified. (Q4/Q5 logged; Q4 → null+n/a.)
 
-## M2 fixes (2026-12-01, autopilot) — condensed; see git c39cdde/debb145
+## M2 — Explore map ✅ (2026-12-01) — condensed; see git 3b5ac9c; + M2 fixes (8 items, R1/R2): symbol-layer
+fonts + bundled glyph PBFs (render online AND network-blocked); partial-area pop [Q2]; track buffer [Q1];
+airports/ports scoped to 14 pact countries; Pact tier-gated; MEX store brand query; `render.yaml`.
 
-All 8 items from the 2:55am list done & Playwright-verified (R1/R2): symbol-layer fonts + bundled glyph
-PBFs (clusters/tracks render online AND network-blocked); partial-area pop = places inside the shape [Q2];
-track buffer 150 km [Q1]; airports/ports scoped to 14 pact countries; Pact toggle tier-gated; MEX stores
-via brand query; `render.yaml` plan starter; no loops/wakeups.
-
-## M2 — Explore map ✅ (2026-12-01) — condensed; see git 3b5ac9c + M2-fixes above
-
-- **Server** (`server/`, Express + better-sqlite3, no runtime net): built web app + `/geo` static +
-  read API (`/api/meta`, `/api/sites.geojson`, `/api/country/:code`, `/api/versions`) + PIN-gated
-  versioned `POST /api/admin/site`. SPA fallback.
-- **Web** (Vite + React 18 + MapLibre + Zustand, plain CSS): full-screen map, OpenFreeMap live basemap +
-  6 s offline fallback; owner-grouped layer panel w/ tier locks; clustering <z7; site/country panels;
-  cross-border summary (shift-click / polygon / track buffer + CSV); color-areas-by; access-tier switch;
-  URL state; illustrative badge; `/about` + `/admin`.
-- Deploy `render.yaml` (committed DB+geo → no fetch at deploy; plain CSS not Tailwind, offline-first).
-  Rendering verified headless (Playwright) online + network-blocked (see M2-fixes / R1).
+- **Server** (`server/`, Express + better-sqlite3, no runtime net): web app + `/geo` static + read API +
+  PIN-gated versioned `POST /api/admin/site`; SPA fallback. **Web** (Vite + React 18 + MapLibre + Zustand,
+  plain CSS): full-screen map, OpenFreeMap + 6 s offline fallback; owner-grouped layer rail w/ tier locks;
+  clustering; site/country panels; cross-border summary (+CSV); color-areas-by; tier switch; URL state;
+  `/about` + `/admin`. Deploy `render.yaml` (committed DB+geo → no fetch at deploy). Headless-verified.
 
 ## M1 (regional baseline) + gap fixes ✅ — condensed; see git fe853f7 / 091f6e3 / debb145
 

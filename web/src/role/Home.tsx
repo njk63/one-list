@@ -8,8 +8,8 @@ import { entityById } from "@one-list/shared";
 import { useGame } from "../game/gameStore";
 import { makeFmtCtx, fmtEvent } from "../format";
 import { STAGE_META } from "../components/design";
-import { actionItems, kpis, roleTable, sinceDigest, partners, nextHours, type ActionItem, type RowAction } from "./data";
-import { MODULE_BY_ID } from "./modules";
+import { actionItems, kpis, roleTable, sinceDigest, partners, nextHours, type RowAction } from "./data";
+import { ActionRows } from "./ActionRows";
 
 const SIAT: Record<string, string> = { BLUE: "#1D4ED8", GREEN: "#15803D", YELLOW: "#FACC15", ORANGE: "#C2410C", RED: "#B91C1C", AFTER: "#475569" };
 const onStage = (c: string) => (c === "YELLOW" ? "#1B1D20" : "#fff");
@@ -77,23 +77,7 @@ export function Home({ seat }: { seat: string }) {
       {/* 5 · Needs your action */}
       <section className="rs-card">
         <h2>Needs your action <span className="rs-count">{items.length}</span></h2>
-        {items.length === 0 && <p className="rs-note">You're clear for now. New items appear here as the storm advances.</p>}
-        <div className="home-actions">
-          {items.map((it: ActionItem) => (
-            <div key={it.id} className="home-action">
-              <div className="ha-main">
-                <div className="ha-title">{it.title}</div>
-                <div className="ha-sub">{SOURCE_LABEL[it.source]}{it.from ? ` · ${it.from}` : ""}{it.deadline ? ` · ${it.deadline}` : ""} · {MODULE_BY_ID[it.module].name}</div>
-              </div>
-              <div className="ha-btns">
-                {it.actions.length === 0 && <span className="rs-note">waiting</span>}
-                {it.actions.map((a, i) => (
-                  <button key={i} className={"btn " + (a.variant === "ghost" ? "ghost" : a.variant === "danger" ? "danger" : "")} onClick={() => fire(a)}>{a.label}</button>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
+        <ActionRows items={items} />
       </section>
 
       {/* 6 · KPIs — one row of four values */}

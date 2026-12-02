@@ -529,3 +529,8 @@ a { color: var(--ngo); }
 .home-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 @media (max-width: 860px) { .home-2col { grid-template-columns: 1fr; } }
 .btn.danger { background: var(--bad); color: #fff; }
+
+/* Role module page forms */
+.mod-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mod-form select, .mod-form input { padding: 7px 9px; border-radius: 6px; border: 1px solid var(--glass-edge); background: var(--surface); color: var(--ink); font-size: 14px; }
+.mod-form > span { color: var(--haze); font-size: 14px; }
