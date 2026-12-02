@@ -3,6 +3,26 @@
 Each item: the question, the default I applied, and where it lives (`// Q<n>` in code).
 I applied the §18 decision or the most conservative spec reading and kept going.
 
+## Merge decisions (Puente steps 0–6; defaults taken, flag if you disagree)
+
+- **Q7 — Explore light / projector dark.** DESIGN.md text says "same style on every map," but the two
+  mockups diverge: `explore-mockup.png` is light, `projector-mockup.png` is dark. I matched the **mockups**:
+  Explore/Control/role pages use the demo light palette; the projector keeps the dark "room" look (scoped to
+  `body.projector`). Easy to make the projector light too if you prefer (remove the `body.projector` block
+  in `web/src/tokens.css` + `styles.css`).
+- **Q8 — Font.** Kept the bundled **Archivo** (offline-safe, already accepted in the restyle) rather than the
+  demo's system-ui stack that DESIGN.md Type names. One-line change in `tokens.css` `--font-ui` if you want
+  the system font.
+- **Q9 — Advisory numbering.** The scenario bar shows "Advisory N+6" (round number + 6) as a placeholder so
+  "Advisory 9 · Round 3" reads like the demo. Point me at the real advisory numbers and I'll map them.
+- **Q10 — Spanish coverage.** Step 6 is the explicit non-blocking last item. The **role pages** (shell, Home,
+  all modules, alert band, nav, KPIs, buttons, stage lines) translate on the ES toggle. Still English:
+  org/site names (never translated by rule), generated partner/digest sentences (`fmtEvent`), and the
+  Explore/Control surfaces. Say the word and I'll extend the dictionary to those.
+- **Q11 — `CONTROL_PIN`.** `verify-control.mjs`, `verify-roles.mjs`, and `verify-lang.mjs` assume
+  `CONTROL_PIN=1234`; the server defaults to `0000`. Run the server with `CONTROL_PIN=1234` for those checks
+  (or set it in `.env`).
+
 ## Q1 — Historical-track buffer radius
 **Where**: `web/src/components/LayerPanel.tsx` (`TRACK_BUFFER_KM`, `// Q1`).
 **Question**: §6.0's illustrative Julia-2022 readout says "4 countries · 61 admin-2 areas". A buffer
