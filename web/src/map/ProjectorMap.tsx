@@ -103,7 +103,7 @@ export function ProjectorMap({ frame, layers, issues }: { frame: any; layers: Re
       "line-width": 3, "line-color": ["match", ["get", "status"], "blocked", "#B91C1C", "slow", "#B45309", "rgba(17,24,39,0.22)"],
       "line-dasharray": ["case", ["==", ["get", "status"], "slow"], ["literal", [2, 1.5]], ["literal", [1, 0]]] } });
     m.addLayer({ id: "tscircle", type: "line", source: "tscircle", paint: { "line-color": "rgba(17,24,39,0.5)", "line-width": 1.4, "line-dasharray": [2, 2] } });
-    m.addLayer({ id: "track", type: "line", source: "track", paint: { "line-color": "#111827", "line-width": 3, "line-dasharray": [0, 2.2], "line-cap": "round" } });
+    m.addLayer({ id: "track", type: "line", source: "track", layout: { "line-cap": "round" }, paint: { "line-color": "#111827", "line-width": 3.5, "line-dasharray": [0, 2.2] } });
     // AI impact: each affected municipality shaded as a real admin-2 polygon in one
     // of four gray steps with a thin gray outline (darker = higher). Inserted below the
     // storm graphics (before "cone") so the gray cone and dark track stay crisp.
