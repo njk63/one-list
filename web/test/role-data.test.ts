@@ -2,7 +2,7 @@
 // (actionItems) must contain only that entity's own open records, and offer only
 // the actions its role is allowed. Built on a synthetic snapshot.
 import { describe, it, expect } from "vitest";
-import { actionItems, nextHours } from "../src/role/data";
+import { actionItems, nextHours, kpis } from "../src/role/data";
 import { JOINABLE_IDS, groupOf, type RoleGroup } from "@one-list/shared";
 
 // A snapshot that seeds one open record for several different entities at once.
@@ -130,6 +130,19 @@ describe("Seeded state: expected non-empty items per role + no cross-entity leak
         else if (it.id === "recall") expect(group).toBe("company");
       }
     }
+  });
+});
+
+describe("Open-issues KPI matches the issue items in Needs your action (R53)", () => {
+  it("every issue assigned to an entity is a 'Needs your action' item, and the KPI agrees", () => {
+    for (const seat of ["G1", "P1", "N1"]) {
+      const kpi = kpis(snap, seat).find((k) => k.label === "open issues assigned to you");
+      const issueItems = actionItems(snap, seat).filter((i) => i.id.startsWith("issue-")).length;
+      expect(kpi).toBeTruthy();
+      expect(Number(kpi!.value)).toBe(issueItems);
+    }
+    // G1 owns the seeded shortfall issue, so it is a real action row.
+    expect(actionItems(snap, "G1").some((i) => i.id === "issue-I1")).toBe(true);
   });
 });
 

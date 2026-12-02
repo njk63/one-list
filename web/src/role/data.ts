@@ -92,14 +92,17 @@ export function actionItems(snap: any, seat: string): ActionItem[] {
     }
   }
 
-  // Shortfall issues the Retail Association owns → propose a reassignment to the EOC
-  // (addition 6). Other roles see shortfalls on the EOC board / their table, not as a
-  // "needs your action" row without a button.
-  if (group === "retail_association") {
-    for (const i of (snap.issues ?? []).filter((x: any) => x.owners?.includes(seat) && x.status === "open" && i_short(x.type))) {
-      out.push({ id: `issue-${i.id}`, module: "needs", title: i.text, source: "platform",
-        actions: [{ label: "Propose reassignment to the EOC", type: "POST_REQUEST", payload: { to: "G1", type: "reallocation", text: i.text }, variant: "primary" }] });
-    }
+  // Every open issue assigned to this entity is an exception and belongs in "Needs
+  // your action" (exceptions first; R53). Its count matches the "open issues" KPI.
+  // The action is role-appropriate: the Retail Association proposes a reassignment to
+  // the EOC; delivery issues open in Logistics; everything else opens in Needs.
+  for (const i of (snap.issues ?? []).filter((x: any) => x.owners?.includes(seat) && x.status === "open")) {
+    const delivery = i.type === "discrepancy" || i.type === "blocked_road";
+    const module: ModuleId = delivery ? "logistics" : "needs";
+    const actions: RowAction[] = (group === "retail_association" && i_short(i.type))
+      ? [{ label: "Propose reassignment to the EOC", type: "POST_REQUEST", payload: { to: "G1", type: "reallocation", text: i.text }, variant: "primary" }]
+      : [{ label: delivery ? "Open in Logistics" : "Open in Needs & Commitments", type: "_goto", payload: { module }, variant: "primary" }];
+    out.push({ id: `issue-${i.id}`, module, title: i.text, source: "platform", actions });
   }
 
   return out;
