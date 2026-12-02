@@ -11,15 +11,15 @@ import { restyleBasemap } from "./basemap";
 import { loadImpactAdmin2, impactPolygons, IMPACT_FILL, IMPACT_EDGE } from "./impact";
 import { coneFC } from "./cone";
 
-const OPENFREEMAP = "https://tiles.openfreemap.org/styles/dark";
-const ACTOR_COLOR: Record<string, string> = { GOV: "#F2F4F7", NGO: "#2CC9E0", COMPANY: "#F06AAE", CONTROL: "#8B5CF6" };
+const OPENFREEMAP = "https://tiles.openfreemap.org/styles/positron"; // light map (R42)
+const ACTOR_COLOR: Record<string, string> = { GOV: "#475569", NGO: "#0E9FB8", COMPANY: "#D6368E", CONTROL: "#8B5CF6" };
 // SIAT stage colors for the coast alert strip (drawn in the current stage color).
 const STAGE_HEX: Record<string, string> = { BLUE: "#2F6FEB", GREEN: "#1FA35B", YELLOW: "#E7B416", ORANGE: "#EA6A12", RED: "#D8322E", AFTER: "#8C96A3" };
 // Guerrero coast line (static) for the coast alert strip.
 const COAST: number[][] = [[-101.55, 17.64], [-101.2, 17.42], [-100.75, 17.2], [-100.4, 17.07], [-100.1, 16.95], [-99.9, 16.84], [-99.6, 16.73], [-99.4, 16.65], [-99.1, 16.6], [-98.82, 16.58]];
-const PROJ_DARK_LAND = "#16181C"; // projector keeps the dark "room" map (body.projector --ground)
+const LAND = "#F2F1EC"; // --ground (light); offline-fallback background matches Explore
 function localStyle(): StyleSpecification {
-  return { version: 8, glyphs: "/fonts/{fontstack}/{range}.pbf", sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": PROJ_DARK_LAND } }] };
+  return { version: 8, glyphs: "/fonts/{fontstack}/{range}.pbf", sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": LAND } }] };
 }
 
 // Fictional clock (H0 = landfall = Day 4, 10:00); Saffir–Simpson label from knots.
@@ -94,34 +94,34 @@ export function ProjectorMap({ frame, layers, issues }: { frame: any; layers: Re
       paint: { "line-color": "#EA6A12", "line-width": 22, "line-blur": 14, "line-opacity": 0.45 } });
     m.addLayer({ id: "coast", type: "line", source: "coast", layout: { "line-cap": "round", "line-join": "round" },
       paint: { "line-color": "#EA6A12", "line-width": 7 } });
-    // Storm graphics are white (never compete with the stage color): cone 13% fill,
-    // white track, white TS-force ring. AI impact is violet; shelters/trucks keep
-    // status/actor colors with a white outline.
-    m.addLayer({ id: "cone", type: "fill", source: "cone", paint: { "fill-color": "#ffffff", "fill-opacity": 0.13 } });
-    m.addLayer({ id: "cone-edge", type: "line", source: "cone", paint: { "line-color": "rgba(255,255,255,0.7)", "line-width": 1.6 } });
+    // Storm graphics are gray/dark on the light map (never compete with the stage
+    // color): gray cone (no edge), dark dotted track, dark dashed TS-force ring. AI
+    // impact is gray steps; shelters white with a dark ring; trucks dark markers (R42).
+    m.addLayer({ id: "cone", type: "fill", source: "cone", paint: { "fill-color": "rgba(107,114,128,0.30)" } });
+    m.addLayer({ id: "cone-edge", type: "line", source: "cone", paint: { "line-color": "rgba(107,114,128,0)", "line-width": 0 } });
     m.addLayer({ id: "roads", type: "line", source: "roads", paint: {
-      "line-width": 3, "line-color": ["match", ["get", "status"], "blocked", "#D8322E", "slow", "#E7B416", "rgba(255,255,255,0.4)"],
+      "line-width": 3, "line-color": ["match", ["get", "status"], "blocked", "#B91C1C", "slow", "#B45309", "rgba(17,24,39,0.22)"],
       "line-dasharray": ["case", ["==", ["get", "status"], "slow"], ["literal", [2, 1.5]], ["literal", [1, 0]]] } });
-    m.addLayer({ id: "tscircle", type: "line", source: "tscircle", paint: { "line-color": "rgba(255,255,255,0.45)", "line-width": 1.4, "line-dasharray": [1, 1] } });
-    m.addLayer({ id: "track", type: "line", source: "track", paint: { "line-color": "#ffffff", "line-width": 2.5 } });
+    m.addLayer({ id: "tscircle", type: "line", source: "tscircle", paint: { "line-color": "rgba(17,24,39,0.5)", "line-width": 1.4, "line-dasharray": [2, 2] } });
+    m.addLayer({ id: "track", type: "line", source: "track", paint: { "line-color": "#111827", "line-width": 3, "line-dasharray": [0, 2.2], "line-cap": "round" } });
     // AI impact: each affected municipality shaded as a real admin-2 polygon in one
-    // of four violet steps, with a thin light-violet outline (R28). Inserted below the
-    // storm graphics (before "cone") so the white cone and track stay crisp.
+    // of four gray steps with a thin gray outline (darker = higher). Inserted below the
+    // storm graphics (before "cone") so the gray cone and dark track stay crisp.
     m.addLayer({ id: "impact", type: "fill", source: "impact", paint: { "fill-color": IMPACT_FILL } }, "cone");
     m.addLayer({ id: "impact-edge", type: "line", source: "impact", paint: { "line-color": IMPACT_EDGE, "line-width": 0.8 } }, "cone");
     m.addLayer({ id: "sites", type: "circle", source: "sites", paint: {
       "circle-radius": 5, "circle-color": ["match", ["get", "actor"], "GOV", ACTOR_COLOR.GOV, "NGO", ACTOR_COLOR.NGO, "COMPANY", ACTOR_COLOR.COMPANY, "#8B5CF6"],
-      "circle-stroke-color": "rgba(0,0,0,.55)", "circle-stroke-width": 1 } });
-    // shelters: a coverage "fill bar" — outer ring = need, inner dot = coverage color
-    m.addLayer({ id: "shelters-ring", type: "circle", source: "shelters", paint: { "circle-radius": 11, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#F2F4F7", "circle-stroke-width": 2 } });
+      "circle-stroke-color": "rgba(255,255,255,.85)", "circle-stroke-width": 1 } });
+    // shelters: a coverage "fill bar" — outer dark ring = need, inner dot = coverage color
+    m.addLayer({ id: "shelters-ring", type: "circle", source: "shelters", paint: { "circle-radius": 11, "circle-color": "rgba(255,255,255,0)", "circle-stroke-color": "#111827", "circle-stroke-width": 2 } });
     m.addLayer({ id: "shelters", type: "circle", source: "shelters", paint: {
       "circle-radius": ["interpolate", ["linear"], ["get", "coverage"], 0, 3, 1, 10],
-      "circle-color": ["interpolate", ["linear"], ["get", "coverage"], 0, "#F0524D", 0.5, "#F2A93B", 1, "#34C77B"] } });
+      "circle-color": ["interpolate", ["linear"], ["get", "coverage"], 0, "#B91C1C", 0.5, "#B45309", 1, "#047857"] } });
     m.addLayer({ id: "shipments", type: "circle", source: "shipments", paint: {
-      "circle-radius": 6, "circle-color": ["match", ["get", "actor"], "GOV", ACTOR_COLOR.GOV, "NGO", ACTOR_COLOR.NGO, "COMPANY", ACTOR_COLOR.COMPANY, "#fff"],
+      "circle-radius": 6, "circle-color": "#111827",
       "circle-stroke-color": "#ffffff", "circle-stroke-width": 2 } });
-    m.addLayer({ id: "storm-glow", type: "circle", source: "storm", paint: { "circle-radius": 22, "circle-color": "rgba(255,255,255,0.3)", "circle-blur": 1 } });
-    m.addLayer({ id: "storm", type: "circle", source: "storm", paint: { "circle-radius": 8, "circle-color": "#ffffff", "circle-stroke-color": "rgba(255,255,255,.55)", "circle-stroke-width": 3 } });
+    m.addLayer({ id: "storm-glow", type: "circle", source: "storm", paint: { "circle-radius": 14, "circle-color": "rgba(17,24,39,0.10)", "circle-blur": 1 } });
+    m.addLayer({ id: "storm", type: "circle", source: "storm", paint: { "circle-radius": 8, "circle-color": "#111827", "circle-stroke-color": "#ffffff", "circle-stroke-width": 3 } });
     // §8.5a issue flags (map pins for open issues at a site) — amber "!" flags
     m.addLayer({ id: "issueflags", type: "circle", source: "issueflags", paint: {
       "circle-radius": ["match", ["get", "sev"], "high", 9, "med", 7, 5], "circle-color": "#F2A93B",

@@ -4,6 +4,7 @@ import { ProjectorMap } from "../map/ProjectorMap";
 import { levelForEvent } from "../verification";
 import { fmtH, fmtEvent, makeFmtCtx } from "../format";
 import { StageBlock, StageTimeline, Ticker, ImpactLegend, VerifBadge, stageVar } from "../components/design";
+import { BridgeLogo } from "../components/BridgeLogo";
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 const LAYERS = { gov: true, ngo: true, companies: true, forecast: true, impact: true };
@@ -40,9 +41,12 @@ export function Projector() {
       <ProjectorMap frame={f} layers={LAYERS} issues={snap.issues} />
 
       <div className="proj-stage"><StageBlock color={f.color} hMinus={f.hMinus} category={f.category} round={roundN} /></div>
-      <div className="proj-brand">
-        <div className="wordmark">Puente</div>
-        <div className="tag">Hurricane Delta-26, readiness pact prototype</div>
+      <div className="proj-brand glass">
+        <BridgeLogo size={40} />
+        <div>
+          <div className="wordmark">Puente</div>
+          <div className="tag">Hurricane Delta-26, readiness pact prototype</div>
+        </div>
       </div>
       <div className="proj-illus">Illustrative scenario · fictional storm · no organization has committed to these figures</div>
       {snap.clock.frozen && <div className="proj-frozen">Platform frozen · network down</div>}

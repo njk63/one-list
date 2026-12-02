@@ -43,12 +43,13 @@
   --wind-hur:     rgba(55, 65, 81, 0.22);      /* hurricane-force core */
   --coast-alert-width: 7px;                    /* alert strip along the coast, drawn in the current stage color */
 
-  /* ── AI layer: violet only (spec §9). Impact ramp, low → severe ── */
+  /* ── AI layer: labeled, not colored. Impact shading is gray steps (darker = higher,
+     DESIGN "AI is labeled, not colored"); the small "AI layer" text tag may use --ai. ── */
   --ai:           #8B5CF6;
-  --impact-1:     rgba(196, 181, 253, 0.16);
-  --impact-2:     rgba(167, 139, 250, 0.28);
-  --impact-3:     rgba(139,  92, 246, 0.40);
-  --impact-4:     rgba(124,  58, 237, 0.55);
+  --impact-1:     rgba(55, 65, 81, 0.07);
+  --impact-2:     rgba(55, 65, 81, 0.14);
+  --impact-3:     rgba(55, 65, 81, 0.22);
+  --impact-4:     rgba(55, 65, 81, 0.32);
 
   /* ── Area shading for Explore "color areas by" (cool, desaturated; never a stage color) ── */
   --area-0: rgba(120, 150, 180, 0.06);
@@ -84,20 +85,6 @@
   --shadow-float: 0 1px 2px rgba(17, 24, 39, 0.06), 0 8px 24px rgba(17, 24, 39, 0.14);
 }
 
-/* ── Projector keeps the dark "room" look (matches projector-mockup.png). The map
-   and panels go dark; the storm graphics turn white; stage colors stay saturated.
-   Scoped to body.projector so Explore, Control, and role pages stay light. ── */
-body.projector {
-  --sea: #23272D; --ground: #16181C; --border: #5B626C;
-  --ink: #F6F8FA; --haze: #BCC4CD; --canvas: #16181C; --surface: #1C1F24;
-  --glass: rgba(22, 25, 30, 0.90); --glass-edge: rgba(255, 255, 255, 0.10);
-  --map-text: #C3CAD2; --map-halo: rgba(20, 22, 26, 0.75);
-  --stage-blue: #2F6FEB; --stage-green: #1FA35B; --stage-yellow: #E7B416;
-  --stage-orange: #EA6A12; --stage-red: #D8322E; --stage-after: #8C96A3;
-  --cone-fill: rgba(255, 255, 255, 0.14); --cone-edge: rgba(255, 255, 255, 0.70);
-  --track: #FFFFFF; --wind-ts: rgba(255, 255, 255, 0.55); --wind-hur: rgba(255, 255, 255, 0.26);
-  --impact-1: rgba(196, 181, 253, 0.16); --impact-2: rgba(167, 139, 250, 0.28);
-  --impact-3: rgba(139, 92, 246, 0.40); --impact-4: rgba(124, 58, 237, 0.55);
-  --ok: #34C77B; --warn: #F2A93B; --bad: #F0524D;
-  --shadow-float: 0 10px 30px rgba(0, 0, 0, 0.35);
-}
+/* One visual system everywhere, including the projector (R42): the projector uses
+   the same light positron map and white panels as Explore. The storm graphics are
+   dark/gray (from the tokens above), never white. No dark scope. */

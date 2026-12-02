@@ -11,10 +11,11 @@ const norm = (s: string) => (s || "").toLowerCase().trim();
 // whose population wasn't fetched (band "n/a", Q4) still shades by expected impact.
 const impactClass = (ratio: number): number => (ratio >= 0.4 ? 4 : ratio >= 0.2 ? 3 : ratio >= 0.08 ? 2 : ratio > 0 ? 1 : 0);
 
-// Fill ramp (tokens --impact-1..4) and the thin outline (--ai at low alpha).
+// Fill ramp = gray steps (tokens --impact-1..4; "AI is labeled, not colored", DESIGN
+// Map Styling / R42) with a thin gray outline. Legend tag may use violet, not the fill.
 export const IMPACT_FILL: any = ["match", ["get", "cls"],
-  1, "rgba(196,181,253,0.16)", 2, "rgba(167,139,250,0.28)", 3, "rgba(139,92,246,0.40)", "rgba(124,58,237,0.55)"];
-export const IMPACT_EDGE = "rgba(196,181,253,0.35)";
+  1, "rgba(55,65,81,0.07)", 2, "rgba(55,65,81,0.14)", 3, "rgba(55,65,81,0.22)", "rgba(55,65,81,0.32)"];
+export const IMPACT_EDGE = "rgba(55,65,81,0.35)";
 
 // Fetch admin-2 once and index the Guerrero municipalities by name.
 export async function loadImpactAdmin2(): Promise<Record<string, any>> {

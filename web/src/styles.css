@@ -15,8 +15,6 @@
   /* actor colors → tokens (--gov/--ngo/--company/--ai defined in tokens.css) */
   --open: var(--stage-after); --slow: var(--warn); --blocked: var(--bad);
 }
-/* Projector keeps the dark page/panels (tokens.css also darkens the map there). */
-body.projector { --bg: #16181C; --panel: #1C1F24; --panel-2: #262A31; }
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
 body {
@@ -70,7 +68,7 @@ body {
 .legend .sw { width: 20px; height: 11px; border-radius: 3px; flex: none; }
 
 /* Ticker crawl */
-.ticker { height: 40px; background: rgba(15,17,20,.86); overflow: hidden; display: flex; align-items: center; }
+.ticker { height: 40px; background: var(--glass); border-top: 1px solid var(--glass-edge); color: var(--ink); overflow: hidden; display: flex; align-items: center; }
 .ticker .crawl { white-space: nowrap; font-size: 15px; padding-left: 32px; animation: crawl 60s linear infinite; }
 .ticker .crawl span { margin-right: 48px; } .ticker .crawl b { font-weight: 600; }
 @keyframes crawl { from { transform: translateX(0); } to { transform: translateX(-50%); } }
@@ -336,10 +334,10 @@ a { color: var(--ngo); }
 .proj .stage .clock .big { font-size: 60px; } .proj .stage .clock .big small { font-size: 30px; }
 .proj .stage .clock .sub { font-size: 22px; margin-top: 10px; }
 
-.proj-brand { position: absolute; right: 40px; top: 40px; text-align: right; z-index: 6; }
+.proj-brand { position: absolute; right: 40px; top: 36px; display: flex; align-items: center; gap: 12px; padding: 10px 16px; z-index: 6; }
 .proj-brand .wordmark { font-weight: 800; font-size: 30px; letter-spacing: -.01em; }
-.proj-brand .tag { font-size: 18px; color: var(--haze); margin-top: 2px; }
-.proj-illus { position: absolute; right: 40px; top: 112px; font-size: 16px; color: var(--haze); z-index: 6; }
+.proj-brand .tag { font-size: 16px; color: var(--haze); margin-top: 1px; }
+.proj-illus { position: absolute; right: 40px; top: 108px; font-size: 16px; color: var(--haze); z-index: 6; max-width: 470px; text-align: right; }
 .proj-frozen { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); background: rgba(40,44,51,.9);
   color: var(--ink); padding: 10px 20px; border-radius: var(--r-pill); font-weight: 700; z-index: 7; }
 
@@ -391,10 +389,11 @@ a { color: var(--ngo); }
 .proj .ticker .crawl span { margin-right: 56px; }
 /* Forecast track point labels (numbered category dot + fictional clock) */
 .tp { display: flex; align-items: center; gap: 8px; pointer-events: none; }
-.tp .dot { width: 26px; height: 26px; border-radius: 50%; background: #fff; color: #1B1D20; display: grid; place-items: center;
-  font-family: var(--font-num); font-weight: 700; font-size: 15px; box-shadow: 0 0 0 3px rgba(0,0,0,.35); }
-.tp .dot.ts { background: transparent; color: #fff; border: 2px solid #fff; }
-.tp .lab { font-family: var(--font-num); font-weight: 600; font-size: 18px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+.tp .dot { width: 26px; height: 26px; border-radius: 50%; background: #111827; color: #fff; display: grid; place-items: center;
+  font-family: var(--font-num); font-weight: 700; font-size: 15px; box-shadow: 0 0 0 2px #fff; }
+.tp .dot.ts { background: #fff; color: #111827; border: 2px solid #111827; box-shadow: none; }
+.tp .lab { font-family: var(--font-num); font-weight: 600; font-size: 18px; color: #111827;
+  text-shadow: -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff, 1px 1px 0 #fff, 0 0 3px #fff; }
 
 /* /cards (print: black on white) */
 .cards-page { background: #fff; color: #111; min-height: 100%; }
