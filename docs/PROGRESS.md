@@ -11,15 +11,24 @@ One milestone per session. Update this file before ending every session (see CLA
 | M3 | Action engine + presenter + Review | ✅ Done |
 | M4 | Team-run Control | ✅ Done |
 
-**ALL M1–M4 + Review rounds 2–11 (R3–R39, Q4) + DESIGN.md restyle DONE.** (M5–M8 optional.)
-41/41 Vitest; Playwright verify-m4/action/control/map pass. Reference run: 83% vs 0%, stranded 0,
-pledges 100%, recalled 0. **Pending**: re-run `npm run fetch:homedepot && npm run build:baseline` for
-Home Depot Mexico stores (R24) once Overpass is responsive.
+**ALL M1–M4 + Review R3–R54 + DESIGN restyle + Puente merge (steps 0–6) DONE.** 72/72 Vitest; 6 Playwright
+checks (join/storms/map/control/roles/lang). Reference run: 83% vs 0%, stranded 0, pledges 100%, recalled 0.
+**Pending**: re-run `npm run fetch:homedepot && npm run build:baseline` for Home Depot Mexico stores (R24).
 
 ## Merge to Puente (docs/MERGE-PLAN.md) — autopilot
 
 Steps 0–6 done, then Merge Checkpoint Review R42–R48 done. Final screenshots in
 `docs/checkpoints/final/` (match the three mockups). Demo source at ../puente-demo (read-only).
+
+### Final Checkpoint Review R49–R54 (2026-12-02) — one commit each, pushed; final screenshots re-shot
+
+- **R49** projector illustrative badge is a one-line glass pill (nowrap, no spill into map labels). **R50**
+  timeline clock pill white text on the dark bubble. **R51** projector track draws (dark dotted) — `line-cap`
+  was in `paint` (ignored → butt cap hid the `[0, 2.2]` dots); moved to `layout`. **R52** shelters coverage
+  bar fills red below 50% / dark ink otherwise (was the role accent = violet). **R53** every open issue an
+  entity owns is now a "Needs your action" item (role-appropriate button) so the "open issues" KPI equals
+  the issue rows (+test). **R54** deadlines show the real time (approve-needs "auto-adopt at H-8", requests/
+  commitments/recall via game-time→H-minus) instead of "at their deadline". 72/72 Vitest; 6 Playwright checks.
 
 ### Merge Checkpoint Review R42–R48 (2026-12-02) — one commit each, pushed
 
