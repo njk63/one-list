@@ -23,18 +23,24 @@ export function BottomBar() {
   const tier = useStore((s) => s.tier);
   const setMode = useStore((s) => s.setMode);
   const setSummaryPolygon = useStore((s) => s.setSummaryPolygon);
+  // Which storm is active is derived from the shared summary label, so the pill
+  // stays in sync when the corridor is cleared elsewhere (× close, Escape). (R41)
+  const summaryLabel = useStore((s) => s.summaryLabel);
   const [tracks, setTracks] = useState<{ name: string; year: number; feat: any }[]>([]);
-  const [activeStorm, setActiveStorm] = useState<string>("");
 
   useEffect(() => {
     tracksOnce().then((fc) => setTracks(fc.features.map((f) => ({ name: (f.properties as any).name, year: (f.properties as any).year, feat: f }))))
       .catch(() => setTracks([]));
   }, []);
 
+  const stormLabel = (t: { name: string; year: number }) => `${titleCase(t.name)} ${t.year} corridor`;
   const pickStorm = (t: { name: string; year: number; feat: any }) => {
     if (!t.feat) return;
+    // Re-clicking the selected storm turns it off: remove the corridor and close
+    // the summary sheet (setSummaryPolygon(null) also clears the selection). (R41)
+    if (summaryLabel === stormLabel(t)) { setSummaryPolygon(null); return; }
     const buffered = buffer(t.feat, TRACK_BUFFER_KM, { units: "kilometers" }) as any;
-    if (buffered?.geometry) { setSummaryPolygon(buffered.geometry, `${titleCase(t.name)} ${t.year} corridor`); setActiveStorm(t.name + t.year); }
+    if (buffered?.geometry) setSummaryPolygon(buffered.geometry, stormLabel(t));
   };
   const canMember = tier !== "PUBLIC";
 
@@ -60,7 +66,7 @@ export function BottomBar() {
       <div className="glass storms">
         <span className="t">Past storms</span>
         {(tracks.length ? tracks : FALLBACK).map((t) => (
-          <button key={t.name + t.year} className={"storm" + (activeStorm === t.name + t.year ? " on" : "")} onClick={() => pickStorm(t)}>{titleCase(t.name)} {t.year}</button>
+          <button key={t.name + t.year} className={"storm" + (summaryLabel === stormLabel(t) ? " on" : "")} onClick={() => pickStorm(t)}>{titleCase(t.name)} {t.year}</button>
         ))}
       </div>
 

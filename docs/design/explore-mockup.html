@@ -23,8 +23,8 @@
   .search svg { flex: none; }
   .seg { display: flex; padding: 4px; height: 46px; }
   .seg span { padding: 0 18px; display: flex; align-items: center; border-radius: var(--r-pill); font-size: 15px; font-weight: 500; color: var(--haze); }
-  .seg span.on { background: var(--ink); color: #1B1D20; font-weight: 600; }
-  .wm { font-weight: 800; font-size: 22px; letter-spacing: -.01em; margin-right: 6px; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
+  .seg span.on { background: var(--ink); color: #fff; font-weight: 600; }
+  .wm { font-weight: 800; font-size: 22px; letter-spacing: -.01em; margin-right: 6px; background: var(--glass); padding: 8px 16px; border-radius: 999px; box-shadow: var(--shadow-float); }
   .brand small { font-weight: 500; font-size: 14px; color: var(--haze); margin-left: 8px; letter-spacing: 0; }
   .tier { position: absolute; right: 20px; top: 18px; }
 
@@ -58,27 +58,27 @@
   .facts b { font-weight: 600; }
   .chipx { display: inline-block; border-radius: var(--r-pill); padding: 0 8px; font-size: 12.5px; font-weight: 600; background: rgba(240,82,77,.16); color: var(--bad); margin-left: 4px; }
   .sheet .acts { display: flex; gap: 8px; margin-top: 14px; }
-  .btn { border-radius: var(--r-pill); padding: 8px 14px; font-size: 14px; font-weight: 600; background: rgba(255,255,255,.08); }
+  .btn { border-radius: var(--r-pill); padding: 8px 14px; font-size: 14px; font-weight: 600; background: var(--canvas); }
 
   /* Bottom bar: color areas by + historical storms + start scenario */
   .bottom { position: absolute; left: 20px; right: 20px; bottom: 18px; display: flex; gap: 12px; align-items: flex-end; }
   .colorby { padding: 12px 16px; width: 380px; }
   .colorby .t { font-size: 13.5px; color: var(--haze); margin-bottom: 8px; }
   .colorby .opts { display: flex; gap: 6px; flex-wrap: wrap; }
-  .opt { border-radius: var(--r-pill); padding: 4px 11px; font-size: 13.5px; background: rgba(255,255,255,.06); color: var(--haze); }
-  .opt.on { background: var(--ink); color: #1B1D20; font-weight: 600; }
+  .opt { border-radius: var(--r-pill); padding: 4px 11px; font-size: 13.5px; background: var(--canvas); color: var(--haze); }
+  .opt.on { background: var(--ink); color: #fff; font-weight: 600; }
   .scale { display: flex; gap: 3px; margin-top: 10px; }
   .scale i { flex: 1; height: 10px; border-radius: 2px; }
   .scale-l { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--haze); margin-top: 4px; }
   .storms { padding: 10px 14px; display: flex; align-items: center; gap: 8px; flex: 1; }
   .storms .t { font-size: 14px; color: var(--haze); margin-right: 4px; }
-  .storm { border-radius: var(--r-pill); padding: 6px 13px; font-size: 14px; background: rgba(255,255,255,.06); }
-  .storm.on { background: var(--ink); color: #1B1D20; font-weight: 600; }
+  .storm { border-radius: var(--r-pill); padding: 6px 13px; font-size: 14px; background: var(--canvas); }
+  .storm.on { background: var(--ink); color: #fff; font-weight: 600; }
   .start { padding: 10px 12px 10px 20px; display: flex; align-items: center; gap: 14px; }
   .start .txt { font-size: 14px; color: var(--haze); line-height: 1.25; }
   .start .txt b { color: var(--ink); font-size: 15px; font-weight: 600; display: block; }
-  .start .go { background: var(--ink); color: #1B1D20; border-radius: var(--r-pill); padding: 10px 18px; font-weight: 700; font-size: 15px; }
-  .badge { position: absolute; left: 430px; bottom: 84px; font-size: 12.5px; color: var(--haze); }
+  .start .go { background: var(--ink); color: #fff; border-radius: var(--r-pill); padding: 10px 18px; font-weight: 700; font-size: 15px; }
+  .badge { position: absolute; left: 430px; bottom: 84px; font-size: 12.5px; color: var(--haze); background: var(--glass); padding: 3px 10px; border-radius: 999px; }
   .maplibregl-ctrl-bottom-right { bottom: 90px; }
 </style>
 </head>
@@ -86,7 +86,7 @@
 <div id="map"></div>
 
 <div class="top">
-  <div class="wm">One List</div>
+  <div class="wm"><svg viewBox="0 0 64 64" width="26" height="26" style="vertical-align:-6px;margin-right:6px"><rect width="64" height="64" rx="14" fill="#334155"/><path d="M10 42c6-14 14-20 22-20s16 6 22 20" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M8 44h48" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M22 44V32M32 44V28M42 44V32" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>Puente</div>
   <div class="pill search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search a place, organization, or site</div>
   <div class="pill seg"><span class="on">Explore</span><span>Scenario</span><span>Review</span></div>
 </div>
@@ -112,8 +112,8 @@
 </div>
 
 <div class="rail">
-  <div class="pill grp"><span class="sw" style="background:rgba(255,255,255,.18)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M4 18c4-10 12-10 16-2"/></svg></span>Hazard<span class="cnt">5 past storms</span></div>
-  <div class="pill grp"><span class="sw" style="background:var(--gov)"></span>Government<span class="cnt">EOCs, hospitals, roads</span></div>
+  <div class="pill grp"><span class="sw" style="background:#E5E7EB"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2.4"><path d="M4 18c4-10 12-10 16-2"/></svg></span>Hazard<span class="cnt">5 past storms</span></div>
+  <div class="pill grp"><span class="sw" style="background:var(--gov);border:1.5px solid #9CA3AF"></span>Government<span class="cnt">EOCs, hospitals, roads</span></div>
   <div class="pill grp"><span class="sw" style="background:var(--ngo)"></span>NGOs<span class="cnt">receivers, hubs</span></div>
   <div class="glass open">
     <div class="head"><span class="sw" style="width:26px;height:26px;border-radius:50%;background:var(--company)"></span>Companies</div>
@@ -139,7 +139,7 @@
 
 <script>
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const map = new maplibregl.Map({ container: "map", style: "https://tiles.openfreemap.org/styles/dark", center: [-89.6, 17.6], zoom: 4.5, attributionControl: false, interactive: false });
+const map = new maplibregl.Map({ container: "map", style: "https://tiles.openfreemap.org/styles/positron", center: [-89.6, 17.6], zoom: 4.5, attributionControl: false, interactive: false });
 map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
 const tiers = { MEX: 2, GTM: 2, BLZ: 3, SLV: 2, HND: 2, NIC: 1, CRI: 2, PAN: 2, CUB: 1, JAM: 3, HTI: 3, DOM: 3, BHS: 2 };
 map.on("load", async () => {
@@ -154,29 +154,29 @@ map.on("load", async () => {
     else if (l.type === "line") map.setPaintProperty(id, "line-opacity", 0.0);
     else if (l.type === "symbol") {
       if (/poi|road|transport|highway|water_name|housenumber|aeroway/.test(id)) map.setLayoutProperty(id, "visibility", "none");
-      else { try { map.setPaintProperty(id, "text-color", "#C3CAD2"); map.setPaintProperty(id, "text-halo-color", "rgba(20,22,26,.7)"); } catch (e) {} }
+      else { try { map.setPaintProperty(id, "text-color", "#4B5563"); map.setPaintProperty(id, "text-halo-color", "#FFFFFF"); } catch (e) {} }
     }
   }
   const [a0, roads, tracks, sites] = await Promise.all(["../../data/geo/admin0.geojson", "../../data/geo/roads.geojson", "../../data/geo/tracks.geojson", "mock-sites.geojson"].map(u => fetch(u).then(r => r.json())));
   for (const f of a0.features) f.properties.t = tiers[f.properties.ADM0_A3 ?? f.properties.adm0_a3] ?? 0;
   map.addSource("a0", { type: "geojson", data: a0 });
   map.addLayer({ id: "tier", source: "a0", type: "fill", filter: [">", ["get", "t"], 0], paint: { "fill-color": ["match", ["get", "t"], 3, css("--area-3"), 2, css("--area-2"), css("--area-1")] } });
-  map.addLayer({ id: "tier-x", source: "a0", type: "line", filter: ["==", ["get", "t"], 1], paint: { "line-color": "rgba(255,255,255,.45)", "line-width": 1.2, "line-dasharray": [3, 2] } });
+  map.addLayer({ id: "tier-x", source: "a0", type: "line", filter: ["==", ["get", "t"], 1], paint: { "line-color": "#6B7280", "line-width": 1.2, "line-dasharray": [3, 2] } });
   map.addSource("roads", { type: "geojson", data: roads });
-  map.addLayer({ id: "roads", source: "roads", type: "line", paint: { "line-color": "rgba(255,255,255,.16)", "line-width": 0.8 } });
+  map.addLayer({ id: "roads", source: "roads", type: "line", paint: { "line-color": "rgba(75,85,99,.25)", "line-width": 0.8 } });
   const julia = { type: "FeatureCollection", features: tracks.features.filter(f => f.properties.name === "JULIA") };
   const others = { type: "FeatureCollection", features: tracks.features.filter(f => f.properties.name !== "JULIA") };
   map.addSource("others", { type: "geojson", data: others });
-  map.addLayer({ id: "others", source: "others", type: "line", paint: { "line-color": "rgba(255,255,255,.35)", "line-width": 1.2, "line-dasharray": [2, 2] } });
+  map.addLayer({ id: "others", source: "others", type: "line", paint: { "line-color": "rgba(75,85,99,.45)", "line-width": 1.2, "line-dasharray": [2, 2] } });
   map.addSource("julia", { type: "geojson", data: julia });
-  map.addLayer({ id: "julia-buf", source: "julia", type: "line", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fff", "line-opacity": 0.1, "line-width": 48 } });
-  map.addLayer({ id: "julia", source: "julia", type: "line", paint: { "line-color": "#fff", "line-width": 2.2 } });
+  map.addLayer({ id: "julia-buf", source: "julia", type: "line", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#6B7280", "line-opacity": 0.18, "line-width": 48 } });
+  map.addLayer({ id: "julia", source: "julia", type: "line", paint: { "line-color": "#111827", "line-width": 2.2, "line-dasharray": [1, 1.6] } });
   map.addSource("sites", { type: "geojson", data: sites, cluster: true, clusterRadius: 42, clusterMaxZoom: 6 });
-  map.addLayer({ id: "cl", source: "sites", type: "circle", filter: ["has", "point_count"], paint: { "circle-color": "rgba(28,31,36,.85)", "circle-stroke-color": "rgba(255,255,255,.35)", "circle-stroke-width": 1,
+  map.addLayer({ id: "cl", source: "sites", type: "circle", filter: ["has", "point_count"], paint: { "circle-color": "#334155", "circle-stroke-color": "#FFFFFF", "circle-stroke-width": 1,
     "circle-radius": ["step", ["get", "point_count"], 11, 50, 15, 400, 20, 1500, 25] } });
   map.addLayer({ id: "cl-n", source: "sites", type: "symbol", filter: ["has", "point_count"], layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 12, "text-font": ["Noto Sans Regular"] }, paint: { "text-color": "#EEF1F4" } });
   map.addLayer({ id: "pt", source: "sites", type: "circle", filter: ["!", ["has", "point_count"]], paint: { "circle-radius": 4,
-    "circle-color": ["match", ["get", "a"], "NGO", css("--ngo"), "COMPANY", css("--company"), css("--gov")], "circle-stroke-color": "rgba(0,0,0,.55)", "circle-stroke-width": 1 } });
+    "circle-color": ["match", ["get", "a"], "NGO", css("--ngo"), "COMPANY", css("--company"), "#FFFFFF"], "circle-stroke-color": "#111827", "circle-stroke-width": 1.5 } });
 });
 </script>
 </body>

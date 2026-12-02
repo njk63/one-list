@@ -25,7 +25,7 @@ const INJECT_ASK: Record<string, string> = {
 export function Projector() {
   const { snap, connect } = useGame();
   useEffect(() => { connect(); document.body.classList.add("projector"); return () => document.body.classList.remove("projector"); }, [connect]);
-  if (!snap) return <div className="proj proj-connecting"><div className="ex-wm">One List</div><p>Connecting…</p></div>;
+  if (!snap) return <div className="proj proj-connecting"><div className="ex-wm">Puente</div><p>Connecting…</p></div>;
   const f = snap.frame;
   const ctx = makeFmtCtx(snap);
   const activeInject = snap.injectsFired.length ? snap.injects.find((i: any) => i.id === snap.injectsFired[snap.injectsFired.length - 1]) : null;
@@ -41,7 +41,7 @@ export function Projector() {
 
       <div className="proj-stage"><StageBlock color={f.color} hMinus={f.hMinus} category={f.category} round={roundN} /></div>
       <div className="proj-brand">
-        <div className="wordmark">One List</div>
+        <div className="wordmark">Puente</div>
         <div className="tag">Hurricane Delta-26, readiness pact prototype</div>
       </div>
       <div className="proj-illus">Illustrative scenario · fictional storm · no organization has committed to these figures</div>

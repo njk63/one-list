@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Puente · Government (National EOC, CNPC) · Home</title>
+<meta name="viewport" content="width=1440">
+<!-- Role page mockup: the Puente demo's layout (header, scenario bar, grouped sidebar, Home "Now") with the merged
+     app's real Round 3 state. Serve from the repo root and open /docs/design/role-government-mockup.html. -->
+<link rel="stylesheet" href="../../node_modules/maplibre-gl/dist/maplibre-gl.css">
+<script src="../../node_modules/maplibre-gl/dist/maplibre-gl.js"></script>
+<style>
+  :root {
+    --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --canvas: #f3f4f6; --surface: #fff; --ink: #111827; --muted: #4b5563; --subtle: #6b7280; --line: #e5e7eb;
+    --orange: #c2410c; --red: #b91c1c; --green: #15803d; --amber-bg: #fffbeb; --amber-line: #fde68a; --amber-ink: #92400e;
+    --ngo: #0e94a8; --co: #c2337a; --gov: #334155;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1440px; background: var(--canvas); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+  .num { font-variant-numeric: tabular-nums; }
+  .banner { height: 24px; background: #111827; color: #fff; font-size: 12.5px; display: grid; place-items: center; }
+  header { height: 58px; background: var(--surface); border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 14px; padding: 0 22px; }
+  .logo { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 19px; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 6px 14px; color: #fff; font-weight: 700; font-size: 14px; background: var(--orange); }
+  .pill i { width: 8px; height: 8px; border-radius: 50%; background: #fff; }
+  .pill span { font-weight: 500; }
+  .hright { margin-left: auto; display: flex; align-items: center; gap: 20px; }
+  .lang { font-weight: 700; font-size: 14px; color: var(--muted); }
+  .bell { position: relative; } .bell b { position: absolute; top: -6px; right: -8px; background: var(--red); color: #fff; font-size: 11px; border-radius: 999px; padding: 0 5px; line-height: 17px; }
+  .me { display: flex; align-items: center; gap: 10px; } .av { width: 36px; height: 36px; border-radius: 50%; background: var(--gov); display: grid; place-items: center; }
+  .me .n { font-weight: 700; font-size: 14px; line-height: 1.2; } .me .r { font-size: 13px; color: var(--subtle); }
+  .scen { height: 50px; display: flex; align-items: center; gap: 6px; padding: 0 22px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .scen b { font-weight: 700; } .scen .g { color: var(--muted); }
+  .scen .open { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 7px 14px; font-weight: 700; font-size: 14px; }
+  .wrap { display: grid; grid-template-columns: 236px 1fr; }
+  nav { padding: 16px 12px; }
+  nav h6 { font-size: 11.5px; font-weight: 600; color: var(--subtle); letter-spacing: .05em; text-transform: uppercase; margin: 14px 10px 6px; }
+  nav h6:first-child { margin-top: 0; }
+  nav a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: var(--muted); font-size: 14.5px; text-decoration: none; }
+  nav a.on { background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(17,24,39,.06); }
+  nav a .b { margin-left: auto; background: var(--red); color: #fff; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 0 6px; line-height: 18px; }
+  nav svg { width: 18px; height: 18px; flex: none; }
+  main { padding: 18px 22px 28px 8px; display: grid; grid-template-columns: 1fr 420px; gap: 18px; align-items: start; }
+  .col { display: flex; flex-direction: column; gap: 14px; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+  .ph { display: flex; align-items: baseline; justify-content: space-between; padding: 12px 16px 8px; }
+  .ph h3 { font-size: 15.5px; font-weight: 700; } .ph a { font-size: 13.5px; font-weight: 700; color: var(--muted); text-decoration: none; }
+  .hero { background: var(--orange); color: #fff; border-radius: 8px; padding: 14px 18px; }
+  .hero .ey { font-size: 11.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; opacity: .9; }
+  .hero .l1 { display: flex; align-items: baseline; gap: 12px; } .hero .big { font-size: 30px; font-weight: 800; letter-spacing: -.02em; } .hero .cat { font-size: 17px; font-weight: 600; }
+  .hero .s { font-size: 14.5px; } .hero .ch { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.3); font-size: 14.5px; }
+  .hero .auto { display: inline-block; margin-top: 8px; background: rgba(0,0,0,.2); border-radius: 4px; padding: 2px 8px; font-size: 12.5px; font-weight: 600; }
+  .since { padding: 0 16px 10px; }
+  .since li { list-style: none; display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .since li:first-child { border-top: 0; }
+  .since .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ink); flex: none; transform: translateY(-2px); }
+  .since .m { margin-left: auto; color: var(--subtle); font-size: 12.5px; white-space: nowrap; }
+  .q { padding: 0 16px 6px; }
+  .item { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .item:first-child { border-top: 0; }
+  .item .t { font-weight: 700; font-size: 14.5px; }
+  .item .d { grid-column: 1; color: var(--muted); font-size: 13.5px; }
+  .item .src { grid-column: 1; display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+  .tag { font-size: 12px; font-weight: 600; border-radius: 4px; padding: 1px 7px; background: var(--canvas); color: var(--muted); }
+  .tag.co { background: #fdf2f8; color: var(--co); } .tag.ngo { background: #ecfeff; color: var(--ngo); } .tag.ai { background: #f5f3ff; color: #6d28d9; } .tag.eng { background: #f3f4f6; color: #374151; }
+  .tag.due { background: #fef2f2; color: var(--red); }
+  .btn { grid-row: 1 / span 3; grid-column: 2; align-self: center; display: flex; flex-direction: column; gap: 6px; }
+  .btn span { border-radius: 6px; padding: 7px 14px; font-weight: 700; font-size: 13.5px; text-align: center; white-space: nowrap; }
+  .btn .p { background: #111827; color: #fff; } .btn .s { border: 1px solid var(--line); color: var(--ink); }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .kpis div { padding: 12px 16px; border-left: 1px solid var(--line); } .kpis div:first-child { border-left: 0; }
+  .kpis .l { font-size: 13px; color: var(--muted); } .kpis .v { font-size: 22px; font-weight: 700; } .kpis .v small { font-size: 13px; color: var(--subtle); font-weight: 500; margin-left: 4px; }
+  table.sh { width: calc(100% - 32px); margin: 0 16px 12px; border-collapse: collapse; font-size: 13.5px; }
+  .sh th { text-align: left; font-size: 12px; color: var(--subtle); font-weight: 600; padding: 4px 0; }
+  .sh td { padding: 7px 0; border-top: 1px solid var(--line); vertical-align: middle; }
+  .bar { height: 8px; background: #e5e7eb; border-radius: 4px; overflow: hidden; width: 150px; } .bar i { display: block; height: 100%; background: #374151; }
+  .bar.lo i { background: var(--red); }
+  #mini { height: 250px; margin: 0 12px; border-radius: 4px; overflow: hidden; }
+  .minifoot { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px 12px; font-size: 13px; color: var(--muted); }
+  .minifoot b { color: var(--ink); }
+  .feed li { list-style: none; padding: 9px 16px; border-top: 1px solid var(--line); font-size: 13.5px; }
+  .feed .who { font-weight: 700; } .feed .meta { display: flex; gap: 8px; margin-top: 3px; color: var(--subtle); font-size: 12.5px; align-items: center; }
+  .chip { border-radius: 4px; padding: 0 6px; font-weight: 700; font-size: 11.5px; } .chip.ok { background: #ecfdf5; color: #065f46; } .chip.disp { background: #fef2f2; color: #991b1b; } .chip.par { background: #fffbeb; color: #92400e; }
+  .ladder { padding: 0 16px 12px; } .ladder .h { font-size: 12.5px; color: var(--subtle); margin-bottom: 4px; }
+  .ladder li { list-style: none; display: grid; grid-template-columns: 18px 1fr; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
+  .ladder li:first-of-type { border-top: 0; }
+  .ladder .box { width: 16px; height: 16px; border: 1.5px solid #9ca3af; border-radius: 3px; margin-top: 2px; } .ladder .box.ck { background: #111827; border-color: #111827; }
+  .ladder .who { font-size: 11.5px; color: var(--subtle); font-weight: 600; }
+  ul { padding: 0; }
+  .maplibregl-ctrl-bottom-right { display: none; }
+</style>
+</head>
+<body>
+<div class="banner">Illustrative scenario · fictional storm · no organization has committed to these figures</div>
+<header>
+  <div class="logo"><svg viewBox="0 0 64 64" width="32" height="32"><rect width="64" height="64" rx="14" fill="#334155"/><path d="M10 42c6-14 14-20 22-20s16 6 22 20" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M8 44h48" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M22 44V32M32 44V28M42 44V32" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>Puente</div>
+  <span class="pill"><i></i>Orange <span>· 19 h to landfall</span></span>
+  <div class="hright">
+    <span class="lang">ES</span>
+    <span class="bell"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg><b>4</b></span>
+    <div class="me"><div class="av"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div><div><div class="n">Government</div><div class="r">National EOC Director (CNPC)</div></div></div>
+  </div>
+</header>
+<div class="scen"><b>Hurricane Delta-26</b><span class="g">(fictional) · Advisory 9 · Round 3 of 4 · Day 3, 15:00</span>
+  <span class="open"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>Map</span></div>
+<div class="wrap">
+  <nav>
+    <h6>Situation</h6>
+    <a class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>Home</a>
+    <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>Map</a>
+    <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8a4 4 0 1 0 4 4"/></svg>Forecast & Alerts</a>
+    <h6>Coordination</h6>
+    <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>Needs & Commitments<span class="b">2</span></a>
+    <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>Logistics & Delivery</a>
+    <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h6M7 14h10"/></svg>Permits & Access<span class="b">1</span></a>
+    <h6>Operations</h6>
+    <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H8l-4 4z"/></svg>Requests & Bulletins<span class="b">1</span></a>
+    <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 17a4 4 0 0 1 8 0"/></svg>Key Contacts</a>
+  </nav>
+  <main>
+    <div class="col">
+      <div class="hero">
+        <div class="ey">Official forecast (NHC / SMN), simulated</div>
+        <div class="l1"><span class="big">Orange</span><span class="cat">Category 4 · landfall in 19 h</span></div>
+        <div class="s">Red in about 11 h. Advisory 9: intensity holding at Category 4; landfall still near Acapulco, Day 4, 10:00.</div>
+        <div class="ch"><b>Your job at Orange:</b> finish shelter deliveries, keep everything else outside the zone, and settle the open requests before Red.</div>
+        <span class="auto">Orange started on its own at H-20, when the forecast crossed the threshold. You can hold it or advance to Red early.</span>
+      </div>
+
+      <div class="panel">
+        <div class="ph"><h3>Since you last looked (Round 2)</h3><a>Got it</a></div>
+        <ul class="since">
+          <li><span class="dot"></span>Alert raised to Orange; Orange commitments are now due for every partner.<span class="m">Forecast</span></li>
+          <li><span class="dot"></span>Home Depot Mexico answered 2 pledges “partial” because of the capacity clause recall.<span class="m">Needs & Commitments</span></li>
+          <li><span class="dot"></span>11 deliveries corroborated; 1 disputed at Cruz Roja’s Acapulco warehouse.<span class="m">Logistics</span></li>
+          <li><span class="dot"></span>PROFECO flagged a water price spike in Acapulco.<span class="m">Requests & Bulletins</span></li>
+        </ul>
+      </div>
+
+      <div class="panel">
+        <div class="ph"><h3>Needs your action</h3><a>4 items</a></div>
+        <div class="q">
+          <div class="item"><div class="t">Cover the generator gap left by the recall</div>
+            <div class="d">Home Depot Mexico is recalling 50 units of generators and tarps under the capacity clause. The Coyuca de Benítez and Barra de Coyuca shelters now lack generators; Home Depot offered 12 more from its Mexico City distribution center, outside the recall.</div>
+            <div class="src"><span class="tag co">From Home Depot Mexico</span><span class="tag co">Offer: Home Depot, Mexico City DC</span><span class="tag due">Due before Red</span></div>
+            <div class="btn"><span class="p">Allocate offer</span><span class="s">See options</span></div></div>
+          <div class="item"><div class="t">Approve needs list v3</div>
+            <div class="d">Drafted after the 95D landslide: Ciudad Renacimiento and Coyuca shelters doubled. Cruz Roja edited 1 line; Walmart flagged 1 store as closed.</div>
+            <div class="src"><span class="tag ai">AI layer draft</span><span class="tag ngo">1 edit: Cruz Roja</span><span class="tag co">1 flag: Walmart</span><span class="tag due">Auto-adopts at H-16</span></div>
+            <div class="btn"><span class="p">Review and approve</span></div></div>
+          <div class="item"><div class="t">Settle a disputed delivery</div>
+            <div class="d">Walmart logged 40 pallets of water sent to Cruz Roja Acapulco; Cruz Roja logged 28 received. CENACED and Cruz Roja are assigned.</div>
+            <div class="src"><span class="tag co">Walmart de México</span><span class="tag ngo">Cruz Roja Mexicana</span><span class="tag eng">Raised by the platform</span></div>
+            <div class="btn"><span class="p">Open issue</span></div></div>
+          <div class="item"><div class="t">Rule on the price spike</div>
+            <div class="d">PROFECO asks whether to publish a water price notice for Acapulco now or after landfall.</div>
+            <div class="src"><span class="tag">From Federal Waivers & PROFECO</span><span class="tag due">Default if no answer: publish now</span></div>
+            <div class="btn"><span class="p">Approve</span><span class="s">Deny</span></div></div>
+        </div>
+      </div>
+
+      <div class="panel kpis">
+        <div><div class="l">Shelter needs covered</div><div class="v num">81%<small>today 0%</small></div></div>
+        <div><div class="l">Shelters still short</div><div class="v num">4<small>of 12</small></div></div>
+        <div><div class="l">Shipments in transit</div><div class="v num">8</div></div>
+        <div><div class="l">Open issues</div><div class="v num">4</div></div>
+      </div>
+
+      <div class="panel">
+        <div class="ph"><h3>Shelters still short</h3><a>Needs & Commitments</a></div>
+        <table class="sh">
+          <tr><th>Shelter</th><th>Covered</th><th></th><th>Short of</th></tr>
+          <tr><td>Coyuca de Benítez (town)</td><td><div class="bar lo"><i style="width:39%"></i></div></td><td class="num">39%</td><td>Generators, water</td></tr>
+          <tr><td>Técpan de Galeana</td><td><div class="bar lo"><i style="width:3%"></i></div></td><td class="num">3%</td><td>Food, hygiene kits, water</td></tr>
+          <tr><td>San Jerónimo de Juárez</td><td><div class="bar lo"><i style="width:4%"></i></div></td><td class="num">4%</td><td>Food, water</td></tr>
+          <tr><td>Barra de Coyuca</td><td><div class="bar"><i style="width:71%"></i></div></td><td class="num">71%</td><td>Generators</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="panel">
+        <div class="ph"><h3>Your view of the map</h3><a>Open map</a></div>
+        <div id="mini"></div>
+        <div class="minifoot"><span>Highlighted: <b>shelters you prioritize</b> and <b>requests waiting on you</b>. Everyone else stays visible, dimmed.</span></div>
+      </div>
+
+      <div class="panel feed">
+        <div class="ph"><h3>Live from partners</h3><a>Ledger</a></div>
+        <ul>
+          <li><span class="who">Cruz Roja Mexicana</span> (lead receiver) logged 28 of 40 pallets of water at its Acapulco warehouse.<div class="meta"><span class="chip disp">Disputed</span>H-20 · from Cruz Roja’s page</div></li>
+          <li><span class="who">Home Depot Mexico</span> answered its pledge of 15 generators for Acapulco: partial, 9, “recalled under the capacity clause.”<div class="meta"><span class="chip par">Partial</span>H-20 · from Home Depot’s page</div></li>
+          <li><span class="who">Walmart de México</span> moved 40 pallets of food to Cruz Roja, Chilpancingo.<div class="meta"><span class="chip ok">Corroborated</span>H-21 · both sides logged</div></li>
+          <li><span class="who">CENACED</span> reassigned Walmart’s extra hygiene kits to Técpan.<div class="meta"><span class="chip ok">Proposed to you</span>H-21 · from CENACED’s page</div></li>
+        </ul>
+      </div>
+
+      <div class="panel">
+        <div class="ph"><h3>Next 11 hours</h3><a>Full ladder</a></div>
+        <div class="ladder">
+          <div class="h">Your actions before Red, then what Red sets off</div>
+          <ul>
+            <li><span class="box ck"></span><div><div class="who">Public (CNPC, state)</div>Shelter status confirmed by municipality</div></li>
+            <li><span class="box"></span><div><div class="who">Public (CNPC)</div>Settle open requests and approve needs list v3</div></li>
+            <li><span class="box"></span><div><div class="who">Permissions</div>Zone entry closes automatically at Red; extend only by exception</div></li>
+            <li><span class="box"></span><div><div class="who">At Red (automatic)</div>All dispatch into the zone stops; trucks still out are held at staging</div></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+const map = new maplibregl.Map({ container: "mini", style: "https://tiles.openfreemap.org/styles/positron", center: [-99.95, 16.95], zoom: 7.4, attributionControl: false, interactive: false });
+const km2lat = k => k / 111, km2lon = (k, lat) => k / (111 * Math.cos(lat * Math.PI / 180));
+const circle = (lon, lat, km, n = 48) => Array.from({ length: n + 1 }, (_, i) => { const a = i / n * 2 * Math.PI; return [lon + km2lon(km, lat) * Math.cos(a), lat + km2lat(km) * Math.sin(a)]; });
+const fc = f => ({ type: "FeatureCollection", features: f }), pt = (lon, lat, p = {}) => ({ type: "Feature", properties: p, geometry: { type: "Point", coordinates: [lon, lat] } });
+const short = [[17.008, -100.087], [17.22, -100.63], [17.14, -100.47], [16.95, -100.06]];
+const ok = [[16.905, -99.835], [16.91, -99.79], [16.895, -99.815], [16.81, -99.8], [16.89, -99.99], [16.855, -99.905], [16.796, -99.387], [17.162, -99.528]];
+const others = [[17.55, -99.50], [16.88, -99.86], [16.865, -99.885], [16.79, -99.80], [16.90, -99.85], [17.16, -99.53]];
+map.on("load", () => {
+  for (const l of map.getStyle().layers) { const id = l.id;
+    if (l.type === "background") map.setPaintProperty(id, "background-color", "#f2f1ec");
+    else if (l.type === "fill" && /water|ocean/.test(id)) map.setPaintProperty(id, "fill-color", "#dde5ee");
+    else if (l.type === "fill") map.setPaintProperty(id, "fill-opacity", 0);
+    else if (l.type === "line" && /boundary|admin/.test(id)) map.setPaintProperty(id, "line-color", "#a3a9b2");
+    else if (l.type === "line") map.setPaintProperty(id, "line-opacity", 0.2);
+    else if (l.type === "symbol") { if (/poi|road|transport|highway|housenumber|aeroway|water_name/.test(id)) map.setLayoutProperty(id, "visibility", "none"); else { try { map.setPaintProperty(id, "text-color", "#4b5563"); } catch (e) {} } } }
+  map.addSource("ts", { type: "geojson", data: { type: "Feature", geometry: { type: "LineString", coordinates: circle(-99.92, 16.8, 130) } } });
+  map.addLayer({ id: "ts", source: "ts", type: "line", paint: { "line-color": "#111827", "line-width": 1.5, "line-dasharray": [3, 2.5], "line-opacity": .6 } });
+  map.addSource("coast", { type: "geojson", data: { type: "Feature", geometry: { type: "LineString", coordinates: [[-101.2, 17.42], [-100.75, 17.2], [-100.4, 17.07], [-100.1, 16.95], [-99.9, 16.84], [-99.6, 16.73], [-99.4, 16.65], [-99.1, 16.6]] } } });
+  map.addLayer({ id: "coast", source: "coast", type: "line", layout: { "line-cap": "round" }, paint: { "line-color": "#c2410c", "line-width": 5 } });
+  map.addSource("oth", { type: "geojson", data: fc(others.map(s => pt(s[1], s[0]))) });
+  map.addLayer({ id: "oth", source: "oth", type: "circle", paint: { "circle-radius": 4, "circle-color": "#9ca3af", "circle-opacity": .6 } });
+  map.addSource("ok", { type: "geojson", data: fc(ok.map(s => pt(s[1], s[0]))) });
+  map.addLayer({ id: "ok", source: "ok", type: "circle", paint: { "circle-radius": 5, "circle-color": "#fff", "circle-stroke-color": "#374151", "circle-stroke-width": 2 } });
+  map.addSource("short", { type: "geojson", data: fc(short.map(s => pt(s[1], s[0]))) });
+  map.addLayer({ id: "short-halo", source: "short", type: "circle", paint: { "circle-radius": 13, "circle-color": "#b91c1c", "circle-opacity": .15 } });
+  map.addLayer({ id: "short", source: "short", type: "circle", paint: { "circle-radius": 6, "circle-color": "#fff", "circle-stroke-color": "#b91c1c", "circle-stroke-width": 3 } });
+});
+</script>
+</body>
+</html>

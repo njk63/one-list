@@ -1,4 +1,4 @@
-# One List — Build Progress
+# Puente — Build Progress
 
 One milestone per session. Update this file before ending every session (see CLAUDE.md).
 
@@ -12,17 +12,23 @@ One milestone per session. Update this file before ending every session (see CLA
 | M4 | Team-run Control | ✅ Done |
 
 **ALL M1–M4 + Review rounds 2–11 (R3–R39, Q4) + DESIGN.md restyle DONE.** (M5–M8 optional.)
-**R38**: no site codes in user-facing text — inject 2 text names the shelters (Ciudad Renacimiento,
-Coyuca de Benítez); role cards name sites (Chilpancingo staging, Acapulco plant…); Control log renders
-`fmtEvent`. **R39**: cross-border summary shows "n/a" not 0 for missing data — `pallets()`/population
-return null (→ n/a) when no site in scope has a value; real counts stay counts. Both in UI, 41/41 Vitest.
+41/41 Vitest; Playwright verify-m4/action/control/map pass. Reference run: 83% vs 0%, stranded 0,
+pledges 100%, recalled 0. **Pending**: re-run `npm run fetch:homedepot && npm run build:baseline` for
+Home Depot Mexico stores (R24) once Overpass is responsive.
 
-**Resume note (for a fresh session)**: M4 + REVIEW.md rounds 2–10 (R3–R37) + Answer Q4 + the full
-docs/DESIGN.md restyle + restyle-review polish done, committed one-per-item, pushed. 41/41 Vitest;
-Playwright verify-m4/action/control/map all pass; screenshots in `docs/design/screenshots/`. Reference
-run: 83% vs 0%, stranded 0, pledges 100%, recalled 0. **Pending**: re-run `npm run fetch:homedepot && npm
-run build:baseline` for Home Depot Mexico stores (R24) once Overpass is responsive. Process: new notes land
-in `docs/REVIEW.md` (fix OPEN first); commit/push small+often; keep PROGRESS under 150 lines.
+## Merge to Puente (docs/MERGE-PLAN.md) — autopilot, in progress
+
+Following MERGE-PLAN "Order of Work" steps 0–6, commit/push per step, screenshots at the step 2 and 4
+checkpoints. Puente demo source extracted at ../puente-demo (read-only, for layout/copy).
+
+- **Review items addressed**: R38, R39 verified already done (inject 2 names shelters; ContextPanel
+  `pallets()`/population return null→"n/a") — REVIEW.md just not re-marked. **R40** (rename to Puente):
+  wordmarks in Topbar (Explore), Projector (×2), Control bar (new `.ctrl-wm`), `web/index.html` title,
+  PROGRESS title. Repo/package names + illustrative badge + "The list" feature name unchanged. **R41**
+  (past-storm toggle off): `BottomBar` derives the active pill from the shared `summaryLabel`; re-clicking
+  the selected pill calls `setSummaryPolygon(null)` (clears corridor + closes sheet); Escape handler in
+  `Explore` clears selection+summary; × close already clears. New `scripts/verify-storms.mjs` (select →
+  corridor+sheet present; deselect → both gone) PASSES. Step 0 done.
 
 ---
 
@@ -116,13 +122,10 @@ per-line AI review, hash chain.
 
 ## M2 fixes (2026-12-01, autopilot) — condensed; see git c39cdde/debb145
 
-All 8 items from the 2:55am list done & Playwright-verified (R1/R2 in REVIEW.md): (1) symbol-layer fonts
-+ bundled glyph PBFs → clusters/tracks render online AND network-blocked; (2) partial-area pop = places
-inside the shape [Q2]; (3) track buffer 150 km → cross-border summary [Q1]; (4) airports/ports scoped to
-the 14 pact countries; (5) Pact toggle tier-gated; (6) MEX stores via brand query (OSM refill, degrade if
-Overpass fails); (7) `render.yaml` plan starter; (8) no loops/wakeups.
-
----
+All 8 items from the 2:55am list done & Playwright-verified (R1/R2): symbol-layer fonts + bundled glyph
+PBFs (clusters/tracks render online AND network-blocked); partial-area pop = places inside the shape [Q2];
+track buffer 150 km [Q1]; airports/ports scoped to 14 pact countries; Pact toggle tier-gated; MEX stores
+via brand query; `render.yaml` plan starter; no loops/wakeups.
 
 ## M2 — Explore map ✅ (2026-12-01) — condensed; see git 3b5ac9c + M2-fixes above
 
@@ -133,21 +136,16 @@ Overpass fails); (7) `render.yaml` plan starter; (8) no loops/wakeups.
   6 s offline fallback; owner-grouped layer panel w/ tier locks; clustering <z7; site/country panels;
   cross-border summary (shift-click / polygon / track buffer + CSV); color-areas-by; access-tier switch;
   URL state; illustrative badge; `/about` + `/admin`.
-- Deploy `render.yaml` (plan starter; `npm install --include=dev && npm run build` → `npm start`); `tsx`
-  in runtime deps. Committed DB+geo → no fetch at deploy. Deviation: plain CSS not Tailwind (offline-first).
-- Rendering verified headless (Playwright) online + network-blocked (see M2-fixes / R1).
+- Deploy `render.yaml` (committed DB+geo → no fetch at deploy; plain CSS not Tailwind, offline-first).
+  Rendering verified headless (Playwright) online + network-blocked (see M2-fixes / R1).
 
 ## M1 (regional baseline) + gap fixes ✅ — condensed; see git fe853f7 / 091f6e3 / debb145
 
-- **Baseline**: npm-workspace monorepo; fetch scripts (Natural Earth, geoBoundaries ADM2, HURDAT2, OSM
-  Overpass, DataMéxico, INFORM) each timeboxed + source-tagged + falling back per §6.0; `optimize-geo`
-  holds the ≤15 MB bundle; `build-baseline` writes `data/onelist.db` (countries, admin_areas, sites,
-  holdings, pledges_baseline, roads, layers, sources, baseline_versions) v1, degrades with zero fetch.
-  DB sites=6709, sources=17 (after OSM refill). All 5 historical tracks; country pop from NE (REAL).
-- **Gap fixes**: incremental fetch-osm (hospitals 11 countries / stores 9; MEX stores still blocked by
-  Overpass 502 — logged); store brand normalization (`\p{L}` boundaries, CEDIs→dc, false Paiz dropped);
-  30 Guerrero §6.3 sites; Belize `CDEMA+CEPREDENAC`; 13 Red Cross HQs; airports/ports scoped to the 14
-  pact countries (CDEMA Lesser-Antilles hubs → LCA_GROUP).
-- **Fell back (labeled)**: DataMéxico admin-2 pop = n/a; INFORM → illustrative vulnerability.
+- **Baseline**: npm-workspace monorepo; timeboxed source-tagged fetch scripts (Natural Earth, geoBoundaries
+  ADM2, HURDAT2, OSM Overpass, DataMéxico, INFORM) with §6.0 fallbacks; `optimize-geo` (≤15 MB bundle);
+  `build-baseline` writes `data/onelist.db` v1 (sites=6709, sources=17), degrades with zero fetch. 5
+  historical tracks; country pop from NE (REAL). Gap fixes: fetch-osm hospitals/stores (MEX stores blocked
+  by Overpass 502), brand normalization, 30 Guerrero sites, Red Cross HQs, airports/ports scoped to 14 pact
+  countries. Fell back (labeled): admin-2 pop n/a; INFORM → illustrative vulnerability.
 - **Rebuild**: `npm install && npm run fetch:all && npx tsx scripts/optimize-geo.ts && npm run build:baseline`
   (network only at build time). Re-run `fetch-osm` to fill OSM gaps when Overpass recovers.

@@ -251,6 +251,7 @@ a { color: var(--ngo); }
 /* ════════════ /control three-column layout (DESIGN control mockup) ════════════ */
 .control-page { position: fixed; inset: 0; overflow: auto; padding: 16px 20px 24px; background: var(--bg); }
 .ctrl-bar { display: flex; align-items: center; gap: 14px; padding: 10px 16px; margin-bottom: 14px; flex-wrap: wrap; position: sticky; top: 0; z-index: 10; }
+.ctrl-bar .ctrl-wm { font-weight: 800; font-size: 17px; letter-spacing: .2px; color: var(--ink); }
 .ctrl-bar .ctrl-home { color: var(--haze); text-decoration: none; font-size: 13px; }
 .ctrl-bar .color-chip { padding: 4px 14px; border-radius: var(--r-pill); font-weight: 700; font-size: 15px; }
 .ctrl-bar .ctrl-h { font-size: 26px; font-weight: 700; }

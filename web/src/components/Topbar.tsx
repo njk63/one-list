@@ -31,7 +31,7 @@ export function Topbar() {
   return (
     <>
       <div className="ex-top">
-        <div className="ex-wm">One List</div>
+        <div className="ex-wm">Puente</div>
         <form className="pillbox ex-search" onSubmit={search}>
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           <input type="search" placeholder="Search a place, organization, or site" value={q} onChange={(e) => setQ(e.target.value)} />

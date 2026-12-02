@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Topbar } from "../components/Topbar";
 import { LayerPanel } from "../components/LayerPanel";
 import { ContextPanel } from "../components/ContextPanel";
@@ -18,6 +19,17 @@ export function Explore() {
   const i = useStore((s) => s.frameIdx);
   const scenario = mode !== "explore";
   const f = scenario && tl ? tl.frames[i] : null;
+
+  // Escape closes any open area/summary (incl. a past-storm corridor + its sheet). (R41)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      const s = useStore.getState();
+      if (s.selection || s.summaryPolygon || s.summaryCountries.length) { s.select(null); s.clearSummary(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   return (
     <div className="app">

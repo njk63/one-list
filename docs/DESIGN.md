@@ -1,63 +1,64 @@
-# One List Design System
+# Puente Design System
+
+> Current as of Dec 1 (final look). Read with docs/MERGE-PLAN.md, which is binding for the merge; the two agree.
 
 The look and layout rules for every screen. Values live in `docs/design/tokens.css`; this file says how to use them. References: `docs/design/explore-mockup.html` (no scenario running) and `docs/design/projector-mockup.html` (scenario running), each with a `.png` picture. Edit this file directly; the Coder treats it as binding.
 
 ## One Platform, Two States
 
-One List is a standing platform first and a simulation second. The same map has two states:
+Puente is a standing platform first and a simulation second. The same map has two states:
 
 - **Explore (default, no scenario).** The pre-season baseline: every actor’s layers across the region, country and site detail, cross-border area summaries, past storms. No stage block, no timeline, no rounds, no scores. This is what anyone sees when they open the app.
 - **Scenario (added on top).** “Run a scenario” loads a storm onto the same map and adds only what the storm needs: forecast cone and track, coast alert strip, AI impact shading, the stage block, the stage timeline, inject cards, scores, and the ticker. Leaving the scenario removes them and returns to Explore with the baseline unchanged.
 
 Rule: nothing scenario-specific (stage colors, H-minus, rounds, injects, scores) appears in Explore. Explore’s layers stay available during a scenario through the same rail.
 
-## Direction
+## Look (Final, Dec 1)
 
-**A weather broadcast for a coordination problem.** Windy.com’s layout (the map fills the screen, controls float on it, layers switch from a rail, a timeline runs along the bottom), the National Hurricane Center’s storm graphics (cone, track points with times, alert strips along the coast), and a broadcast’s confidence (one big stage block, lower-third cards, a crawl). Calm graphite everywhere so the storm and the alert color carry the screen.
+**The Map keeps its full-screen interactive layout; colors, font, corners, and map style come from the Puente demo.** Role pages use the demo’s layout (see docs/MERGE-PLAN.md). References: `docs/design/explore-mockup.html`, `projector-mockup.html`, `role-government-mockup.html`.
 
-What we keep from each reference:
-- **NHC:** cone with a solid edge, track points labeled with time and category, alerts drawn as colored strips along the coast, a plain-language note about what the cone means.
-- **Windy:** neutral gray map with saturated data on top, floating pill controls, a layer rail on the right with small swatches, a bottom timeline with a play button and a playhead bubble, a color-scale legend at bottom right.
-- **Weather Channel:** the storm reads as the hero; affected areas are obvious from across the room.
-
-What we leave behind: NHC’s dated Arial and heavy boxes, Windy’s ads and dense icon strips, the Weather Channel’s red-on-red.
+What we keep from the original references: Windy’s layout (map fills the screen, controls float on it, layers switch from a rail, a timeline runs along the bottom) and the NHC’s storm semantics (cone, track points with times, alert strips along the coast).
 
 ## Principles
 
-1. **The map is the broadcast.** It always fills the screen. Panels float on glass over it; nothing boxes it in.
-2. **Color means stage.** SIAT-CT colors are the only saturated colors in the interface chrome (stage block, timeline, coast strip, inject edge). Everything else is graphite, white, and small actor dots.
-3. **Storm graphics are white.** Cone, track, and wind field are white at different opacities, so they never compete with the stage color.
-4. **Violet means AI.** The impact shading and every “AI layer” tag use violet, and nothing else does.
-5. **One hero per screen.** On the projector it’s the stage block; on Explore it’s the map; on Control it’s the next action. Everything around it stays quiet.
+1. **The map is the dashboard.** On Explore, Scenario, and the projector it fills the screen. Panels float over it; nothing frames it in a window.
+2. **Color means alert stage.** The alert colors are the only saturated colors in the chrome (stage block, timeline, coast strip, event-card edge). Everything else is light gray, white, slate text, and small actor dots.
+3. **Storm graphics are gray and dark** (the demo’s map style), so they never compete with the alert color.
+4. **AI is labeled, not colored.** Expected-impact shading is gray steps (“darker = higher”) labeled “AI layer”; small “AI layer” tags in text may use violet (`--ai`).
+5. **One hero per screen.** Projector: the stage block. Explore: the map. Role pages: the alert band and “Needs your action.” Control: Next round.
 6. **Exceptions first.** Show what’s late, short, disputed, or due. Things on track collapse into a count.
-7. **Plain words, whole numbers.** “Cruz Roja logged 28 of 40 pallets of water,” not IDs or codes. Time is always whole hours (H-19) plus the fictional clock (Day 3, 15:00).
+7. **Plain words, whole numbers.** “Cruz Roja logged 28 of 40 pallets of water,” not IDs or codes. Time is whole hours (H-19) plus the fictional clock (Day 3, 15:00).
 
 ## Type
 
-- **Archivo** (400–800) for all text, including the hero stage name and hours to landfall (60 px, bold, tight tracking). **Archivo Narrow** (500–700) for mid-size numbers (scores, KPIs, H-minus, timeline labels), with tabular figures. Narrow looks squeezed above ~64 px, so never use it for the hero.
-- Sentence case everywhere. No all-caps labels, no tracked-out eyebrow text above sections, no monospace.
-- Projector: body 22–26 px, score numbers 58 px, stage name and hours 60 px (spec: body ≥ 24, numbers ≥ 48; `--proj-scale` handles this).
-- Laptop screens: body 15–17 px, numbers 28–44 px.
+- The demo’s system font stack for everything (`--font-ui` in tokens.css). Bold for headings and numbers, tabular figures for numbers.
+- Sentence case. Small uppercase eyebrows only where the demo uses them (the forecast band, sidebar group labels, event card label); no other all-caps.
+- Projector: body 20–26 px, score numbers 48 px, stage name and hours 60 px. Laptop and phone: body 14–16 px, numbers up to 24 px (alert band name up to 30 px).
 
 ## Color
 
-See `tokens.css`. In short: map land `--ground`, sea `--sea`; panels `--glass` with blur; text `--ink` and `--haze`; stages `--stage-*`; AI `--ai` and `--impact-1..4`; actors `--gov` (white), `--ngo` (cyan), `--company` (pink), used only for small dots and truck trails. Never place SIAT orange and Home Depot orange (#F96302) together; Home Depot orange stays in the slide deck only.
+See `tokens.css`: canvas `--canvas`, panels `--surface`/`--glass` (white), text `--ink` and `--haze`, borders `--glass-edge`, alert colors `--stage-*` (the demo’s), map `--ground` (#F2F1EC) and `--sea` (#DDE5EE), actors `--ngo` (cyan) and `--company` (pink) for small marks only, shelters white with a dark ring. Never place alert orange and Home Depot orange (#F96302) together; Home Depot orange stays in the slide deck only.
+
+## Contrast
+
+- All text meets WCAG AA (4.5:1) against what it sits on; large numbers at least 3:1. Text drawn on the map is dark (`--map-text`) with a white halo.
+- Secondary text uses `--haze`, never reduced opacity.
+- Floating panels are 94% white so map detail never fights the text.
 
 ## Shape and Surfaces
 
-- Pills (fully round) for controls, toggles, chips, and badges.
-- 14 px corners for floating panels. Square ends for the timeline segments, ticker, and coast strip.
-- One shadow (`--shadow-float`) for anything floating over the map. No borders as decoration; hairlines only separate rows inside a panel.
-- No identical card grids. Group related numbers inside one panel separated by hairlines.
+- 8 px corners on panels; 4 px on chips, badges, bars, and timeline segments; fully round only for the header alert pill, segmented controls, and the play button.
+- One soft shadow for anything floating over the map; thin borders (#E5E7EB) on panels; hairlines separate rows inside a panel.
+- No grids of identical tiles with oversized numbers. KPIs are rows or one row of values inside one panel.
 
 ## Map Styling
 
-- Basemap: OpenFreeMap restyled to graphite (land `--ground`, water `--sea`, borders `--border`, labels light gray with no POIs or road names). The offline fallback uses the same colors.
-- Cone: white 13–14% fill, 1.6 px white edge. Past track: dotted white. Forecast track: solid white with numbered points (category, or TS) and labels “Day 3, 22:00”; landfall point labeled “Landfall, Day 4, 10:00.”
-- Current position: white ring with a soft glow. Tropical-storm field: white 9%. Hurricane core: white 24%.
-- Coast alert strip: 7 px line along the affected coast in the current stage color, with a soft glow underneath.
-- AI impact: each municipality (real admin-2 boundaries) shaded in one of four violet steps, like county alerts on a broadcast, with a thin light-violet outline. Light enough that dots, labels, and the coast strip stay visible (`--impact-1..4`). Legend: “AI layer: expected impact, by municipality,” four steps Low to Severe.
-- Sites: small dots by actor color with a dark outline; shelters white. Trucks: actor-colored dots with a white ring, moving along roads. Issues: amber “!” flags.
+- Basemap: OpenFreeMap “positron” restyled to the demo’s palette (land `--ground`, water `--sea`, borders `--border`, labels gray with a white halo, no POIs or road names). The offline fallback uses the same colors.
+- Cone: gray fill (`--cone-fill`), no edge, drawn only from the storm’s current position forward and widening with lead time. Past track: gray dotted. Forecast track: dark dotted with numbered dark points (category, or TS) and labels “Day 3, 22:00”; landfall labeled “Landfall, Day 4, 10:00.”
+- Current position: dark dot with a white ring. Tropical-storm winds: dashed dark circle. Hurricane core: gray fill.
+- Coast alert strip: 6–7 px line along the affected coast in the current alert color, no glow.
+- AI impact: each municipality (real admin-2 boundaries) in one of four gray steps with a thin gray outline. Legend: “AI layer: expected impact, by municipality (darker = higher).”
+- Sites: shelters white with a dark ring; NGO sites cyan; company sites pink; staging and warehouses may use dark squares and stores gray diamonds where the demo does. Trucks: dark markers moving along roads. Issues: amber “!” flags.
 
 ## Layer Catalog (Explore and Scenario)
 
@@ -70,9 +71,9 @@ The rail on the right holds every layer, grouped by owner. Each group opens to s
 | NGOs | Lead and partner receivers, Red Cross offices, regional hubs (CLRAH, IFRC Santo Domingo, CDEMA), warehouses with pallet space (Member), early-action plans | Cyan dots; warehouses with a capacity ring |
 | Companies | Stores by brand (Home Depot Mexico; Walmart banners), distribution centers, plants, storm-season stock ranges (Member), supply routes to the coast (Member) | Pink dots; routes as pink lines from distribution centers to coastal staging |
 | Pact | Readiness tier, regional body (CDEMA, CEPREDENAC), named receivers, pledges filed (Member) | Area shading or outlines |
-| Shade areas by | None, population, vulnerability, pact readiness, early-action money; in a scenario also expected impact | Cool blue steps (`--area-0..3`) for baseline measures; violet only for AI impact |
+| Shade areas by | None, population, vulnerability, pact readiness, early-action money; in a scenario also expected impact | Cool blue steps (`--area-0..3`) for baseline measures; gray steps for AI impact |
 
-Role lenses (acting as a role in Control, or a role view later): the role’s own sites, shipments, and tasks are emphasized, and every other actor’s data stays on the map, dimmed, never hidden. One toggle restores the full picture. Every member sees other members’ Member-tier data (for example, Home Depot sees Walmart’s stock ranges); that shared picture is the point of One List.
+Role lenses (acting as a role in Control, or a role view later): the role’s own sites, shipments, and tasks are emphasized, and every other actor’s data stays on the map, dimmed, never hidden. One toggle restores the full picture. Every member sees other members’ Member-tier data (for example, Home Depot sees Walmart’s stock ranges); that shared picture is the point of Puente.
 
 In a scenario, needs and deliveries draw on the same sites: shelter rings fill as goods arrive, trucks move along routes, issues show as amber flags.
 
@@ -84,7 +85,7 @@ The projector shows a curated subset (storm, impact, coast alert, shelters, rece
 Job: during a scenario, the room understands the situation in 5 seconds.
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│ [ORANGE stage block | 19 h to landfall, Cat 4]        One List · badge│
+│ [ORANGE stage block | 19 h to landfall, Cat 4]        Puente · badge│
 │                                                     ┌──────────────┐ │
 │                full-bleed map: cone, track,         │ 4 scores vs  │ │
 │                wind field, coast strip, impact      │ today        │ │
@@ -114,13 +115,13 @@ Job: explore any actor’s data across the region, with no scenario running.
 └──────────────────────────────────────────────────────────────────────┘
 ```
 - Layer rail on the right like Windy: pill per owner with a round swatch; click to toggle; long-press or chevron for sub-layers. Replaces the checkbox list.
-- Selecting a country, site, or area opens a glass sheet (420 px) from the right, over the rail.
+- Selecting a country, site, or area opens a white sheet (420 px) from the right, over the rail.
 - “Shade areas by” is a panel at the bottom left with its own legend steps.
 - Bottom center: past storms as pills (selecting one draws its corridor and opens the cross-border summary sheet on the left). Bottom right: “Run a scenario, Hurricane Delta-26, Guerrero. Start.”
 - Mode switch reads Explore, Scenario, Review. In Scenario the bottom bar becomes the stage timeline (same component as the projector) and the stage block appears top left.
 
 ### Control (`/control`, laptop)
-Job: the operator always knows what to press next.
+Job: the operator always knows what to press next. It sits inside the role-page shell (the demo’s header and scenario bar, “Next advisory” lives here) with the three-column body below.
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
 │ [ORANGE] H-19 · Round 3 of 4      [ Next round ▶ ]  Pause  Rate  PIN │
@@ -140,18 +141,13 @@ Job: the operator always knows what to press next.
 - Role tabs grouped by table replace the dropdown.
 
 ## Do Not
-- Default system font, monospace data labels, all-caps eyebrow labels, emoji.
-- Rounded bordered boxes around everything; identical card grids; gradient buttons; colored glows except the coast strip and storm position.
-- A narrow centered column on wide screens (Control today).
-- IDs or codes on screen (P11, S251, WAT) outside /log tables.
+- Monospace data labels, emoji, all-caps text beyond the demo’s few eyebrows (forecast band, sidebar groups, event label).
+- Grids of identical rounded tiles with oversized numbers; gradient buttons; glows.
+- A narrow centered column on wide screens; a framed map window on the Map.
+- IDs or codes on screen (P11, S251, WAT, ACA-01) outside /log tables.
 - Decimals in time. Arrows appended to button text.
-- Any logo.
+- Any sponsor or company logo (Puente’s own bridge logo is fine).
 
-## Build Order for the Restyle
-1. Tokens and fonts: copy `docs/design/tokens.css` and `docs/design/fonts/` into the web app; replace existing colors and fonts with the variables.
-2. Shared pieces: stage block, timeline, glass panel, pill, badge, legend, ticker.
-3. Map restyle (basemap colors, storm graphics, coast strip, violet municipality impact) in the shared map component, so Explore, Scenario, and the projector all change at once.
-4. Explore layout to match its mockup (rail with sub-layers, sheet, bottom bar), with the Explore/Scenario split above.
-5. Projector to match its mockup.
-6. Control layout (three columns, run of show, role tabs).
-7. Screenshot every screen with Playwright and compare against this file and the mockup.
+## Build Order
+
+Superseded by docs/MERGE-PLAN.md, “Order of Work and Checkpoints.”

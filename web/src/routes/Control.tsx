@@ -27,6 +27,7 @@ export function Control() {
     <div className="control-page">
       {/* Top bar: stage, time, and the one primary button (Next round) */}
       <div className="glass ctrl-bar">
+        <span className="ctrl-wm">Puente</span>
         <a className="ctrl-home" href="/">Map</a>
         <span className="color-chip" style={{ background: SIAT[f.color], color: onStage(f.color) }}>{STAGE_META[f.color]?.name ?? f.color}</span>
         <span className="ctrl-h num">{fmtH(f.hMinus)}</span>
