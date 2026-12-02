@@ -81,7 +81,9 @@ if (existsSync(webDist)) {
 
 // ── Socket.IO: broadcast game state; accept PIN-gated control + act-as-role ───
 const httpServer = createServer(app);
-const io = new IOServer(httpServer, { cors: { origin: true } });
+// Short ping timeouts (R58): a dropped phone's dead socket clears within ~10 s, so
+// its seat and memory free quickly even if the client never sends a clean disconnect.
+const io = new IOServer(httpServer, { cors: { origin: true }, pingInterval: 5000, pingTimeout: 5000 });
 room.onChange = () => io.emit("state", room.snapshot());
 
 io.on("connection", (socket) => {

@@ -51,12 +51,15 @@ export class GameRoom {
   }
 
   // ── seats + server-side permission ──────────────────────────────────────────
+  // R58: a re-join for an entity another (likely stale) socket still holds takes it
+  // over at once. Phones drop Wi-Fi and reconnect with a NEW socket id, so the player
+  // must get their own seat back without waiting for the dead socket to time out. The
+  // latest claimer wins; the displaced socket's mapping is dropped, so it can no longer
+  // act until it re-claims. (Lowered ping timeouts in index.ts clear dead sockets too.)
   claim(socketId: string, entity: string, name: string): { ok: boolean; reason?: string; entity?: string } {
     if (!JOINABLE_IDS.includes(entity)) return { ok: false, reason: "unknown entity" };
-    const held = this.seats.get(entity);
-    if (held && this.socketSeat.get(socketId) !== entity && [...this.socketSeat.values()].includes(entity))
-      return { ok: false, reason: "that seat is taken" };
     this.releaseSocket(socketId, true); // a browser holds one seat at a time
+    for (const [sid, ent] of this.socketSeat) if (ent === entity && sid !== socketId) this.socketSeat.delete(sid); // take over from a stale socket
     this.seats.set(entity, { name: name?.trim() || "" });
     this.socketSeat.set(socketId, entity);
     this.st.claimedSeats.add(entity);
