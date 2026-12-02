@@ -528,6 +528,9 @@ a { color: var(--ngo); }
 .home-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .home-table th { text-align: left; font-size: 12px; font-weight: 700; color: var(--haze); padding: 4px 10px 4px 0; border-bottom: 1px solid var(--glass-edge); }
 .home-table td { padding: 7px 10px 7px 0; border-bottom: 1px solid var(--glass-edge); }
+/* R59: on phones a wide role table scrolls inside its card, so the page itself never
+   scrolls sideways. Desktop (≥1024) keeps the full-width table untouched. */
+@media (max-width: 520px) { .home-table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; white-space: nowrap; } }
 
 .home-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 @media (max-width: 860px) { .home-2col { grid-template-columns: 1fr; } }
