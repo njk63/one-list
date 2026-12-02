@@ -2,7 +2,7 @@
 // (actionItems) must contain only that entity's own open records, and offer only
 // the actions its role is allowed. Built on a synthetic snapshot.
 import { describe, it, expect } from "vitest";
-import { actionItems } from "../src/role/data";
+import { actionItems, nextHours } from "../src/role/data";
 import { JOINABLE_IDS, groupOf, type RoleGroup } from "@one-list/shared";
 
 // A snapshot that seeds one open record for several different entities at once.
@@ -87,5 +87,17 @@ describe("actionItems · only your own records, only your allowed actions", () =
 
   it("the Retail Association proposes a reassignment for a member shortfall", () => {
     expect(actionItems(snap, "P4").some((i) => i.actions.some((a) => a.type === "POST_REQUEST"))).toBe(true);
+  });
+});
+
+describe("Next hours ladder is non-empty for every role (R45)", () => {
+  it("Government at Orange has both open items and what the next color sets off", () => {
+    const l = nextHours(snap, "G1");
+    expect(l.now.length).toBeGreaterThan(0);        // answer P4's request + approve the needs list
+    expect(l.nextColorSets.length).toBeGreaterThan(0); // Red closes zone entry
+  });
+  it("a role with no pledges still gets what the next color triggers", () => {
+    // Retail Association (P4) has no pledges but the next color always sets something off.
+    expect(nextHours(snap, "P4").nextColorSets.length).toBeGreaterThan(0);
   });
 });

@@ -243,12 +243,38 @@ export function nextColorEta(snap: any): { color: string; inH: number } | null {
   return { color: STAGE_NAME[nc] ?? nc, inH: Math.max(0, inH) };
 }
 
-// ── "Next N hours" (Pattern 10) — the ladder before the next color ─────────────
+// ── "Next N hours" (Pattern 10) — the entity's own open items due before the next
+// color, then what the next color sets off automatically. Non-empty for any role,
+// including those with no pledges (government, retail association) (R45).
 export function nextHours(snap: any, seat: string): { now: string[]; nextColorSets: string[] } {
-  const color = snap?.frame?.color ?? "BLUE";
+  const f = snap?.frame; const color = f?.color ?? "BLUE";
+  const group = groupOf(seat) ?? "ngo";
   const nc = nextColor(color);
-  const mine = (snap?.pledges ?? []).filter((p: any) => p.company === seat || p.receiver === seat);
-  const now = mine.filter((p: any) => p.releaseColor === color && p.status === "filed").map((p: any) => `${qtyWords(p.commodity, p.qty)} to ${siteName(snap, p.toSiteId)}`);
-  const nextColorSets = mine.filter((p: any) => p.releaseColor === nc).map((p: any) => `${qtyWords(p.commodity, p.qty)} to ${siteName(snap, p.toSiteId)} fires at ${STAGE_NAME[nc]}`);
+  const now: string[] = [];
+
+  // Requests to answer before the next color.
+  for (const r of (snap?.requests ?? []).filter((x: any) => x.to === seat && x.status === "open"))
+    now.push(`Answer ${r.from}'s ${r.type.replace("_", " ")} request${r.deadlineT != null ? " before it auto-adopts" : ""}`);
+  // Government: approve the AI needs draft before its deadline.
+  if (group === "government" && f && !f.needsApproved)
+    now.push("Approve the AI needs list before unreviewed lines auto-adopt");
+  // My commitments due at this color.
+  for (const p of (snap?.pledges ?? []).filter((x: any) => (x.company === seat || x.receiver === seat) && x.releaseColor === color && x.status === "filed"))
+    now.push(`${qtyWords(p.commodity, p.qty)} to ${siteName(snap, p.toSiteId)} due now`);
+  // NGO: arrivals to log a receipt for.
+  for (const sh of (snap?.shipments ?? []).filter((s: any) => s.status === "arrived" && s.receivedQty == null && mySites(snap, seat).has(s.to)))
+    now.push(`Log the receipt for ${qtyWords(sh.commodity, sh.qty)} at ${siteName(snap, sh.to)}`);
+
+  // What the next color sets off automatically.
+  const nextColorSets: string[] = [];
+  for (const p of (snap?.pledges ?? []).filter((x: any) => (x.company === seat || x.receiver === seat) && x.releaseColor === nc))
+    nextColorSets.push(`${qtyWords(p.commodity, p.qty)} to ${siteName(snap, p.toSiteId)} fires at ${STAGE_NAME[nc]}`);
+  const TRIGGER: Record<string, string> = {
+    YELLOW: "Waivers switch on; goods move into coastal warehouses",
+    ORANGE: "Finish shelter deliveries; hold everything else outside the zone",
+    RED: "Zone entry closes; trucks hold outside the core",
+    AFTER: "Recovery begins: deliver and verify water, food, power, then debris",
+  };
+  if (nc !== color) nextColorSets.push(TRIGGER[nc] ?? `Commitments for ${STAGE_NAME[nc]} become due`);
   return { now, nextColorSets };
 }
