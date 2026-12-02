@@ -16,63 +16,47 @@ One milestone per session. Update this file before ending every session (see CLA
 pledges 100%, recalled 0. **Pending**: re-run `npm run fetch:homedepot && npm run build:baseline` for
 Home Depot Mexico stores (R24) once Overpass is responsive.
 
-## Merge to Puente (docs/MERGE-PLAN.md) — autopilot, in progress
+## Merge to Puente (docs/MERGE-PLAN.md) — autopilot
 
-Following MERGE-PLAN "Order of Work" steps 0–6, commit/push per step, screenshots at the step 2 and 4
-checkpoints. Puente demo source extracted at ../puente-demo (read-only, for layout/copy).
+Steps 0–6 done, then Merge Checkpoint Review R42–R48 done. Final screenshots in
+`docs/checkpoints/final/` (match the three mockups). Demo source at ../puente-demo (read-only).
 
-- **Step 0 — Review items**: R38/R39 verified already done (inject 2 names shelters; ContextPanel null→
-  "n/a") — REVIEW.md just not re-marked. **R40** rename One List→Puente (wordmarks, title, PROGRESS; repo/
-  package names + illustrative badge + "The list" kept). **R41** past-storm toggle off: `BottomBar` derives
-  the active pill from `summaryLabel`, re-click → `setSummaryPolygon(null)` clears corridor+sheet, Escape +
-  × clear too; `scripts/verify-storms.mjs` PASSES.
-- **Step 1 — /join + seats + permissions + engine additions** (48/48 Vitest; `verify-join` passes).
-  `shared/src/roles.ts` Puente role model (5 groups → 11 joinable entities; Big Screen→/projector; L1/L2
-  bots-only) + `canActAs`. Server `GameRoom` seats (`claim`/`releaseSocket`/`playerAct` rejects acting as
-  another entity; disconnect/reset free seats; sockets `join`/`leave`/`looked`/`playerAct`); snapshot adds
-  seats/requests/needsReview/lastLooked. Bots gated on `st.claimedSeats` (inert headless → reference
-  unchanged). Engine additions: Requests (`POST_REQUEST`/`ANSWER_REQUEST` + default-on-timeout; reallocation
-  = a Request type), `REVIEW_NEEDS`, `HOLD_COLOR`/`RELEASE_HOLD` (G1-only; pauses auto-advance + catches up;
-  frame `held`/`heldColor`), since-you-last-looked. Web `/join` + `/role` + gameStore `seat`/`join`/
-  `playerAct` (sessionStorage re-claim).
-- **Step 2 — demo light system on the Map + role-page shell** (48/48 Vitest; join/storm/map checks pass;
-  **checkpoint screenshots in `docs/checkpoints/step-2/`**). *2a*: web `tokens.css` `:root` → demo light
-  palette (land #F2F1EC, sea #DDE5EE, white panels, slate text); dark "room" look scoped to
-  `body.projector`; Explore basemap → OpenFreeMap "positron"; map labels token-driven; `css()` reads
-  `<body>` so projector overrides apply. Explore matches explore-mockup (light), projector stays dark.
-  *2b*: role-page shell in the demo layout — `role/RoleShell.tsx` (dark header, scenario bar + Map button,
-  grouped sidebar with per-module badges, phone tab bar), `role/modules.ts` (7 modules grouped Situation/
-  Coordination/Operations), `role/data.ts`, `role/icons.tsx`. RolePage routes `/role`=Home,
-  `/role/<id>`=module. Matches role-government-mockup.
-- **Step 3 — Home ("Now") per role** (+16 per-role Vitest; vitest now includes `web/test`). `role/data.ts`
-  `actionItems(snap,seat)` (pure, tested) is the single source for nav badges + Home "Needs your action":
-  only the entity's OWN open records, only its role's allowed actions (gov: approve needs / allocate offer /
-  answer request; company: respond meet·exceed·partial·cannot + recall; retail assoc: propose reassignment;
-  ngo: log receipt; all: answer requests). `role/Home.tsx` one component for every role (Pattern 3–10):
-  alert band (+G1 hold/advance), since-you-last-looked, needs-your-action (engine action/row via
-  `playerAct`), 4 role-tailored KPIs w/ "today", role table, map link, partners, next-hours. Verified:
-  Government Home matches the mockup; Walmart "Respond…Meet" fires `COMMIT_RESPONSE`.
-- **Step 4 — module pages** (checkpoint screenshots in `docs/checkpoints/step-4/`). `role/ModulePages.tsx`
-  one component/module + shared `ActionRows`/`useRoleAction`: **Needs & Commitments**, **Logistics &
-  Delivery** (shipments w/ status words + verification badge, Move-goods DISPATCH), **Permits & Access**
-  (exception queue, request→POST_REQUEST), **Requests & Bulletins** (post-a-request, EOC bulletins, no free
-  chat), **Key Contacts** (role titles only, fictional), + light **Forecast & Alerts**. Verified dispatch,
-  post request, commitment responses; player actions correctly **queue** during a network freeze (§8.4).
-- **Step 5 — four-browser integration** (`scripts/verify-roles.mjs`, PASSES). Four browsers join one role
-  each (Government/Company/NGO/Retail Assoc), a presenter advances two rounds, each acts from its own role
-  page (approve needs · post offer · report shortfall · post request · dispatch); every action reaches the
-  shared state and shows on **/log** and **/projector**, no console errors.
-- **Step 6 — Spanish toggle (EN/ES)** (`scripts/verify-lang.mjs`, PASSES). `web/src/i18n.ts` per-device
-  (localStorage) lang store + `useT()`; the dictionary is keyed by the English string (drop-in `t("…")`,
-  missing keys fall back to English). Role shell, Home, all module pages, alert band, nav, KPIs, buttons,
-  stage names + job lines, and scenario chrome translated. Header ES/EN toggle wired. Verified: toggling ES
-  translates the role page, persists on reload, and the **projector keeps its own language** (per-device).
-  Known English remainders (acceptable for this non-blocking step): org/site names (never translated),
-  generated partner/digest sentences, and Explore/Control surfaces.
+### Merge Checkpoint Review R42–R48 (2026-12-02) — one commit each, pushed
 
-**ALL MERGE-PLAN steps 0–6 DONE.** 64/64 Vitest + 6 Playwright checks (join/storms/map/control/roles/lang)
-pass. Checkpoint screenshots in `docs/checkpoints/step-2` and `step-4`. `verify-control`/`-roles`/`-lang`
-need `CONTROL_PIN=1234`.
+- **R42** projector uses the light system: removed `body.projector` dark scope; positron map, gray cone
+  (no edge), dark dotted track, dark storm dot/white ring, shelters white+dark ring, dark trucks, gray
+  impact everywhere (`impact.ts` + tokens), light ticker, Puente bridge logo (`components/BridgeLogo.tsx`)
+  in the brand panel. **R43** `--font-ui`/`--font-num` = the demo's system stack; dropped bundled Archivo.
+  **R44** Government Home matches its mockup (shared → all roles): two columns (main + right rail), live
+  role-lens mini map (`RoleMiniMap`; snapshot sites carry lat/lon), one dark primary button/row + source/
+  deadline tags, shelters coverage bar + "Short of" (frame computes most-short commodity), partners rows
+  with badge/time/source + no owner-name repeat, round sidebar badges (label span no longer stretches them),
+  scenario bar "… (fictional) · Advisory 9 · Round 3 of 4 · Day 3, HH:00", bridge-mark header, full-width
+  illustrative banner, alert-band next-color line. **R45** `nextHours` non-empty for every role (open items
+  due + what the next color triggers; +2 test). **R46** Explore contrast: shade-by chip + Start button
+  white-on-dark, track line/labels dark+white halo, visible rail swatches + actor marks, Puente brand pill
+  with the logo (no cluster collision). **R47** per-role test asserts expected non-empty items per role +
+  no cross-entity leak across all 11 entities (+5 test). **R48** verify scripts read `CONTROL_PIN` from env,
+  default `0000` (run against `npm start`, no setup). 71/71 Vitest; join/storms/map/control/roles/lang pass.
+
+### Steps 0–6 (2026-12-01) — condensed; see git 2b2cfc4…6e10dca + the R42–R48 round above
+
+- **0** R40 rename One List→Puente (repo/pkg names + illustrative badge + "The list" kept); R41 past-storm
+  toggle off (`BottomBar` from `summaryLabel`, Escape/× clear). R38/R39 already done.
+- **1** `shared/src/roles.ts` (5 groups → 11 joinable entities) + `canActAs`. Server `GameRoom` seats
+  (`claim`/`releaseSocket`/`playerAct` rejects acting as another entity; disconnect/reset free seats; sockets
+  `join`/`leave`/`looked`/`playerAct`); snapshot adds seats/requests/needsReview/lastLooked. Bots gated on
+  `st.claimedSeats` (inert headless). Engine: Requests (`POST_REQUEST`/`ANSWER_REQUEST`+default-on-timeout),
+  `REVIEW_NEEDS`, `HOLD_COLOR`/`RELEASE_HOLD` (G1-only), since-you-last-looked. Web `/join` + `/role`.
+- **2** demo light system on the Map + role shell (`role/RoleShell`, `modules.ts`, `data.ts`, `icons`).
+- **3** Home per role: `data.ts` `actionItems(snap,seat)` (pure, tested) drives nav badges + "Needs your
+  action" (only own records, only allowed actions); `role/Home.tsx` one component (Pattern 3–10).
+- **4** module pages (`ModulePages.tsx` + `ActionRows`/`useRoleAction`): Needs & Commitments, Logistics &
+  Delivery, Permits & Access, Requests & Bulletins (no free chat), Key Contacts, light Forecast. Freeze →
+  player actions queue (§8.4).
+- **5** `verify-roles.mjs` — four browsers, one role each, two rounds, every action on /log + /projector.
+- **6** `web/src/i18n.ts` per-device EN/ES toggle (`useT()`, dict keyed by the English string); role pages
+  translate, persist on reload, projector keeps its own language.
 
 ---
 
