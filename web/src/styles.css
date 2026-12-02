@@ -3,9 +3,9 @@
    remapped onto the design tokens so every existing component picks up the new
    palette and Archivo type; per-screen layout is restyled in later steps. */
 :root {
-  --bg: #16181C;                       /* page behind the map */
-  --panel: #1C1F24;                    /* solid glass base */
-  --panel-2: #262A31;
+  --bg: var(--canvas);                 /* page behind the map (light demo canvas) */
+  --panel: var(--surface);             /* solid card base (white) */
+  --panel-2: #EEF0F3;
   --text: var(--ink);
   --muted: var(--haze);
   --line: var(--glass-edge);
@@ -15,6 +15,8 @@
   /* actor colors → tokens (--gov/--ngo/--company/--ai defined in tokens.css) */
   --open: var(--stage-after); --slow: var(--warn); --blocked: var(--bad);
 }
+/* Projector keeps the dark page/panels (tokens.css also darkens the map there). */
+body.projector { --bg: #16181C; --panel: #1C1F24; --panel-2: #262A31; }
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
 body {
@@ -44,7 +46,7 @@ body {
 
 /* Stage timeline (Windy-style scrubber with SIAT colors as the axis) */
 .timeline { display: flex; align-items: center; gap: 14px; height: 48px; }
-.timeline .play { width: 48px; height: 48px; border-radius: var(--r-pill); background: var(--ink); color: #1B1D20;
+.timeline .play { width: 48px; height: 48px; border-radius: var(--r-pill); background: var(--ink); color: var(--surface, #fff);
   display: grid; place-items: center; font-size: 18px; flex: none; border: 0; cursor: pointer; }
 .timeline .bar { position: relative; flex: 1; height: 34px; display: flex; border-radius: 6px; }
 .timeline .seg { height: 100%; display: flex; align-items: center; padding-left: 10px; font-family: var(--font-num);
@@ -95,7 +97,7 @@ body {
 .ex-seg { display: flex; padding: 4px; height: 44px; align-items: center; }
 .ex-seg button { padding: 0 16px; height: 36px; border: 0; background: none; cursor: pointer; border-radius: var(--r-pill);
   font-size: 15px; font-weight: 500; color: var(--haze); font-family: var(--font-ui); }
-.ex-seg button.on { background: var(--ink); color: #1B1D20; font-weight: 600; }
+.ex-seg button.on { background: var(--ink); color: var(--surface, #fff); font-weight: 600; }
 .ex-seg button:disabled { opacity: .5; cursor: not-allowed; }
 .ex-tier { position: absolute; right: 20px; top: 18px; z-index: 6; }
 .ex-links { position: absolute; right: 20px; top: 74px; display: flex; gap: 8px; z-index: 6; }

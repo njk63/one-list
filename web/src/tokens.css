@@ -12,31 +12,35 @@
 @font-face { font-family: "Archivo Narrow"; src: url("/fonts/archivo-narrow-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 
 :root {
-  /* ── Base palette: "instrument graphite" ── */
-  --sea:        #23272D;   /* map water */
-  --ground:     #3A3F46;   /* map land */
-  --border:     #5B626C;   /* country lines on the map */
-  --ink:        #F6F8FA;   /* primary text */
-  --haze:       #BCC4CD;   /* secondary text */
-  --glass:      rgba(22, 25, 30, 0.90);   /* floating panels over the map */
-  --glass-edge: rgba(255, 255, 255, 0.10);
+  /* ── Base palette: the Puente demo's light system (MERGE-PLAN item 2) ── */
+  --sea:        #DDE5EE;   /* map water */
+  --ground:     #F2F1EC;   /* map land */
+  --border:     #A3A9B2;   /* country lines on the map */
+  --ink:        #111827;   /* primary text */
+  --haze:       #4B5563;   /* secondary text */
+  --canvas:     #F3F4F6;   /* page background off the map */
+  --surface:    #FFFFFF;   /* solid cards */
+  --glass:      rgba(255, 255, 255, 0.94);   /* floating panels over the map: white cards */
+  --glass-edge: #E5E7EB;
   --glass-blur: 14px;
+  --map-text:   #111827;   /* labels drawn on the map (with a white halo) */
+  --map-halo:   rgba(255, 255, 255, 0.92);
 
   /* ── Signal: SIAT-CT stages (the only saturated colors in the chrome) ── */
-  --stage-blue:   #2F6FEB;
-  --stage-green:  #1FA35B;
-  --stage-yellow: #E7B416;
-  --stage-orange: #EA6A12;
-  --stage-red:    #D8322E;
-  --stage-after:  #8C96A3;
+  --stage-blue:   #1D4ED8;
+  --stage-green:  #15803D;
+  --stage-yellow: #FACC15;
+  --stage-orange: #C2410C;
+  --stage-red:    #B91C1C;
+  --stage-after:  #475569;
   --stage-ink-on-yellow: #1B1D20;   /* text on the yellow chip; white everywhere else */
 
   /* ── Storm graphics (NHC semantics, monochrome so they never compete with stage colors) ── */
-  --cone-fill:    rgba(255, 255, 255, 0.14);
-  --cone-edge:    rgba(255, 255, 255, 0.70);
-  --track:        #FFFFFF;
-  --wind-ts:      rgba(255, 255, 255, 0.10);   /* tropical-storm-force field */
-  --wind-hur:     rgba(255, 255, 255, 0.26);   /* hurricane-force core */
+  --cone-fill:    rgba(107, 114, 128, 0.30);
+  --cone-edge:    rgba(107, 114, 128, 0.0);
+  --track:        #111827;
+  --wind-ts:      rgba(17, 24, 39, 0.55);      /* tropical-storm-force circle, dashed */
+  --wind-hur:     rgba(55, 65, 81, 0.22);      /* hurricane-force core */
   --coast-alert-width: 7px;                    /* alert strip along the coast, drawn in the current stage color */
 
   /* ── AI layer: violet only (spec §9). Impact ramp, low → severe ── */
@@ -57,10 +61,10 @@
   --ngo:      #2CC9E0;
   --company:  #F06AAE;
 
-  /* ── Status ── */
-  --ok:       #34C77B;
-  --warn:     #F2A93B;
-  --bad:      #F0524D;
+  /* ── Status (dark enough for white cards) ── */
+  --ok:       #047857;
+  --warn:     #B45309;
+  --bad:      #B91C1C;
 
   /* ── Type ── */
   --font-ui:   "Archivo", system-ui, sans-serif;
@@ -77,5 +81,23 @@
   --r-sheet: 14px;     /* floating panels */
   --r-none:  0;        /* timeline, ticker, coast strip */
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px;
+  --shadow-float: 0 1px 2px rgba(17, 24, 39, 0.06), 0 8px 24px rgba(17, 24, 39, 0.14);
+}
+
+/* ── Projector keeps the dark "room" look (matches projector-mockup.png). The map
+   and panels go dark; the storm graphics turn white; stage colors stay saturated.
+   Scoped to body.projector so Explore, Control, and role pages stay light. ── */
+body.projector {
+  --sea: #23272D; --ground: #16181C; --border: #5B626C;
+  --ink: #F6F8FA; --haze: #BCC4CD; --canvas: #16181C; --surface: #1C1F24;
+  --glass: rgba(22, 25, 30, 0.90); --glass-edge: rgba(255, 255, 255, 0.10);
+  --map-text: #C3CAD2; --map-halo: rgba(20, 22, 26, 0.75);
+  --stage-blue: #2F6FEB; --stage-green: #1FA35B; --stage-yellow: #E7B416;
+  --stage-orange: #EA6A12; --stage-red: #D8322E; --stage-after: #8C96A3;
+  --cone-fill: rgba(255, 255, 255, 0.14); --cone-edge: rgba(255, 255, 255, 0.70);
+  --track: #FFFFFF; --wind-ts: rgba(255, 255, 255, 0.55); --wind-hur: rgba(255, 255, 255, 0.26);
+  --impact-1: rgba(196, 181, 253, 0.16); --impact-2: rgba(167, 139, 250, 0.28);
+  --impact-3: rgba(139, 92, 246, 0.40); --impact-4: rgba(124, 58, 237, 0.55);
+  --ok: #34C77B; --warn: #F2A93B; --bad: #F0524D;
   --shadow-float: 0 10px 30px rgba(0, 0, 0, 0.35);
 }

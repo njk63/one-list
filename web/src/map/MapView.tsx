@@ -3,14 +3,15 @@ import maplibregl, { Map as MLMap, GeoJSONSource, Popup, StyleSpecification } fr
 import { useStore } from "../store";
 import { sitesOnce } from "../api";
 import { ACTOR_COLOR, TIER_COLOR, LAYER_GROUPS, ramp } from "../colors";
-import { restyleBasemap, css, GRAPHITE_LAND } from "./basemap";
+import { restyleBasemap, css } from "./basemap";
 import { loadImpactAdmin2, impactPolygons, IMPACT_FILL, IMPACT_EDGE } from "./impact";
 import { coneFC } from "./cone";
 import type { CountryRow, AdminAreaRow } from "../types";
 
-const OPENFREEMAP = "https://tiles.openfreemap.org/styles/dark";
-const LAND = GRAPHITE_LAND;       // --ground
-const LAND_SELECTED = "#464c55";
+// Explore uses the demo's light map (OpenFreeMap "positron", restyled in basemap.ts).
+const OPENFREEMAP = "https://tiles.openfreemap.org/styles/positron";
+const LAND = css("--ground") || "#F2F1EC";       // --ground (light)
+const LAND_SELECTED = "#E6E4DC";
 
 // Offline style points glyphs at the bundled Noto Sans PBFs in web/public/fonts,
 // so symbol layers (labels, cluster counts) render with no network (fix 1).

@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import maplibregl, { Map as MLMap, GeoJSONSource, StyleSpecification } from "maplibre-gl";
 import { fetchScenario } from "../api";
-import { restyleBasemap, GRAPHITE_LAND } from "./basemap";
+import { restyleBasemap } from "./basemap";
 import { loadImpactAdmin2, impactPolygons, IMPACT_FILL, IMPACT_EDGE } from "./impact";
 import { coneFC } from "./cone";
 
@@ -17,8 +17,9 @@ const ACTOR_COLOR: Record<string, string> = { GOV: "#F2F4F7", NGO: "#2CC9E0", CO
 const STAGE_HEX: Record<string, string> = { BLUE: "#2F6FEB", GREEN: "#1FA35B", YELLOW: "#E7B416", ORANGE: "#EA6A12", RED: "#D8322E", AFTER: "#8C96A3" };
 // Guerrero coast line (static) for the coast alert strip.
 const COAST: number[][] = [[-101.55, 17.64], [-101.2, 17.42], [-100.75, 17.2], [-100.4, 17.07], [-100.1, 16.95], [-99.9, 16.84], [-99.6, 16.73], [-99.4, 16.65], [-99.1, 16.6], [-98.82, 16.58]];
+const PROJ_DARK_LAND = "#16181C"; // projector keeps the dark "room" map (body.projector --ground)
 function localStyle(): StyleSpecification {
-  return { version: 8, glyphs: "/fonts/{fontstack}/{range}.pbf", sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": GRAPHITE_LAND } }] };
+  return { version: 8, glyphs: "/fonts/{fontstack}/{range}.pbf", sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": PROJ_DARK_LAND } }] };
 }
 
 // Fictional clock (H0 = landfall = Day 4, 10:00); Saffir–Simpson label from knots.
