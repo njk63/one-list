@@ -156,6 +156,31 @@ export function initGame(scn: Scenario): GameState {
   return st;
 }
 
+// R62: a compact checkpoint of the mutable game state, so a restart can rebuild the
+// exact run (snapshotting — the append-only log stays the event-sourced record). The
+// scenario and everything derived from it (routing graph, siteById, approved list)
+// are rebuilt from the scenario, not stored. Sets/Maps are tagged for round-tripping.
+const DERIVED_FIELDS = new Set(["scn", "graph", "siteById", "approvedDest"]);
+export function serializeState(st: GameState): any {
+  const out: any = {};
+  for (const [k, v] of Object.entries(st)) {
+    if (DERIVED_FIELDS.has(k)) continue;
+    out[k] = v instanceof Set ? { __set: [...v] } : v instanceof Map ? { __map: [...v] } : v;
+  }
+  return out;
+}
+export function deserializeState(scn: Scenario, data: any): GameState {
+  const st = initGame(scn); // rebuilds scn/graph/siteById/approvedDest from the scenario
+  for (const [k, v] of Object.entries<any>(data)) {
+    if (DERIVED_FIELDS.has(k)) continue;
+    (st as any)[k] = v && v.__set ? new Set(v.__set) : v && v.__map ? new Map(v.__map) : v;
+  }
+  // The graph was rebuilt with the scenario's default road statuses; re-apply the
+  // live closures (road injects) so routing matches the restored state.
+  for (const [roadId, status] of st.roadStatus) st.graph.setStatus(roadId, status);
+  return st;
+}
+
 const cmp = (a: Scheduled, b: Scheduled) => a.t - b.t || a.seq - b.seq;
 function schedule(st: GameState, t: number, type: string, data: any) { st.scheduled.push({ t, seq: st.seq++, type, data }); }
 function emit(st: GameState, actor: string, type: string, payload: any) { st.log.push({ seq: st.seq++, t: st.t, actor, type, payload }); }

@@ -41,6 +41,8 @@ export function Control() {
         <span className="pill">{connected ? "live" : "offline"}</span>
         <label className="ctrl-pin">PIN <input value={pin} onChange={(e) => setPin(e.target.value)} /></label>
         <a className="btn ghost" href="/projector" target="_blank">Projector</a>
+        <button className="btn ghost" title="Clean slate: a fresh run (the current one is kept on disk). A restart otherwise resumes the run in progress."
+          onClick={() => { if (confirm("Start a new run? This clears the live game for everyone and begins a fresh run.")) run("reset"); }}>Start a new run</button>
       </div>
       {msg && <div className="ctrl-msg">{msg}</div>}
 

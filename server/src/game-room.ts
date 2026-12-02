@@ -8,10 +8,11 @@ import { join } from "node:path";
 import {
   loadScenario, initGame, advanceTo, applyAction, fireInject, frameOf, score, todayBaseline,
   botTick, shipmentVerification, shipmentStatusWords, seedDiscrepancyDemo, JOINABLE_IDS, canActAs,
+  serializeState, deserializeState,
   type GameState, type GameAction, type Scenario, type BotMode,
 } from "@one-list/shared";
 import { ROOT } from "./db.js";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 
 const gameTof = (scn: Scenario, h: number) => h - scn.clock.startH;
 
@@ -34,9 +35,10 @@ export class GameRoom {
 
   constructor() {
     this.scn = loadScenario(JSON.parse(readFileSync(join(ROOT, "data", "scenario-delta26.json"), "utf8")));
-    this.reset();
+    if (!this.tryResume()) this.reset(); // R62: pick up an unfinished run after a crash/restart
   }
 
+  // "Start a new run" (Control): a clean slate with a fresh runId. Frees all seats.
   reset() {
     this.stop();
     this.st = initGame(this.scn);
@@ -48,6 +50,36 @@ export class GameRoom {
     writeFileSync(join(ROOT, "runs", `${this.runId}.jsonl`), "");
     this.persist();
     this.onChange();
+  }
+
+  // R62: on start, rebuild the latest unfinished run from its state checkpoint and
+  // keep its runId, so a local crash or restart doesn't wipe a game in progress.
+  // Seats start empty — players re-claim with their tokens (R58). A finished run
+  // (reached "After") or any read error falls through to a clean slate.
+  private tryResume(): boolean {
+    try {
+      const dir = join(ROOT, "runs");
+      if (!existsSync(dir)) return false;
+      const checkpoints = readdirSync(dir).filter((f) => f.endsWith(".state.json"));
+      if (!checkpoints.length) return false;
+      const latest = checkpoints.map((f) => ({ f, m: statSync(join(dir, f)).mtimeMs })).sort((a, b) => b.m - a.m)[0].f;
+      const runId = latest.replace(/\.state\.json$/, "");
+      const st = deserializeState(this.scn, JSON.parse(readFileSync(join(dir, latest), "utf8")));
+      if (st.color === "AFTER") return false; // the run finished — start fresh
+      this.st = st;
+      this.runId = runId;
+      this.playing = false;
+      this.st.claimedSeats = new Set(); // seats start empty; players re-claim
+      this.seats.clear(); this.socketSeat.clear();
+      this.persistedLog = this.st.log.length;
+      // re-sync the jsonl to the checkpoint so later appends stay consistent
+      writeFileSync(join(dir, `${runId}.jsonl`), this.st.log.map((e) => JSON.stringify(e)).join("\n") + (this.st.log.length ? "\n" : ""));
+      console.log(`Resumed ${runId} at ${st.color} H${Math.round(st.t + this.scn.clock.startH)} · ${this.st.log.length} events (seats empty; players re-claim)`);
+      return true;
+    } catch (e) {
+      console.warn("Resume failed, starting a fresh run:", (e as Error).message);
+      return false;
+    }
   }
 
   // ── seats + server-side permission ──────────────────────────────────────────
@@ -92,6 +124,8 @@ export class GameRoom {
     const fresh = this.st.log.slice(this.persistedLog);
     if (fresh.length) appendFileSync(join(ROOT, "runs", `${this.runId}.jsonl`), fresh.map((e) => JSON.stringify(e)).join("\n") + "\n");
     this.persistedLog = this.st.log.length;
+    // R62: a state checkpoint beside the log so a restart rebuilds this exact run.
+    writeFileSync(join(ROOT, "runs", `${this.runId}.state.json`), JSON.stringify(serializeState(this.st)));
   }
 
   private commit() { this.persist(); this.onChange(); }

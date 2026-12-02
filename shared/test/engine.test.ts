@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadScenario } from "../src/scenario.js";
-import { initGame, advanceTo, fireInject, applyAction, seedDiscrepancyDemo, shipmentVerification, shipmentStatusWords, type GameState, type Shipment } from "../src/game/engine.js";
+import { initGame, advanceTo, fireInject, applyAction, seedDiscrepancyDemo, shipmentVerification, shipmentStatusWords, serializeState, deserializeState, type GameState, type Shipment } from "../src/game/engine.js";
 import { runHeadlessGame } from "../src/game/runner.js";
 import { score, todayBaseline } from "../src/game/scoring.js";
 
@@ -372,6 +372,27 @@ describe("test 6 · hard rules (§8.1)", () => {
     const a = { type: "DISPATCH" as const, actor: "N1", payload: { fromSiteId: "CRM-ACA", toSiteId: "ACA-01", commodity: "WAT", qty: 2 } };
     for (let i = 0; i < 5; i++) expect(applyAction(st, a).ok).toBe(false); // retried every tick
     expect(st.log.filter((e) => e.type === "REJECTED" && e.actor === "N1").length).toBe(1);
+  });
+});
+
+describe("test 14 · a state checkpoint round-trips for restart resume (R62)", () => {
+  it("serialize → JSON → deserialize restores color, log, issues, Sets, Maps, and schedule", () => {
+    const st = initGame(scn);
+    advanceTo(st, gameTof(-40));                                  // some scheduled colors fire
+    seedDiscrepancyDemo(st);                                      // a shipment + open issue
+    applyAction(st, { type: "SECURE_WAREHOUSE", actor: "N1", payload: { siteId: "CRM-ACA" } });
+    const round = deserializeState(scn, JSON.parse(JSON.stringify(serializeState(st))));
+    expect(round.color).toBe(st.color);
+    expect(round.t).toBe(st.t);
+    expect(round.log.length).toBe(st.log.length);
+    expect(round.issues.length).toBe(st.issues.length);
+    expect(round.shipments.length).toBe(st.shipments.length);
+    expect(round.securedWarehouses.has("CRM-ACA")).toBe(true);   // Set round-tripped
+    expect([...round.roadStatus.entries()]).toEqual([...st.roadStatus.entries()]); // Map round-tripped
+    // the restored schedule keeps driving the clock identically
+    advanceTo(st, st.t + 30); advanceTo(round, round.t + 30);
+    expect(round.color).toBe(st.color);
+    expect(round.log.length).toBe(st.log.length);
   });
 });
 
