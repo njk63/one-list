@@ -7,7 +7,8 @@ const RANK = { PUBLIC: 0, MEMBER: 1, EOC: 2 } as const;
 // Member-tier sub-kinds (§6.0): only NGO warehouse pallet-space. Stores, DCs, and
 // plants are Public — only storm-season stock ranges and supply routes are Member.
 const MEMBER_KINDS = new Set(["warehouse"]);
-const SWATCH: Record<string, string> = { Hazard: "rgba(255,255,255,.18)", Government: "var(--gov)", NGOs: "var(--ngo)", Companies: "var(--company)", Pact: "rgba(150,195,235,.5)" };
+// Visible swatches on the light theme (R46): no near-white dots.
+const SWATCH: Record<string, string> = { Hazard: "#64748B", Government: "#475569", NGOs: "#0E9FB8", Companies: "#D6368E", Pact: "#8B5CF6" };
 const TOG_CLASS: Record<string, string> = { Government: "gov", NGOs: "", Companies: "co", Pact: "" };
 
 // Layer rail (DESIGN Explore mockup): one pill per owner group with a round

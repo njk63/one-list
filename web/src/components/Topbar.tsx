@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useStore } from "../store";
 import { sitesOnce } from "../api";
+import { BridgeLogo } from "./BridgeLogo";
 
 // Floating top controls (DESIGN Explore mockup): wordmark + search pill + mode
 // segment top-left; access tier top-right. The segment reads Explore / Scenario /
@@ -31,7 +32,7 @@ export function Topbar() {
   return (
     <>
       <div className="ex-top">
-        <div className="ex-wm">Puente</div>
+        <div className="pillbox ex-brand"><BridgeLogo size={24} /><span>Puente</span></div>
         <form className="pillbox ex-search" onSubmit={search}>
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           <input type="search" placeholder="Search a place, organization, or site" value={q} onChange={(e) => setQ(e.target.value)} />

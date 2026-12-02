@@ -88,7 +88,8 @@ body {
 
 /* ════════════ Explore layout (floating, Windy-style; matches explore-mockup) ════════════ */
 .ex-top { position: absolute; left: 20px; top: 18px; display: flex; gap: 12px; align-items: center; z-index: 6; }
-.ex-wm { font-weight: 800; font-size: 22px; letter-spacing: -.01em; margin-right: 2px; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
+.ex-wm { font-weight: 800; font-size: 22px; letter-spacing: -.01em; margin-right: 2px; }
+.ex-brand { display: flex; align-items: center; gap: 9px; height: 44px; padding: 0 16px 0 10px; font-weight: 800; font-size: 20px; letter-spacing: -.01em; color: var(--ink); }
 .ex-search { height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 16px; color: var(--haze); font-size: 15px; }
 .ex-search input { background: none; border: 0; color: var(--ink); font-size: 15px; width: 230px; outline: none; font-family: var(--font-ui); }
 .ex-search input::placeholder { color: var(--haze); }
@@ -133,7 +134,8 @@ body {
 .colorby2 .t { font-size: 13px; color: var(--haze); margin-bottom: 8px; }
 .colorby2 .opts { display: flex; gap: 6px; flex-wrap: wrap; }
 .opt { border-radius: var(--r-pill); padding: 4px 11px; font-size: 13px; background: rgba(255,255,255,.06); color: var(--haze); border: 0; cursor: pointer; font-family: var(--font-ui); }
-.opt.on { background: var(--ink); color: #1B1D20; font-weight: 600; }
+.opt { background: var(--canvas); color: var(--haze); border: 1px solid var(--glass-edge); }
+.opt.on { background: var(--ink); color: #fff; font-weight: 600; border-color: var(--ink); }
 .opt:disabled { opacity: .45; cursor: not-allowed; }
 .colorby2 .scale { display: flex; gap: 3px; margin-top: 10px; }
 .colorby2 .scale i { flex: 1; height: 10px; border-radius: 2px; }
@@ -146,7 +148,7 @@ body {
 .start { padding: 10px 12px 10px 20px; display: flex; align-items: center; gap: 14px; }
 .start .txt { font-size: 13px; color: var(--haze); line-height: 1.25; }
 .start .txt b { color: var(--ink); font-size: 15px; font-weight: 600; display: block; }
-.start .go { background: var(--ink); color: #1B1D20; border-radius: var(--r-pill); padding: 10px 18px; font-weight: 700; font-size: 15px; border: 0; cursor: pointer; font-family: var(--font-ui); }
+.start .go { background: var(--ink); color: #fff; border-radius: var(--r-pill); padding: 10px 18px; font-weight: 700; font-size: 15px; border: 0; cursor: pointer; font-family: var(--font-ui); }
 .ex-stage { position: absolute; left: 20px; top: 76px; z-index: 6; }
 .ex-bottom.scenario { align-items: stretch; }
 .ex-timeline { flex: 1; padding: 12px 18px 14px; display: flex; flex-direction: column; gap: 10px; }

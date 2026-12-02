@@ -1,6 +1,7 @@
 // Visual grammar (DESIGN.md tokens). Owner marks, tier colors, area color-by scale.
+// Actor marks visible on the light map (R46): government slate, not near-white.
 export const ACTOR_COLOR: Record<string, string> = {
-  GOV: "#F2F4F7", NGO: "#2CC9E0", COMPANY: "#F06AAE", CONTROL: "#8B5CF6",
+  GOV: "#475569", NGO: "#0E9FB8", COMPANY: "#D6368E", CONTROL: "#8B5CF6",
 };
 export const TIER_COLOR: Record<string, string> = {
   Ready: "#1FA35B", "Add a business seat": "#E7B416", "Exception lane": "#EA6A12",

@@ -156,10 +156,10 @@ export function MapView() {
     // hazard: historical tracks
     if (tracks) { m.addSource("tracks", { type: "geojson", data: tracks });
       m.addLayer({ id: "tracks-line", type: "line", source: "tracks",
-        paint: { "line-color": "rgba(255,255,255,0.35)", "line-width": 1.4, "line-dasharray": [2, 2], "line-opacity": 0.85 } });
+        paint: { "line-color": "rgba(17,24,39,0.45)", "line-width": 1.4, "line-dasharray": [2, 2], "line-opacity": 0.9 } });
       m.addLayer({ id: "tracks-label", type: "symbol", source: "tracks",
         layout: { "symbol-placement": "line", "text-font": GLYPH_FONT, "text-field": ["concat", ["get", "name"], " ", ["get", "year"]], "text-size": 11 },
-        paint: { "text-color": "#C3CAD2", "text-halo-color": "rgba(20,22,26,.7)", "text-halo-width": 1 } }); }
+        paint: { "text-color": "#111827", "text-halo-color": "rgba(255,255,255,.9)", "text-halo-width": 1.3 } }); }
 
     // current area-summary shape (drawn polygon or historical-track buffer)
     m.addSource("summary-area", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
@@ -208,15 +208,15 @@ export function MapView() {
     m.addLayer({ id: "act-ship", type: "circle", source: "act-ship", layout: { visibility: "none" },
       paint: {
         "circle-radius": 5,
-        "circle-color": ["match", ["get", "actor"], "GOV", ACTOR_COLOR.GOV, "NGO", ACTOR_COLOR.NGO, "COMPANY", ACTOR_COLOR.COMPANY, "#fff"],
+        "circle-color": ["match", ["get", "actor"], "GOV", ACTOR_COLOR.GOV, "NGO", ACTOR_COLOR.NGO, "COMPANY", ACTOR_COLOR.COMPANY, "#111827"],
         "circle-stroke-color": "#ffffff", "circle-stroke-width": 2,
       } });
-    // Current storm position: white ring with a soft glow (the one allowed glow).
+    // Current storm position on the light map: dark dot with a white ring.
     m.addSource("act-storm", { type: "geojson", data: empty });
     m.addLayer({ id: "act-storm-glow", type: "circle", source: "act-storm", layout: { visibility: "none" },
-      paint: { "circle-radius": 20, "circle-color": "rgba(255,255,255,0.28)", "circle-blur": 1 } });
+      paint: { "circle-radius": 16, "circle-color": "rgba(17,24,39,0.10)", "circle-blur": 1 } });
     m.addLayer({ id: "act-storm", type: "circle", source: "act-storm", layout: { visibility: "none" },
-      paint: { "circle-radius": 7, "circle-color": "#ffffff", "circle-stroke-color": "rgba(255,255,255,.55)", "circle-stroke-width": 3 } });
+      paint: { "circle-radius": 7, "circle-color": "#111827", "circle-stroke-color": "#ffffff", "circle-stroke-width": 3 } });
 
     // store admin2 features for lazy toggle
     (m as any)._areaById = areaById;
