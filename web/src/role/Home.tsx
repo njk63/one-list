@@ -106,7 +106,7 @@ export function Home({ seat }: { seat: string }) {
                   <thead><tr><th>{t("Shelter")}</th><th>{t("Covered")}</th><th>{t("Short of")}</th></tr></thead>
                   <tbody>{shelters.slice(0, 10).map((s, i) => (
                     <tr key={i}><td>{s.name}</td>
-                      <td><div className="cov"><div className="cov-bar"><i style={{ width: `${Math.round(s.coverage * 100)}%` }} /></div><span className="num">{Math.round(s.coverage * 100)}%</span></div></td>
+                      <td><div className="cov"><div className="cov-bar"><i style={{ width: `${Math.round(s.coverage * 100)}%`, background: s.coverage < 0.5 ? "var(--bad)" : "var(--ink)" }} /></div><span className="num">{Math.round(s.coverage * 100)}%</span></div></td>
                       <td>{s.shortOf}</td></tr>
                   ))}</tbody>
                 </table>
