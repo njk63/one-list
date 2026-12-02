@@ -32,12 +32,20 @@ export function actionItems(snap: any, seat: string): ActionItem[] {
   const color = snap.frame.color as string;
   const out: ActionItem[] = [];
 
+  // Real deadline times (R54): game-time → H-minus, and the next color's open time.
+  const startH = (snap.frame.hMinus ?? 0) - (snap.clock?.t ?? 0);
+  const hStr = (h: number) => "H" + (h > 0 ? "+" : "") + Math.round(h);
+  const atH = (gameT: number) => hStr(gameT + startH);
+  const nextColorRound = (snap.rounds ?? []).find((x: any) => x.color === nextColor(color));
+  const nextOpenH = nextColorRound ? hStr(nextColorRound.opensAtH) : null; // opensAtH is already H-minus
+
   // Requests addressed to me (grant/deny). Permits vs other modules by type.
   for (const r of (snap.requests ?? []).filter((x: any) => x.to === seat && x.status === "open")) {
     const module: ModuleId = ["waiver", "crew_pass", "escort"].includes(r.type) ? "permits" : "requests";
+    const when = r.deadlineT != null ? `Auto-adopts at ${atH(r.deadlineT)}` : "Auto-adopts";
     out.push({
       id: r.id, module, title: r.text || `${r.type.replace("_", " ")} request from ${r.from}`,
-      source: "entity", from: r.from, deadline: r.defaultIfUnanswered ? `Auto-adopts: ${r.defaultIfUnanswered}` : undefined,
+      source: "entity", from: r.from, deadline: `${when}${r.defaultIfUnanswered ? `: ${r.defaultIfUnanswered}` : ""}`,
       actions: [
         { label: "Approve", type: "ANSWER_REQUEST", payload: { id: r.id, decision: "grant" }, variant: "primary" },
         { label: "Deny", type: "ANSWER_REQUEST", payload: { id: r.id, decision: "deny" }, variant: "ghost" },
@@ -49,7 +57,7 @@ export function actionItems(snap: any, seat: string): ActionItem[] {
     // Approve the AI needs draft until approved.
     if (!snap.frame.needsApproved)
       out.push({ id: "approve-needs", module: "needs", title: "Approve the AI-drafted needs list", source: "ai",
-        deadline: "Unreviewed lines auto-adopt at their deadline",
+        deadline: nextOpenH ? `Unreviewed lines auto-adopt at ${nextOpenH}` : "Unreviewed lines auto-adopt at their deadline",
         actions: [{ label: "Review and approve", type: "APPROVE_NEEDS", variant: "primary" }] });
     // Allocate open offers to uncovered shelters (one row per open offer).
     for (const o of (snap.offers ?? []).filter((x: any) => x.status === "open")) {
@@ -65,7 +73,7 @@ export function actionItems(snap: any, seat: string): ActionItem[] {
     for (const p of (snap.pledges ?? []).filter((x: any) => x.company === seat && x.status === "filed" && (x.releaseColor === color || x.releaseColor === nextColor(color)))) {
       out.push({ id: `commit-${p.id}`, module: "needs",
         title: `Respond: ${qtyWords(p.commodity, p.qty)} to ${siteName(snap, p.toSiteId)} (due ${STAGE_NAME[p.releaseColor]})`,
-        source: "platform", deadline: `No response by ${STAGE_NAME[p.releaseColor]}'s deadline fires it as signed`,
+        source: "platform", deadline: nextOpenH ? `Fires as signed at ${nextOpenH} if no response` : `Fires as signed at ${STAGE_NAME[p.releaseColor]}'s deadline`,
         actions: [
           { label: "Meet", type: "COMMIT_RESPONSE", payload: { pledgeId: p.id, response: "meet" }, variant: "primary" },
           { label: "Partial", type: "COMMIT_RESPONSE", payload: { pledgeId: p.id, response: "partial", qty: Math.round(p.qty * 0.6), reason: "fleet short" }, variant: "ghost" },
@@ -76,7 +84,7 @@ export function actionItems(snap: any, seat: string): ActionItem[] {
     const d = snap.recallDecision;
     if (d && !d.resolved && d.role === seat)
       out.push({ id: "recall", module: "needs", title: `Capacity clause: cancel ${d.targetUnits} units of undispatched generators/tarps (choose which)`,
-        source: "platform", deadline: "If unresolved by the deadline, applied proportionally (auto-adopted)",
+        source: "platform", deadline: d.deadlineT != null ? `Auto-adopts proportionally at ${atH(d.deadlineT)}` : "Auto-adopts proportionally at its deadline",
         actions: [{ label: "Choose in Needs & Commitments", type: "_goto", payload: { module: "needs" }, variant: "primary" }] });
   }
 
