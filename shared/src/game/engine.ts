@@ -201,7 +201,7 @@ function raiseUncoveredAtOrange(st: GameState) {
     if (shelterCoverageNow(st, s.id) < 0.999) {
       st.uncoveredRaised.add(s.id);
       raiseIssue(st, { type: "uncovered_need", severity: "high", owners: ["G1", "P4"], site: s.id,
-        text: `${s.name.replace("Shelter · ", "")} still uncovered at Orange (${Math.round(shelterCoverageNow(st, s.id) * 100)}%)` });
+        text: `${s.name.replace("Shelter · ", "")} still short at Orange (${Math.round(shelterCoverageNow(st, s.id) * 100)}% covered)` });
     }
   }
 }

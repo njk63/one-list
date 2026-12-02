@@ -49,6 +49,7 @@ const ES: Record<string, string> = {
   "None right now.": "Nada por ahora.", "None.": "Ninguno.", "waiting": "en espera",
   // sources / deadlines
   "from a partner": "de un socio", "AI layer": "capa de IA", "the platform": "la plataforma",
+  "Raised by the platform": "Detectado por la plataforma",
   // buttons (actions)
   "Review and approve": "Revisar y aprobar", "Allocate offer": "Asignar oferta", "Approve": "Aprobar", "Deny": "Denegar",
   "Meet": "Cumplir", "Partial": "Parcial", "Cannot": "No puede", "Accept": "Aceptar", "Reject": "Rechazar",

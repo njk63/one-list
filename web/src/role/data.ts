@@ -10,7 +10,9 @@ const nextColor = (c: string) => ORDER[Math.min(ORDER.length - 1, ORDER.indexOf(
 const STAGE_NAME: Record<string, string> = { BLUE: "Blue", GREEN: "Green", YELLOW: "Yellow", ORANGE: "Orange", RED: "Red", AFTER: "After" };
 
 // Where an action came from, shown on each row (MERGE-PLAN Role Page Pattern 5).
-export type Source = "entity" | "ai" | "platform";
+// "platform_raised" is an exception the engine opened (an Issue); "platform" is a
+// standing commitment the platform fires. They read differently in the source tag.
+export type Source = "entity" | "ai" | "platform" | "platform_raised";
 // One primary engine action a row's button fires (always as this entity).
 export interface RowAction { label: string; type: string; payload?: any; variant?: "primary" | "ghost" | "danger"; }
 export interface ActionItem {
@@ -100,20 +102,56 @@ export function actionItems(snap: any, seat: string): ActionItem[] {
     }
   }
 
-  // Every open issue assigned to this entity is an exception and belongs in "Needs
-  // your action" (exceptions first; R53). Its count matches the "open issues" KPI.
-  // The action is role-appropriate: the Retail Association proposes a reassignment to
-  // the EOC; delivery issues open in Logistics; everything else opens in Needs.
-  for (const i of (snap.issues ?? []).filter((x: any) => x.owners?.includes(seat) && x.status === "open")) {
-    const delivery = i.type === "discrepancy" || i.type === "blocked_road";
-    const module: ModuleId = delivery ? "logistics" : "needs";
-    const actions: RowAction[] = (group === "retail_association" && i_short(i.type))
-      ? [{ label: "Propose reassignment to the EOC", type: "POST_REQUEST", payload: { to: "G1", type: "reallocation", text: i.text }, variant: "primary" }]
-      : [{ label: delivery ? "Open in Logistics" : "Open in Needs & Commitments", type: "_goto", payload: { module }, variant: "primary" }];
-    out.push({ id: `issue-${i.id}`, module, title: i.text, source: "platform", actions });
-  }
+  // Open issues assigned to this entity are exceptions and belong in "Needs your
+  // action" (exceptions first; R53). Issues of the same kind collapse into one row
+  // with one role-appropriate action (R55), so the badge stays a single count that
+  // matches the "open issues" KPI (both read issueRows).
+  out.push(...issueRows(snap, seat));
 
   return out;
+}
+
+// Shelter name without the "Shelter · " prefix, for the grouped shortfall summary.
+const shelterShortName = (name: string) => (name || "").replace(/^Shelter\s*·\s*/, "").replace(/\s*·\s*/g, " ");
+const ISSUE_KIND_LABEL: Record<string, string> = {
+  shortfall: "pledge shortfalls", discrepancy: "disputed deliveries", blocked_road: "blocked roads",
+  duplicate: "duplicate records", capacity_recall: "capacity recalls", overdue: "overdue items",
+};
+// One-line summary when several issues of the same kind collapse to a single row.
+function issueGroupTitle(kind: string, list: any[], snap: any): string {
+  const n = list.length;
+  if (kind === "uncovered_need") {
+    const shelters = snap?.frame?.shelters ?? [];
+    const lowest = list
+      .map((i: any) => shelters.find((s: any) => s.id === i.site))
+      .filter(Boolean)
+      .sort((a: any, b: any) => a.coverage - b.coverage)
+      .slice(0, 3)
+      .map((s: any) => `${shelterShortName(s.name)} ${Math.round(s.coverage * 100)}%`);
+    return lowest.length ? `${n} shelters still short. Lowest: ${lowest.join(", ")}` : `${n} shelters still short`;
+  }
+  return `${n} ${ISSUE_KIND_LABEL[kind] ?? "issues"} need your attention`;
+}
+
+// Open issues assigned to this entity, grouped one row per kind (R55). Exported so
+// the "open issues assigned to you" KPI counts the same rows the list shows.
+export function issueRows(snap: any, seat: string): ActionItem[] {
+  const group = groupOf(seat) ?? "ngo";
+  const mine = (snap?.issues ?? []).filter((x: any) => x.owners?.includes(seat) && x.status === "open");
+  const byKind = new Map<string, any[]>();
+  for (const i of mine) { const arr = byKind.get(i.type) ?? []; arr.push(i); byKind.set(i.type, arr); }
+  const rows: ActionItem[] = [];
+  for (const [kind, list] of byKind) {
+    const delivery = kind === "discrepancy" || kind === "blocked_road";
+    const module: ModuleId = delivery ? "logistics" : "needs";
+    const actions: RowAction[] = (group === "retail_association" && i_short(kind))
+      ? [{ label: "Propose reassignment to the EOC", type: "POST_REQUEST", payload: { to: "G1", type: "reallocation", text: list[0].text }, variant: "primary" }]
+      : [{ label: delivery ? "Open in Logistics" : "Open in Needs & Commitments", type: "_goto", payload: { module }, variant: "primary" }];
+    rows.push(list.length === 1
+      ? { id: `issue-${list[0].id}`, module, title: list[0].text, source: "platform_raised", actions }
+      : { id: `issues-${kind}`, module, title: issueGroupTitle(kind, list, snap), source: "platform_raised", actions });
+  }
+  return rows;
 }
 
 export interface RoleView { seat: string; group: RoleGroup; counts: Record<ModuleId, number>; totalActions: number; }
@@ -137,7 +175,7 @@ export function kpis(snap: any, seat: string): Kpi[] {
   const short = shelters.filter((s: any) => s.coverage < 0.999).length;
   const myPledges = (snap.pledges ?? []).filter((p: any) => p.company === seat);
   const myReleased = myPledges.filter((p: any) => p.status === "released").length;
-  const openIssues = (snap.issues ?? []).filter((i: any) => i.owners?.includes(seat) && i.status === "open").length;
+  const openIssues = issueRows(snap, seat).length; // grouped rows, so it matches the list (R55)
   if (group === "government") return [
     { label: "shelter needs met before landfall", value: pct(sc.shelterNeedsMetBeforeLandfall), today: pct(today.shelterNeedsMetBeforeLandfall) },
     { label: "shelters still short", value: String(short) },

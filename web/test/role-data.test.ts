@@ -133,16 +133,49 @@ describe("Seeded state: expected non-empty items per role + no cross-entity leak
   });
 });
 
-describe("Open-issues KPI matches the issue items in Needs your action (R53)", () => {
-  it("every issue assigned to an entity is a 'Needs your action' item, and the KPI agrees", () => {
+describe("Open-issues KPI matches the issue rows in Needs your action (R53, R55)", () => {
+  // "issue-" is a single issue; "issues-" is a grouped row (R55). The KPI counts rows.
+  const issueRowCount = (seat: string) =>
+    actionItems(snap, seat).filter((i) => i.id.startsWith("issue-") || i.id.startsWith("issues-")).length;
+
+  it("every issue kind assigned to an entity is one row, and the KPI agrees", () => {
     for (const seat of ["G1", "P1", "N1"]) {
       const kpi = kpis(snap, seat).find((k) => k.label === "open issues assigned to you");
-      const issueItems = actionItems(snap, seat).filter((i) => i.id.startsWith("issue-")).length;
       expect(kpi).toBeTruthy();
-      expect(Number(kpi!.value)).toBe(issueItems);
+      expect(Number(kpi!.value)).toBe(issueRowCount(seat));
     }
     // G1 owns the seeded shortfall issue, so it is a real action row.
     expect(actionItems(snap, "G1").some((i) => i.id === "issue-I1")).toBe(true);
+  });
+
+  it("many shelter shortfalls collapse to one row, and the KPI still agrees (R55)", () => {
+    const multi = {
+      ...snap,
+      frame: {
+        ...snap.frame,
+        shelters: [
+          { id: "ACA-01", name: "Shelter · Ciudad Renacimiento", coverage: 0.94 },
+          { id: "TEC-01", name: "Shelter · Técpan de Galeana", coverage: 0.03 },
+          { id: "SJ-01", name: "Shelter · San Jerónimo de Juárez", coverage: 0.04 },
+          { id: "COY-01", name: "Shelter · Coyuca de Benítez", coverage: 0.39 },
+        ],
+      },
+      issues: [
+        { id: "U1", type: "uncovered_need", owners: ["G1", "P4"], status: "open", site: "ACA-01", text: "x" },
+        { id: "U2", type: "uncovered_need", owners: ["G1", "P4"], status: "open", site: "TEC-01", text: "x" },
+        { id: "U3", type: "uncovered_need", owners: ["G1", "P4"], status: "open", site: "SJ-01", text: "x" },
+        { id: "U4", type: "uncovered_need", owners: ["G1", "P4"], status: "open", site: "COY-01", text: "x" },
+      ],
+    };
+    const rows = actionItems(multi, "G1").filter((i) => i.id.startsWith("issue"));
+    expect(rows.length).toBe(1); // one grouped row, not four
+    expect(rows[0].source).toBe("platform_raised");
+    // Lowest three, by coverage, named in the summary.
+    expect(rows[0].title).toBe(
+      "4 shelters still short. Lowest: Técpan de Galeana 3%, San Jerónimo de Juárez 4%, Coyuca de Benítez 39%",
+    );
+    const kpi = kpis(multi, "G1").find((k) => k.label === "open issues assigned to you");
+    expect(Number(kpi!.value)).toBe(1);
   });
 });
 

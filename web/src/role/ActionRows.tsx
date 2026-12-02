@@ -7,7 +7,7 @@ import { useT } from "../i18n";
 import { MODULE_BY_ID } from "./modules";
 import type { ActionItem } from "./data";
 
-const SOURCE_LABEL: Record<string, string> = { entity: "from a partner", ai: "AI layer", platform: "the platform" };
+const SOURCE_LABEL: Record<string, string> = { entity: "from a partner", ai: "AI layer", platform: "the platform", platform_raised: "Raised by the platform" };
 
 export function ActionRows({ items, showModule = true }: { items: ActionItem[]; showModule?: boolean }) {
   const { fire, banner } = useRoleAction();
