@@ -604,10 +604,27 @@ function doLogReceipt(st: GameState, a: GameAction): ActionResult {
   const sh = st.shipments.find((x) => x.id === shipmentId);
   if (!sh) return reject(st, a, "unknown shipment");
   if (sh.status !== "arrived") return reject(st, a, "shipment has not arrived");
-  sh.receivedQty = receivedQty; sh.receiverVerdict = accept === false ? "rejected" : "accepted";
+  const verdictOf = accept === false ? "rejected" : "accepted";
+  // Idempotent: an identical re-log (double-click / double-submit) changes nothing.
+  if (sh.receivedQty === receivedQty && sh.receiverVerdict === verdictOf) return { ok: true };
+  // R56/§8.5b: a second receipt is a CORRECTION, not an edit (non-negotiable 6). The
+  // first record stays in the log; the new one supersedes it (by seq), the prior open
+  // Discrepancy is superseded, and the sender/receiver comparison re-runs once — so a
+  // correction never edits the first record or stacks a second Discrepancy.
+  const correction = sh.receivedQty != null;
+  let supersedes: number | undefined;
+  if (correction) {
+    for (let i = st.log.length - 1; i >= 0; i--) {
+      const e = st.log[i];
+      if (e.type === "RECEIPT" && e.payload?.shipmentId === shipmentId) { supersedes = e.seq; break; }
+    }
+    for (const iss of st.issues)
+      if (iss.type === "discrepancy" && iss.shipmentId === shipmentId && iss.status === "open") iss.status = "resolved";
+  }
+  sh.receivedQty = receivedQty; sh.receiverVerdict = verdictOf;
   const match = accept !== false && receivedQty === sh.qty;
   const verdict = accept === false ? "rejected" : match ? "corroborated" : "discrepancy";
-  emit(st, a.actor, "RECEIPT", { shipmentId, receivedQty, sentQty: sh.qty, verdict });
+  emit(st, a.actor, "RECEIPT", { shipmentId, receivedQty, sentQty: sh.qty, verdict, ...(supersedes != null ? { supersedes } : {}) });
   if (!match) {
     raiseIssue(st, { type: "discrepancy", severity: "high", owners: ["P4", "N1"], shipmentId, site: sh.toSiteId,
       text: `Discrepancy on ${shipmentId}: sender ${sh.qty}, receiver ${receivedQty}${reason ? ` — ${reason}` : ""}` });

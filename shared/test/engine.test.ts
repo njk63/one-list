@@ -148,6 +148,40 @@ describe("test 9 · two-party delivery check (R7, §8.5b)", () => {
   });
 });
 
+describe("test 9b · a re-logged receipt supersedes, never edits or stacks (R56, §8.5b)", () => {
+  const seeded = () => { const st = initGame(scn); seedDiscrepancyDemo(st); return { st, sh: st.shipments.find((s) => s.qty === 40)! }; };
+  const openDisc = (st: GameState, id: string) => st.issues.filter((i) => i.type === "discrepancy" && i.shipmentId === id && i.status === "open").length;
+  const receipts = (st: GameState, id: string) => st.log.filter((e) => e.type === "RECEIPT" && e.payload.shipmentId === id);
+
+  it("correcting the short count to a match clears the discrepancy and appends (not edits) a superseding record", () => {
+    const { st, sh } = seeded(); // N1 logged 28 of 40 → one open discrepancy
+    expect(openDisc(st, sh.id)).toBe(1);
+    const firstSeq = receipts(st, sh.id)[0].seq;
+    const r = applyAction(st, { type: "LOG_RECEIPT", actor: "N1", payload: { shipmentId: sh.id, receivedQty: 40, accept: true } });
+    expect(r.ok).toBe(true);
+    expect(sh.receivedQty).toBe(40);
+    expect(openDisc(st, sh.id)).toBe(0);                 // prior discrepancy superseded, none raised
+    const rs = receipts(st, sh.id);
+    expect(rs.length).toBe(2);                            // first record stays; a new one is appended
+    expect(rs[0].payload.receivedQty).toBe(28);          // the first record is NOT edited
+    expect(rs[1].payload.supersedes).toBe(firstSeq);     // the new one supersedes it by seq
+    expect(shipmentVerification(st, sh)).toBe("Corroborated");
+  });
+  it("a different short count does not stack a second open discrepancy", () => {
+    const { st, sh } = seeded();
+    applyAction(st, { type: "LOG_RECEIPT", actor: "N1", payload: { shipmentId: sh.id, receivedQty: 10, accept: true } });
+    expect(openDisc(st, sh.id)).toBe(1);                  // exactly one open, not two
+    expect(sh.receivedQty).toBe(10);
+  });
+  it("an identical re-log is a no-op (no appended record)", () => {
+    const { st, sh } = seeded();
+    const before = st.log.length;
+    const r = applyAction(st, { type: "LOG_RECEIPT", actor: "N1", payload: { shipmentId: sh.id, receivedQty: 28, accept: true } });
+    expect(r.ok).toBe(true);
+    expect(st.log.length).toBe(before);
+  });
+});
+
 describe("test 10 · engine-raised issues (R8, §8.5a)", () => {
   it("INJ3 capacity clause raises a capacity_recall issue", () => {
     const st = initGame(scn); fireInject(st, "INJ3");
