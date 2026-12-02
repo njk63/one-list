@@ -21,7 +21,11 @@ export function ActionRows({ items, showModule = true }: { items: ActionItem[]; 
           <div key={it.id} className="home-action">
             <div className="ha-main">
               <div className="ha-title">{it.title}</div>
-              <div className="ha-sub">{t(SOURCE_LABEL[it.source])}{it.from ? ` · ${it.from}` : ""}{it.deadline ? ` · ${it.deadline}` : ""}{showModule ? ` · ${t(MODULE_BY_ID[it.module].name)}` : ""}</div>
+              <div className="ha-tags">
+                <span className="ha-tag">{t(SOURCE_LABEL[it.source])}{it.from ? `: ${it.from}` : ""}</span>
+                {it.deadline && <span className="ha-tag">{it.deadline}</span>}
+                {showModule && <span className="ha-tag">{t(MODULE_BY_ID[it.module].name)}</span>}
+              </div>
             </div>
             <div className="ha-btns">
               {it.actions.length === 0 && <span className="rs-note">{t("waiting")}</span>}

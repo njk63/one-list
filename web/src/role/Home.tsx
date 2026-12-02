@@ -7,15 +7,15 @@ import { useState } from "react";
 import { entityById } from "@one-list/shared";
 import { useGame } from "../game/gameStore";
 import { makeFmtCtx, fmtEvent } from "../format";
-import { STAGE_META } from "../components/design";
+import { STAGE_META, VerifBadge } from "../components/design";
+import { levelForEvent } from "../verification";
 import { useT } from "../i18n";
-import { actionItems, kpis, roleTable, sinceDigest, partners, nextHours, type RowAction } from "./data";
+import { actionItems, kpis, roleTable, sinceDigest, partnersRich, nextHours, sheltersShort, nextColorEta, type RowAction } from "./data";
 import { ActionRows } from "./ActionRows";
+import { RoleMiniMap } from "./RoleMiniMap";
 
 const SIAT: Record<string, string> = { BLUE: "#1D4ED8", GREEN: "#15803D", YELLOW: "#FACC15", ORANGE: "#C2410C", RED: "#B91C1C", AFTER: "#475569" };
 const onStage = (c: string) => (c === "YELLOW" ? "#1B1D20" : "#fff");
-
-const SOURCE_LABEL: Record<string, string> = { entity: "from a partner", ai: "AI layer", platform: "the platform" };
 
 export function Home({ seat }: { seat: string }) {
   const { snap, playerAct } = useGame();
@@ -28,10 +28,13 @@ export function Home({ seat }: { seat: string }) {
 
   const items = snap ? actionItems(snap, seat) : [];
   const kpiRow = snap ? kpis(snap, seat) : [];
-  const table = snap ? roleTable(snap, seat) : { title: "", head: [], rows: [] };
   const digest = snap && ctx ? sinceDigest(snap, seat, (e) => fmtEvent(e, ctx)) : [];
-  const live = snap && ctx ? partners(snap, seat, (e) => fmtEvent(e, ctx)) : [];
+  const live = snap && ctx ? partnersRich(snap, seat, (e) => fmtEvent(e, ctx), (e) => levelForEvent(e), (a) => ctx.roleName(a)) : [];
   const ladder = snap ? nextHours(snap, seat) : { now: [], nextColorSets: [] };
+  const useShelterTable = group === "government" || group === "ngo";
+  const shelters = snap && useShelterTable ? sheltersShort(snap, seat, group === "ngo") : [];
+  const genTable = snap && !useShelterTable ? roleTable(snap, seat) : { title: "", head: [], rows: [] };
+  const nextC = snap ? nextColorEta(snap) : null;
 
   const fire = async (a: RowAction) => {
     if (a.type === "_goto") { location.href = `/role/${a.payload.module}`; return; }
@@ -39,25 +42,24 @@ export function Home({ seat }: { seat: string }) {
     setMsg(r.ok ? `✓ ${a.label}` : `✗ ${a.label}: ${r.reason ?? "rejected"}`);
   };
 
-  // Government color controls (hold / advance early) — only G1.
   const colorControls = seat === "G1" && f ? (
     <div className="home-colorctl">
       {f.held
-        ? <button className="btn" onClick={() => fire({ label: "Release hold", type: "RELEASE_HOLD" })}>{t("Release hold")}</button>
-        : <button className="btn ghost" onClick={() => fire({ label: "Hold color", type: "HOLD_COLOR" })}>{t("Hold at")} {t(STAGE_META[f.color]?.name ?? f.color)}</button>}
-      <button className="btn ghost" onClick={() => fire({ label: "Advance early", type: "OVERRIDE_COLOR", payload: { color: nextOf(f.color) } })}>{t("Advance early")}</button>
+        ? <button className="btn ab-btn" onClick={() => fire({ label: "Release hold", type: "RELEASE_HOLD" })}>{t("Release hold")}</button>
+        : <button className="btn ab-btn" onClick={() => fire({ label: "Hold color", type: "HOLD_COLOR" })}>{t("Hold at")} {t(STAGE_META[f.color]?.name ?? f.color)}</button>}
+      <button className="btn ab-btn" onClick={() => fire({ label: "Advance early", type: "OVERRIDE_COLOR", payload: { color: nextOf(f.color) } })}>{t("Advance early")}</button>
     </div>
   ) : null;
 
   return (
     <>
-      {/* 3 · Alert band */}
+      {/* 3 · Alert band (full width) */}
       {f && (
         <div className="alert-band" style={{ background: SIAT[f.color], color: onStage(f.color) }}>
           <div className="ab-top"><span className="ab-name">{t(STAGE_META[f.color]?.name ?? f.color)}</span>
             <span className="ab-meta">{f.category ? `${t("Category")} ${f.category}` : "—"} · {landfallWords(f.hMinus, t)}{f.held ? ` · ${t("held")}` : ""}</span></div>
           <div className="ab-job">{t(STAGE_META[f.color]?.meaning ?? "")}</div>
-          <div className="ab-auto">{t("The alert color changed on its own with the official forecast.")}{group === "government" ? ` ${t("You can hold it or advance early.")}` : ""}</div>
+          <div className="ab-auto">{t("The alert color changed on its own with the official forecast.")}{group === "government" ? ` ${t("You can hold it or advance early.")}` : ""}{nextC ? ` · ${t(nextC.color)} ${t("in about")} ${nextC.inH} h` : ""}</div>
           {colorControls}
         </div>
       )}
@@ -65,68 +67,96 @@ export function Home({ seat }: { seat: string }) {
       <h1 className="rs-h1">{ent?.name ?? seat}</h1>
       {msg && <div className={"home-msg " + (msg.startsWith("✓") ? "ok" : "bad")}>{msg}</div>}
 
-      {/* 4 · Since you last looked */}
-      <section className="rs-card">
-        <h2>{t("Since you last looked")}</h2>
-        {digest.length === 0 && <p className="rs-note">{t("Nothing new since your last visit.")}</p>}
-        <ul className="home-list">
-          {digest.map((d, i) => <li key={i}><a href={`/role/${d.module === "home" ? "" : d.module}`}>{d.text}</a></li>)}
-        </ul>
-      </section>
+      <div className="home-cols">
+        <div className="home-main">
+          {/* 4 · Since you last looked */}
+          <section className="rs-card">
+            <h2>{t("Since you last looked")}</h2>
+            {digest.length === 0 && <p className="rs-note">{t("Nothing new since your last visit.")}</p>}
+            <ul className="home-list">
+              {digest.map((d, i) => <li key={i}><a href={`/role/${d.module === "home" ? "" : d.module}`}>{d.text}</a></li>)}
+            </ul>
+          </section>
 
-      {/* 5 · Needs your action */}
-      <section className="rs-card">
-        <h2>{t("Needs your action")} <span className="rs-count">{items.length}</span></h2>
-        <ActionRows items={items} />
-      </section>
+          {/* 5 · Needs your action */}
+          <section className="rs-card">
+            <h2>{t("Needs your action")} <span className="rs-count">{items.length}</span></h2>
+            <ActionRows items={items} />
+          </section>
 
-      {/* 6 · KPIs — one row of four values */}
-      <section className="rs-card">
-        <div className="home-kpis">
-          {kpiRow.map((k, i) => (
-            <div key={i} className="home-kpi">
-              <div className="hk-v num">{k.value}</div>
-              <div className="hk-l">{t(k.label)}</div>
-              {k.today != null && <div className="hk-t">{t("Today:")} {k.today}</div>}
+          {/* 6 · KPIs */}
+          <section className="rs-card">
+            <div className="home-kpis">
+              {kpiRow.map((k, i) => (
+                <div key={i} className="home-kpi">
+                  <div className="hk-v num">{k.value}</div>
+                  <div className="hk-l">{t(k.label)}</div>
+                  {k.today != null && <div className="hk-t">{t("Today:")} {k.today}</div>}
+                </div>
+              ))}
             </div>
-          ))}
+          </section>
+
+          {/* 7 · Shelters still short (coverage bar + "Short of") OR the generic role table */}
+          {useShelterTable ? (
+            <section className="rs-card">
+              <h2>{group === "ngo" ? t("Incoming deliveries and your shelters") : t("Shelters still short")}</h2>
+              {shelters.length === 0 ? <p className="rs-note">{t("All shelters are covered.")}</p> : (
+                <table className="home-table shelters-table">
+                  <thead><tr><th>{t("Shelter")}</th><th>{t("Covered")}</th><th>{t("Short of")}</th></tr></thead>
+                  <tbody>{shelters.slice(0, 10).map((s, i) => (
+                    <tr key={i}><td>{s.name}</td>
+                      <td><div className="cov"><div className="cov-bar"><i style={{ width: `${Math.round(s.coverage * 100)}%` }} /></div><span className="num">{Math.round(s.coverage * 100)}%</span></div></td>
+                      <td>{s.shortOf}</td></tr>
+                  ))}</tbody>
+                </table>
+              )}
+            </section>
+          ) : (
+            <section className="rs-card">
+              <h2>{t(genTable.title)}</h2>
+              {genTable.rows.length === 0 ? <p className="rs-note">{t("None right now.")}</p> : (
+                <table className="home-table">
+                  <thead><tr>{genTable.head.map((h, i) => <th key={i}>{t(h)}</th>)}</tr></thead>
+                  <tbody>{genTable.rows.slice(0, 10).map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody>
+                </table>
+              )}
+            </section>
+          )}
         </div>
-      </section>
 
-      {/* 7 · Role-specific table */}
-      <section className="rs-card">
-        <h2>{t(table.title)}</h2>
-        {table.rows.length === 0 ? <p className="rs-note">{t("None right now.")}</p> : (
-          <table className="home-table">
-            <thead><tr>{table.head.map((h, i) => <th key={i}>{t(h)}</th>)}</tr></thead>
-            <tbody>{table.rows.slice(0, 10).map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody>
-          </table>
-        )}
-      </section>
+        {/* Right rail */}
+        <div className="home-rail">
+          {/* 8 · Your view of the map (live mini map with the role lens) */}
+          <section className="rs-card">
+            <h2>{t("Your view of the map")}</h2>
+            <RoleMiniMap seat={seat} />
+            <a className="btn ghost" href="/" style={{ marginTop: 10, display: "inline-block" }}>{t("Open map →")}</a>
+          </section>
 
-      <div className="home-2col">
-        {/* 8 · Your view of the map */}
-        <section className="rs-card">
-          <h2>{t("Your view of the map")}</h2>
-          <p className="rs-note">{t("The shared map with your sites highlighted and everyone else dimmed.")}</p>
-          <a className="btn" href="/">{t("Open map →")}</a>
-        </section>
+          {/* 9 · Live from partners (each row with its badge, time, source) */}
+          <section className="rs-card">
+            <h2>{t("Live from partners")}</h2>
+            {live.length === 0 && <p className="rs-note">{t("No partner activity yet.")}</p>}
+            <div className="partner-list">
+              {live.map((p, i) => (
+                <div key={i} className="partner-row">
+                  <div className="pr-text">{p.text}</div>
+                  <div className="pr-meta"><VerifBadge level={p.badge} /><span className="num">{p.time}</span><span className="pr-src">{p.source}</span></div>
+                </div>
+              ))}
+            </div>
+          </section>
 
-        {/* 9 · Live from partners */}
-        <section className="rs-card">
-          <h2>{t("Live from partners")}</h2>
-          {live.length === 0 && <p className="rs-note">{t("No partner activity yet.")}</p>}
-          <ul className="home-list">{live.map((line, i) => <li key={i}>{line}</li>)}</ul>
-        </section>
+          {/* 10 · Next hours */}
+          <section className="rs-card">
+            <h2>{t("Next hours")}</h2>
+            {ladder.now.length === 0 && ladder.nextColorSets.length === 0 && <p className="rs-note">{t("Nothing scheduled for you before the next color.")}</p>}
+            {ladder.now.length > 0 && <><div className="home-sub">{t("Due now")}</div><ul className="home-list">{ladder.now.map((line, i) => <li key={i}>{line}</li>)}</ul></>}
+            {ladder.nextColorSets.length > 0 && <><div className="home-sub">{t("The next color sets off")}</div><ul className="home-list">{ladder.nextColorSets.map((line, i) => <li key={i}>{line}</li>)}</ul></>}
+          </section>
+        </div>
       </div>
-
-      {/* 10 · Next hours */}
-      <section className="rs-card">
-        <h2>{t("Next hours")}</h2>
-        {ladder.now.length === 0 && ladder.nextColorSets.length === 0 && <p className="rs-note">{t("Nothing scheduled for you before the next color.")}</p>}
-        {ladder.now.length > 0 && <><div className="home-sub">{t("Due now")}</div><ul className="home-list">{ladder.now.map((line, i) => <li key={i}>{line}</li>)}</ul></>}
-        {ladder.nextColorSets.length > 0 && <><div className="home-sub">{t("The next color sets off")}</div><ul className="home-list">{ladder.nextColorSets.map((line, i) => <li key={i}>{line}</li>)}</ul></>}
-      </section>
     </>
   );
 }

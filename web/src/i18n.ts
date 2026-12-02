@@ -14,7 +14,7 @@ const KEY = "puente.lang";
 const ES: Record<string, string> = {
   // header / scenario bar / chrome
   "Map": "Mapa", "Change role": "Cambiar rol", "Notifications": "Notificaciones",
-  "(fictional storm)": "(tormenta ficticia)", "Advisory": "Aviso", "Round": "Ronda", "Landfall": "Toca tierra",
+  "(fictional storm)": "(tormenta ficticia)", "(fictional)": "(ficticia)", "Advisory": "Aviso", "Round": "Ronda", "of": "de", "Landfall": "Toca tierra",
   "Illustrative scenario · fictional storm · no organization has committed to these figures":
     "Escenario ilustrativo · tormenta ficticia · ninguna organización se ha comprometido con estas cifras",
   // module names
@@ -68,7 +68,7 @@ const ES: Record<string, string> = {
   "Report a shortfall or an unexpected need": "Reportar un faltante o una necesidad imprevista",
   "Request a waiver or crew pass": "Solicitar una exención o pase de cuadrilla",
   "Post a request (no free chat — typed records only)": "Publicar una solicitud (sin chat libre — solo registros)",
-  "Shelter": "Refugio", "Covered": "Cubierto", "Item": "Artículo", "To": "A", "Due": "Vence",
+  "Shelter": "Refugio", "Covered": "Cubierto", "Short of": "Falta de", "in about": "en aprox.", "Item": "Artículo", "To": "A", "Due": "Vence",
   "Status / response": "Estado / respuesta", "Company": "Empresa", "Status": "Estado", "Check": "Verificación",
   "All shelters are covered.": "Todos los refugios están cubiertos.", "No offers yet.": "Sin ofertas aún.",
   "Nothing moving yet.": "Nada en movimiento aún.", "No bulletins yet.": "Sin boletines aún.",

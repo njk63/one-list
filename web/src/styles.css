@@ -217,10 +217,11 @@ button.link { background: none; border: 0; color: var(--ngo); cursor: pointer; p
 .status-ok { color: var(--green); } .status-fallback { color: var(--yellow); }
 .status-failed { color: var(--red); } .status-illustrative { color: var(--ai); } .status-real { color: var(--ngo); }
 input, select { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
-.btn { background: rgba(255,255,255,.08); color: var(--ink); border: 0; border-radius: var(--r-pill); padding: 7px 14px; cursor: pointer; font-family: var(--font-ui); font-weight: 600; font-size: 13px; }
-.btn.ghost { background: rgba(255,255,255,.06); color: var(--ink); font-weight: 500; }
-.btn.primary { background: var(--ink); color: #1B1D20; font-weight: 700; }
-.btn.danger { color: #f6908c; }
+.btn { background: var(--ink); color: #fff; border: 1px solid var(--ink); border-radius: var(--r-pill); padding: 8px 15px; cursor: pointer; font-family: var(--font-ui); font-weight: 600; font-size: 13px; }
+.btn.ghost { background: var(--surface); color: var(--ink); border: 1px solid var(--glass-edge); font-weight: 600; }
+.btn.ghost:hover { border-color: var(--ink); }
+.btn.primary { background: var(--ink); color: #fff; font-weight: 700; }
+.btn.danger { background: var(--surface); color: var(--bad); border: 1px solid var(--glass-edge); }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 .notice { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 10px 0; }
 a { color: var(--ngo); }
@@ -424,7 +425,7 @@ a { color: var(--ngo); }
 
 /* ── Role-page shell (demo layout; MERGE-PLAN step 2) ─────────────────────────── */
 .role-shell { min-height: 100vh; background: var(--canvas); color: var(--ink); }
-.role-badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+.role-badge { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; min-width: 20px; padding: 0; border-radius: 999px;
   background: var(--bad); color: #fff; font-size: 11px; font-weight: 700; line-height: 1; }
 
 /* Header (dark bar, matches role-government-mockup.png) */
@@ -452,7 +453,7 @@ a { color: var(--ngo); }
 .rs-storm { margin: 0; flex: 1; min-width: 0; font-size: 14px; color: var(--haze); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rs-storm b { color: var(--ink); font-weight: 600; }
 .rs-map { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border-radius: 999px; background: var(--ink); color: var(--surface); text-decoration: none; font-weight: 600; font-size: 14px; }
-.rs-illus { padding: 5px 16px; font-size: 11.5px; color: var(--haze); background: var(--canvas); border-bottom: 1px solid var(--glass-edge); }
+.rs-illus { padding: 5px 16px; font-size: 12px; color: #CBD5E1; background: #0F172A; text-align: center; }
 
 /* Body + sidebar */
 .rs-main { display: flex; gap: 24px; max-width: 1600px; margin: 0 auto; padding: 0 16px; align-items: flex-start; }
@@ -465,7 +466,7 @@ a { color: var(--ngo); }
 .rs-navlink:hover { background: rgba(255,255,255,.7); }
 .rs-navlink.on { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: var(--shadow-float); }
 .rs-navlink.on svg { color: var(--accent); }
-.rs-navlink span { flex: 1; }
+.rs-navlink span:not(.role-badge) { flex: 1; }
 .rs-body { flex: 1; min-width: 0; padding: 18px 0 110px; }
 @media (min-width: 1024px) { .rs-body { padding-bottom: 32px; } }
 
@@ -527,9 +528,42 @@ a { color: var(--ngo); }
 
 .home-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 @media (max-width: 860px) { .home-2col { grid-template-columns: 1fr; } }
-.btn.danger { background: var(--bad); color: #fff; }
 
 /* Role module page forms */
 .mod-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .mod-form select, .mod-form input { padding: 7px 9px; border-radius: 6px; border: 1px solid var(--glass-edge); background: var(--surface); color: var(--ink); font-size: 14px; }
 .mod-form > span { color: var(--haze); font-size: 14px; }
+
+/* ── Role Home two-column layout + R44 pieces ───────────────────────────────── */
+.home-cols { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .home-cols { grid-template-columns: 1fr; } }
+.home-main, .home-rail { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.home-main .rs-card, .home-rail .rs-card { margin-bottom: 0; }
+
+/* Alert band buttons (on the colored band) */
+.ab-btn { background: rgba(255,255,255,.95); color: #111827; border-color: rgba(255,255,255,.95); }
+.ab-btn:hover { background: #fff; }
+
+/* Needs-your-action rows: tags under the text, one primary button on the right */
+.ha-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
+.ha-tag { font-size: 11px; font-weight: 600; color: var(--haze); background: var(--canvas); border: 1px solid var(--glass-edge); border-radius: 999px; padding: 1px 8px; }
+
+/* Shelters table coverage bar + "Short of" */
+.shelters-table td { vertical-align: middle; }
+.cov { display: flex; align-items: center; gap: 8px; }
+.cov-bar { flex: 1; min-width: 70px; height: 7px; background: var(--canvas); border-radius: 999px; overflow: hidden; }
+.cov-bar i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.cov .num { font-size: 13px; color: var(--haze); min-width: 34px; text-align: right; }
+
+/* Your view of the map — live mini map */
+.role-minimap { height: 220px; border-radius: 8px; overflow: hidden; border: 1px solid var(--glass-edge); }
+.role-minimap canvas { outline: none; }
+
+/* Live from partners — each row with its badge, time, source */
+.partner-list { display: flex; flex-direction: column; }
+.partner-row { padding: 9px 0; border-top: 1px solid var(--glass-edge); }
+.partner-row:first-child { border-top: 0; }
+.pr-text { font-size: 14px; line-height: 1.35; }
+.pr-meta { display: flex; align-items: center; gap: 10px; margin-top: 4px; font-size: 12px; color: var(--haze); }
+.pr-meta .num { font-variant-numeric: tabular-nums; }
+.pr-src { font-weight: 600; }

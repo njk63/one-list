@@ -156,7 +156,7 @@ export class GameRoom {
         verification: shipmentVerification(this.st, s), statusWords: shipmentStatusWords(this.st, s),
       })),
       roles: this.scn.roles,
-      sites: this.scn.sites.map((s) => ({ id: s.id, name: s.name, kind: s.kind, actor: s.actor, role: s.role, municipality: s.municipality })),
+      sites: this.scn.sites.map((s) => ({ id: s.id, name: s.name, kind: s.kind, actor: s.actor, role: s.role, municipality: s.municipality, lat: s.lat, lon: s.lon })),
       rounds: this.scn.clock.rounds,
       injects: this.scn.injects.map((i) => ({ id: i.id, title: i.title, text: i.text, round: i.round })),
       injectsFired: this.st.injectsFired,

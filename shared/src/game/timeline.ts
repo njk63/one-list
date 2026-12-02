@@ -11,7 +11,7 @@ import { score, todayBaseline, type Scores } from "./scoring.js";
 export interface Frame {
   t: number; hMinus: number; color: ScColor; category: number; landfallDone: boolean; frozen: boolean;
   impact: MuniImpact[];
-  shelters: { id: string; name: string; lat: number; lon: number; need: number; delivered: number; coverage: number }[];
+  shelters: { id: string; name: string; lat: number; lon: number; need: number; delivered: number; coverage: number; short: string }[];
   shipments: { id: string; actor: string; commodity: string; from: [number, number]; to: [number, number]; pos: [number, number]; progress: number }[];
   deliveredTotal: number; needTotal: number; coverage: number;
   strandedSoFar: number; duplicatesSoFar: number; pledgesReleased: number; pledgesTotal: number;
@@ -35,13 +35,15 @@ function snapshot(st: GameState): Frame {
   let dTot = 0, nTot = 0;
   const shelters = st.scn.sites.filter((s) => s.kind === "shelter").map((s) => {
     const nd = st.needs.find((n) => n.shelterId === s.id);
-    let need = 0, del = 0;
+    let need = 0, del = 0, worst = "", worstGap = 0;
     for (const c of SHELTER_C) {
       const n = nd?.byCommodity[c] ?? 0;
-      need += n; del += Math.min(n, st.deliveredTotal[s.id]?.[c] ?? 0);
+      const d = Math.min(n, st.deliveredTotal[s.id]?.[c] ?? 0);
+      need += n; del += d;
+      const gap = n - d; if (gap > worstGap) { worstGap = gap; worst = c; } // commodity most short (R44)
     }
     dTot += del; nTot += need;
-    return { id: s.id, name: s.name, lat: s.lat, lon: s.lon, need, delivered: del, coverage: need ? del / need : 1 };
+    return { id: s.id, name: s.name, lat: s.lat, lon: s.lon, need, delivered: del, coverage: need ? del / need : 1, short: worst };
   });
   const shipments = st.shipments.filter((s) => s.status === "in_transit" && s.departT <= st.t && s.etaT >= st.t).map((s) => {
     const from = st.siteById.get(s.fromSiteId)!, to = st.siteById.get(s.toSiteId)!;

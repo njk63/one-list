@@ -10,6 +10,10 @@ import { useT } from "../i18n";
 import { GROUPS, visibleModules, TABS, type ModuleId } from "./modules";
 import { roleView } from "./data";
 import { Icon } from "./icons";
+import { BridgeLogo } from "../components/BridgeLogo";
+
+// Fictional game clock (H0 = landfall = Day 4, 10:00), matching the projector.
+const dayTime = (h: number) => { const t = Math.round(h) + 76 + 6; return `Day ${Math.floor(t / 24) + 1}, ${String(((t % 24) + 24) % 24).padStart(2, "0")}:00`; };
 
 const SIAT: Record<string, string> = { BLUE: "#1D4ED8", GREEN: "#15803D", YELLOW: "#FACC15", ORANGE: "#C2410C", RED: "#B91C1C", AFTER: "#475569" };
 const onStage = (c: string) => (c === "YELLOW" ? "#1B1D20" : "#fff");
@@ -32,17 +36,23 @@ export function RoleShell({ seat, active, children }: { seat: string; active: Mo
   const color = f?.color ?? "BLUE";
   const rv = roleView(snap, seat);
   const round = (snap?.rounds ?? []).find((r: any) => r.color === color);
-  const roundLabel = round ? (Number.isInteger(round.n) && round.n > 0 ? `Round ${round.n}` : round.n === 3.5 ? "Landfall" : "") : "";
   const go = (id: ModuleId) => { location.href = id === "home" ? "/role" : `/role/${id}`; };
 
   const mods = visibleModules(group);
   const tabIds: ModuleId[] = ["home", ...TABS[group]];
 
+  // Scenario-bar line: "Hurricane Delta-26 (fictional) · Advisory 9 · Round 3 of 4 · Day 3, 15:00"
+  const advisory = round && Number.isInteger(round.n) ? round.n + 6 : null;
+  const roundTxt = round ? (Number.isInteger(round.n) && round.n > 0 ? `${t("Round")} ${round.n} ${t("of")} 4` : round.n === 3.5 ? t("Landfall") : "") : "";
+
   return (
     <div className="role-shell" style={{ ["--accent" as any]: accent }}>
+      {/* Illustrative badge as the full-width top banner (R44 / non-negotiable #5) */}
+      <div className="rs-illus">{t("Illustrative scenario · fictional storm · no organization has committed to these figures")}</div>
+
       {/* Header */}
       <header className="rs-header">
-        <a className="rs-brand" href="/role"><span className="rs-logo"><Icon name="map" /></span><span className="rs-name">Puente</span></a>
+        <a className="rs-brand" href="/role"><BridgeLogo size={30} /><span className="rs-name">Puente</span></a>
         <a className="rs-alert" href="/role" style={{ background: SIAT[color], color: onStage(color) }}>
           <span className="rs-dot" />{t(STAGE_META[color]?.name ?? color)}
           {f && <span className="rs-alert-t">· {fmtH(f.hMinus)}{f.held ? ` · ${t("held")}` : ""}</span>}
@@ -58,11 +68,13 @@ export function RoleShell({ seat, active, children }: { seat: string; active: Mo
 
       {/* Scenario bar */}
       <div className="rs-scenario">
-        <p className="rs-storm"><b>Hurricane Delta-26</b> <span>{t("(fictional storm)")}</span>{roundLabel && <span> · {t(roundLabel.split(" ")[0])}{roundLabel.includes(" ") ? ` ${roundLabel.split(" ")[1]}` : ""}</span>}{round && Number.isInteger(round.n) ? <span> · {t("Advisory")} {round.n + 6}</span> : null}</p>
+        <p className="rs-storm"><b>Hurricane Delta-26</b> <span>{t("(fictional)")}</span>
+          {advisory != null && <span> · {t("Advisory")} {advisory}</span>}
+          {roundTxt && <span> · {roundTxt}</span>}
+          {f && <span> · {dayTime(f.hMinus)}</span>}
+        </p>
         <a className="rs-map" href="/"><Icon name="map" /> {t("Map")}</a>
       </div>
-
-      <div className="rs-illus">{t("Illustrative scenario · fictional storm · no organization has committed to these figures")}</div>
 
       <div className="rs-main">
         {/* Sidebar (desktop) */}

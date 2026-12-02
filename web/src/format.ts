@@ -174,7 +174,14 @@ export function fmtEvent(e: any, ctx: FmtCtx): string {
     case "UNFREEZE": return "Comms restored";
     case "APPROVE_NEEDS": return `${who} approved the needs list`;
     case "ISSUE_WAIVER": return "Zone-entry waiver issued";
-    case "SECURE_WAREHOUSE": return `${who} secured ${ctx.siteName(p.siteId)}`;
+    case "SECURE_WAREHOUSE": {
+      // Avoid repeating the owner's name (R44): "Red BAMX Food Bank secured its
+      // Acapulco warehouse", not "… secured Red BAMX Food bank Acapulco".
+      const site = ctx.siteName(p.siteId);
+      const whoWords = new Set(who.toLowerCase().split(/\s+/));
+      const rest = site.split(/\s+/).filter((w) => !whoWords.has(w.toLowerCase())).join(" ").trim();
+      return rest && rest !== site ? `${who} secured its ${rest} warehouse` : `${who} secured ${site}`;
+    }
     case "ROUTING_DECISION": return `Routing order — ${p.decision}`;
     case "RECORD": return `${who}: ${p.record}${p.detail ? ` (${p.detail})` : ""}`;
     default: return `${who} — ${String(e.type).toLowerCase().replace(/_/g, " ")}`;

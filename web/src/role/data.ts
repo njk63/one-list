@@ -207,6 +207,41 @@ export function partners(snap: any, seat: string, fmt: (e: any) => string): stri
   return (snap?.log ?? []).filter((e: any) => e.actor !== seat && e.actor !== "ENGINE" && e.actor !== "CONTROL")
     .slice(-8).reverse().map(fmt).slice(0, 6);
 }
+// Structured version for the role page: each row carries its verification badge,
+// time (H-minus), and where it came from (R44).
+export interface PartnerRow { text: string; badge: string; time: string; source: string; }
+export function partnersRich(
+  snap: any, seat: string, fmt: (e: any) => string, badgeOf: (e: any) => string, roleName: (a: string) => string,
+): PartnerRow[] {
+  const startH = (snap?.frame?.hMinus ?? 0) - (snap?.clock?.t ?? 0);
+  return (snap?.log ?? [])
+    .filter((e: any) => e.actor !== seat && e.actor !== "ENGINE" && e.actor !== "CONTROL")
+    .slice(-10).reverse().slice(0, 6)
+    .map((e: any) => {
+      const h = Math.round(e.t + startH);
+      return { text: fmt(e), badge: badgeOf(e), time: "H" + (h > 0 ? "+" : "") + h, source: roleName(e.actor) };
+    });
+}
+
+// Shelters still short, with coverage and the commodity they are most short of (R44).
+export interface ShelterRow { name: string; coverage: number; shortOf: string; }
+export function sheltersShort(snap: any, seat: string, limitToMine = false): ShelterRow[] {
+  const sites = limitToMine ? mySites(snap, seat) : null;
+  return (snap?.frame?.shelters ?? [])
+    .filter((s: any) => s.coverage < 0.999 && (!sites || sites.has(s.id)))
+    .map((s: any) => ({ name: (s.name || "").replace(/\s*·\s*/g, " "), coverage: s.coverage, shortOf: s.short ? (COMMODITY[s.short] ?? s.short) : "supplies" }));
+}
+
+// Hours until the next color opens, for the alert band "Red in about N h" line (R44).
+export function nextColorEta(snap: any): { color: string; inH: number } | null {
+  const f = snap?.frame; if (!f) return null;
+  const nc = nextColor(f.color); if (nc === f.color) return null;
+  const startH = (f.hMinus ?? 0) - (snap?.clock?.t ?? 0);
+  const round = (snap?.rounds ?? []).find((r: any) => r.color === nc);
+  if (!round) return null;
+  const inH = Math.round(round.opensAtH - (f.t + startH)); // opensAtH is in H-minus terms
+  return { color: STAGE_NAME[nc] ?? nc, inH: Math.max(0, inH) };
+}
 
 // ── "Next N hours" (Pattern 10) — the ladder before the next color ─────────────
 export function nextHours(snap: any, seat: string): { now: string[]; nextColorSets: string[] } {
