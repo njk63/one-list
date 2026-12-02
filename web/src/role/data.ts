@@ -1,61 +1,219 @@
 // Role-page data: everything a role page shows is pulled from the live game
 // snapshot filtered to this entity (MERGE-PLAN "Content is pulled, not written").
-// Step 2 provides per-module "needs your action" counts for the nav badges; step 3
-// reuses actionItems() for Home's "Needs your action" list.
+// `actionItems` is the single source for the nav badges and Home's "Needs your
+// action"; it is a pure function of (snap, seat) so it can be unit-tested per role.
 import { groupOf, type RoleGroup } from "@one-list/shared";
 import type { ModuleId } from "./modules";
 
 const ORDER = ["BLUE", "GREEN", "YELLOW", "ORANGE", "RED", "AFTER"];
 const nextColor = (c: string) => ORDER[Math.min(ORDER.length - 1, ORDER.indexOf(c) + 1)];
+const STAGE_NAME: Record<string, string> = { BLUE: "Blue", GREEN: "Green", YELLOW: "Yellow", ORANGE: "Orange", RED: "Red", AFTER: "After" };
 
-export interface RoleView {
-  seat: string;
-  group: RoleGroup;
-  counts: Record<ModuleId, number>;
-  totalActions: number;
+// Where an action came from, shown on each row (MERGE-PLAN Role Page Pattern 5).
+export type Source = "entity" | "ai" | "platform";
+// One primary engine action a row's button fires (always as this entity).
+export interface RowAction { label: string; type: string; payload?: any; variant?: "primary" | "ghost" | "danger"; }
+export interface ActionItem {
+  id: string; module: ModuleId; title: string; source: Source; from?: string;
+  deadline?: string; actions: RowAction[];
 }
 
-// Open requests addressed to this entity.
-export const myRequests = (snap: any, seat: string) =>
-  (snap?.requests ?? []).filter((r: any) => r.to === seat && r.status === "open");
-// Open issues this entity owns.
-export const myIssues = (snap: any, seat: string) =>
-  (snap?.issues ?? []).filter((i: any) => i.owners?.includes(seat) && i.status === "open");
-// This entity's pledges (as company) or incoming (as receiver).
-export const myPledges = (snap: any, seat: string) =>
-  (snap?.pledges ?? []).filter((p: any) => p.company === seat || p.receiver === seat);
-// Arrived shipments to this entity's sites awaiting a receipt (receivers).
-export const myArrivals = (snap: any, seat: string) => {
-  const mySites = new Set((snap?.sites ?? []).filter((s: any) => s.role === seat).map((s: any) => s.id));
-  return (snap?.shipments ?? []).filter((s: any) => s.status === "arrived" && s.receivedQty == null && mySites.has(s.to));
-};
+const mySites = (snap: any, seat: string): Set<string> =>
+  new Set((snap?.sites ?? []).filter((s: any) => s.role === seat).map((s: any) => s.id));
+const siteName = (snap: any, id: string) => ((snap?.sites ?? []).find((s: any) => s.id === id)?.name ?? id).replace(/\s*·\s*/g, " ");
+const COMMODITY: Record<string, string> = { WAT: "water", FOD: "food", HYG: "hygiene kits", NFI: "tarps", GEN: "generators", SAW: "chainsaws" };
+const qtyWords = (c: string, q: number) => `${q} ${COMMODITY[c] ?? c}`;
+const i_short = (t: string) => t === "shortfall" || t === "uncovered_need";
 
+// The one list every role page reads from. Only the entity's OWN open records.
+export function actionItems(snap: any, seat: string): ActionItem[] {
+  if (!snap?.frame) return [];
+  const group = groupOf(seat) ?? "ngo";
+  const color = snap.frame.color as string;
+  const out: ActionItem[] = [];
+
+  // Requests addressed to me (grant/deny). Permits vs other modules by type.
+  for (const r of (snap.requests ?? []).filter((x: any) => x.to === seat && x.status === "open")) {
+    const module: ModuleId = ["waiver", "crew_pass", "escort"].includes(r.type) ? "permits" : "requests";
+    out.push({
+      id: r.id, module, title: r.text || `${r.type.replace("_", " ")} request from ${r.from}`,
+      source: "entity", from: r.from, deadline: r.defaultIfUnanswered ? `Auto-adopts: ${r.defaultIfUnanswered}` : undefined,
+      actions: [
+        { label: "Approve", type: "ANSWER_REQUEST", payload: { id: r.id, decision: "grant" }, variant: "primary" },
+        { label: "Deny", type: "ANSWER_REQUEST", payload: { id: r.id, decision: "deny" }, variant: "ghost" },
+      ],
+    });
+  }
+
+  if (group === "government") {
+    // Approve the AI needs draft until approved.
+    if (!snap.frame.needsApproved)
+      out.push({ id: "approve-needs", module: "needs", title: "Approve the AI-drafted needs list", source: "ai",
+        deadline: "Unreviewed lines auto-adopt at their deadline",
+        actions: [{ label: "Review and approve", type: "APPROVE_NEEDS", variant: "primary" }] });
+    // Allocate open offers to uncovered shelters (one row per open offer).
+    for (const o of (snap.offers ?? []).filter((x: any) => x.status === "open")) {
+      const uncovered = (snap.frame.shelters ?? []).find((s: any) => s.coverage < 0.999);
+      out.push({ id: `offer-${o.id}`, module: "needs", title: `Allocate ${qtyWords(o.commodity, o.qty)} offered by ${o.company}`,
+        source: "entity", from: o.company,
+        actions: uncovered ? [{ label: "Allocate offer", type: "ALLOCATE_OFFER", payload: { offerId: o.id, toSiteId: uncovered.id }, variant: "primary" }] : [] });
+    }
+  }
+
+  if (group === "company") {
+    // Respond to standing commitments due at this color (or the next).
+    for (const p of (snap.pledges ?? []).filter((x: any) => x.company === seat && x.status === "filed" && (x.releaseColor === color || x.releaseColor === nextColor(color)))) {
+      out.push({ id: `commit-${p.id}`, module: "needs",
+        title: `Respond: ${qtyWords(p.commodity, p.qty)} to ${siteName(snap, p.toSiteId)} (due ${STAGE_NAME[p.releaseColor]})`,
+        source: "platform", deadline: `No response by ${STAGE_NAME[p.releaseColor]}'s deadline fires it as signed`,
+        actions: [
+          { label: "Meet", type: "COMMIT_RESPONSE", payload: { pledgeId: p.id, response: "meet" }, variant: "primary" },
+          { label: "Partial", type: "COMMIT_RESPONSE", payload: { pledgeId: p.id, response: "partial", qty: Math.round(p.qty * 0.6), reason: "fleet short" }, variant: "ghost" },
+          { label: "Cannot", type: "COMMIT_RESPONSE", payload: { pledgeId: p.id, response: "cannot", reason: "stock pulled" }, variant: "ghost" },
+        ] });
+    }
+    // Capacity-clause recall choice (only the recalled company, while pending).
+    const d = snap.recallDecision;
+    if (d && !d.resolved && d.role === seat)
+      out.push({ id: "recall", module: "needs", title: `Capacity clause: cancel ${d.targetUnits} units of undispatched generators/tarps (choose which)`,
+        source: "platform", deadline: "If unresolved by the deadline, applied proportionally (auto-adopted)",
+        actions: [{ label: "Choose in Needs & Commitments", type: "_goto", payload: { module: "needs" }, variant: "primary" }] });
+  }
+
+  if (group === "ngo") {
+    // Two-party receipt for arrivals at my sites.
+    for (const sh of (snap.shipments ?? []).filter((s: any) => s.status === "arrived" && s.receivedQty == null && mySites(snap, seat).has(s.to))) {
+      out.push({ id: `recv-${sh.id}`, module: "logistics", title: `Log receipt: ${qtyWords(sh.commodity, sh.qty)} arrived at ${siteName(snap, sh.to)}`,
+        source: "entity", from: sh.ownerRole, deadline: "No receipt within grace → delivered, unverified",
+        actions: [
+          { label: "Accept", type: "LOG_RECEIPT", payload: { shipmentId: sh.id, receivedQty: sh.qty, accept: true }, variant: "primary" },
+          { label: "Reject", type: "LOG_RECEIPT", payload: { shipmentId: sh.id, receivedQty: sh.qty, accept: false, reason: "unsuitable" }, variant: "ghost" },
+        ] });
+    }
+  }
+
+  // Shortfall issues the Retail Association owns → propose a reassignment to the EOC
+  // (addition 6). Other roles see shortfalls on the EOC board / their table, not as a
+  // "needs your action" row without a button.
+  if (group === "retail_association") {
+    for (const i of (snap.issues ?? []).filter((x: any) => x.owners?.includes(seat) && x.status === "open" && i_short(x.type))) {
+      out.push({ id: `issue-${i.id}`, module: "needs", title: i.text, source: "platform",
+        actions: [{ label: "Propose reassignment to the EOC", type: "POST_REQUEST", payload: { to: "G1", type: "reallocation", text: i.text }, variant: "primary" }] });
+    }
+  }
+
+  return out;
+}
+
+export interface RoleView { seat: string; group: RoleGroup; counts: Record<ModuleId, number>; totalActions: number; }
 export function roleView(snap: any, seat: string): RoleView {
   const group = groupOf(seat) ?? "ngo";
+  const items = actionItems(snap, seat);
+  const counts: Record<ModuleId, number> = { home: 0, forecast: 0, needs: 0, logistics: 0, permits: 0, requests: 0, contacts: 0 };
+  for (const it of items) counts[it.module] = (counts[it.module] ?? 0) + 1;
+  counts.home = items.length;
+  return { seat, group, counts, totalActions: items.length };
+}
+
+// ── KPIs: one row of four values, with "today" where it applies (Pattern 6) ────
+export interface Kpi { label: string; value: string; today?: string; }
+const pct = (n: number) => `${Math.round((n ?? 0) * 100)}%`;
+export function kpis(snap: any, seat: string): Kpi[] {
+  const f = snap?.frame; if (!f) return [];
+  const group = groupOf(seat) ?? "ngo";
+  const sc = snap.scores ?? {}, today = snap.today ?? {};
+  const shelters = f.shelters ?? [];
+  const short = shelters.filter((s: any) => s.coverage < 0.999).length;
+  const myPledges = (snap.pledges ?? []).filter((p: any) => p.company === seat);
+  const myReleased = myPledges.filter((p: any) => p.status === "released").length;
+  const openIssues = (snap.issues ?? []).filter((i: any) => i.owners?.includes(seat) && i.status === "open").length;
+  if (group === "government") return [
+    { label: "shelter needs met before landfall", value: pct(sc.shelterNeedsMetBeforeLandfall), today: pct(today.shelterNeedsMetBeforeLandfall) },
+    { label: "shelters still short", value: String(short) },
+    { label: "trucks stranded in the core", value: String(sc.trucksStranded ?? 0), today: String(today.trucksStranded ?? 0) },
+    { label: "open issues assigned to you", value: String(openIssues) },
+  ];
+  if (group === "company") return [
+    { label: "your pledges released", value: `${myReleased}/${myPledges.length}` },
+    { label: "your offers open", value: String((snap.offers ?? []).filter((o: any) => o.company === seat && o.status === "open").length) },
+    { label: "shelter needs met before landfall", value: pct(sc.shelterNeedsMetBeforeLandfall) },
+    { label: "open issues assigned to you", value: String(openIssues) },
+  ];
+  if (group === "retail_association") return [
+    { label: "shortfalls across members", value: String((snap.issues ?? []).filter((i: any) => i.type === "shortfall" && i.status === "open").length) },
+    { label: "offers open", value: String((snap.offers ?? []).filter((o: any) => o.status === "open").length) },
+    { label: "shelter needs met before landfall", value: pct(sc.shelterNeedsMetBeforeLandfall) },
+    { label: "pledges released on time", value: pct(sc.pledgesKept) },
+  ];
+  // NGO
+  const incoming = (snap.shipments ?? []).filter((s: any) => s.status === "in_transit").length;
+  const toLog = (snap.shipments ?? []).filter((s: any) => s.status === "arrived" && s.receivedQty == null && mySites(snap, seat).has(s.to)).length;
+  return [
+    { label: "incoming deliveries", value: String(incoming) },
+    { label: "shelters still short", value: String(short) },
+    { label: "receipts to log", value: String(toLog) },
+    { label: "open issues assigned to you", value: String(openIssues) },
+  ];
+}
+
+// ── Role-specific table (Pattern 7) ───────────────────────────────────────────
+export interface TableSpec { title: string; head: string[]; rows: string[][]; }
+export function roleTable(snap: any, seat: string): TableSpec {
+  const f = snap?.frame; const group = groupOf(seat) ?? "ngo";
+  if (group === "company") {
+    const rows = (snap?.pledges ?? []).filter((p: any) => p.company === seat).map((p: any) => [
+      qtyWords(p.commodity, p.qty), siteName(snap, p.toSiteId), STAGE_NAME[p.releaseColor], p.status,
+    ]);
+    return { title: "Your pledges and shipments", head: ["Item", "To", "Due", "Status"], rows };
+  }
+  if (group === "retail_association") {
+    const rows = (snap?.issues ?? []).filter((i: any) => i.type === "shortfall" && i.status === "open").map((i: any) => [i.text]);
+    return { title: "Shortfalls across members", head: ["Shortfall"], rows };
+  }
+  if (group === "ngo") {
+    const sites = mySites(snap, seat);
+    const rows = (f?.shelters ?? []).filter((s: any) => s.coverage < 0.999).map((s: any) => [
+      (s.name || "").replace(/\s*·\s*/g, " "), `${Math.round(s.coverage * 100)}%`,
+    ]);
+    const incoming = (snap?.shipments ?? []).filter((s: any) => sites.has(s.to) && s.status === "in_transit");
+    return { title: "Incoming deliveries and your shelters", head: ["Shelter", "Covered"], rows: rows.length ? rows : incoming.map((s: any) => [siteName(snap, s.to), "in transit"]) };
+  }
+  // government
+  const rows = (f?.shelters ?? []).filter((s: any) => s.coverage < 0.999).map((s: any) => [
+    (s.name || "").replace(/\s*·\s*/g, " "), `${Math.round(s.coverage * 100)}%`,
+  ]);
+  return { title: "Shelters still short", head: ["Shelter", "Covered"], rows };
+}
+
+// ── "Since you last looked" (Pattern 4) ───────────────────────────────────────
+const EVENT_MODULE: Record<string, ModuleId> = {
+  COLOR: "forecast", OVERRIDE_COLOR: "forecast", HOLD_COLOR: "forecast", RELEASE_HOLD: "forecast",
+  PLEDGE_RELEASED: "needs", OFFER: "needs", COMMIT_RESPONSE: "needs", APPROVE_NEEDS: "needs",
+  DISPATCH: "logistics", ARRIVED: "logistics", RECEIPT: "logistics",
+  REQUEST: "requests", REQUEST_ANSWER: "permits", ISSUE: "needs",
+};
+export function sinceDigest(snap: any, seat: string, fmt: (e: any) => string): { module: ModuleId; text: string }[] {
+  // lastLooked[seat] is the log length at this entity's previous visit; everything
+  // after it is "new since you last looked". The server marks it on each visit.
+  const since = (snap?.lastLooked ?? {})[seat] ?? (snap?.logLen ?? 0);
+  const recent = (snap?.log ?? []).slice(Math.max(0, since));
+  return recent.slice(-8).reverse()
+    .filter((e: any) => e.type !== "RECORD")
+    .map((e: any) => ({ module: EVENT_MODULE[e.type] ?? "home", text: fmt(e) }));
+}
+
+// ── "Live from partners" (Pattern 9) — recent records from other entities ──────
+export function partners(snap: any, seat: string, fmt: (e: any) => string): string[] {
+  return (snap?.log ?? []).filter((e: any) => e.actor !== seat && e.actor !== "ENGINE" && e.actor !== "CONTROL")
+    .slice(-8).reverse().map(fmt).slice(0, 6);
+}
+
+// ── "Next N hours" (Pattern 10) — the ladder before the next color ─────────────
+export function nextHours(snap: any, seat: string): { now: string[]; nextColorSets: string[] } {
   const color = snap?.frame?.color ?? "BLUE";
-  const reqs = myRequests(snap, seat);
-  const issues = myIssues(snap, seat);
-  const pledges = myPledges(snap, seat);
-  const arrivals = myArrivals(snap, seat);
-
-  // Permits = waiver/crew-pass/escort requests to me; Requests = everything else.
-  const permitReqs = reqs.filter((r: any) => ["waiver", "crew_pass", "escort"].includes(r.type));
-  const otherReqs = reqs.filter((r: any) => !["waiver", "crew_pass", "escort"].includes(r.type));
-  // Needs & commitments: my commitments due now or next, plus shortfall/uncovered issues.
-  const dueNow = pledges.filter((p: any) => (p.releaseColor === color || p.releaseColor === nextColor(color)) && p.status === "filed");
-  const needIssues = issues.filter((i: any) => ["shortfall", "uncovered_need"].includes(i.type));
-  // Government also approves the AI needs draft until it's approved.
-  const needsApproval = group === "government" && snap?.frame && !snap.frame.needsApproved ? 1 : 0;
-
-  const counts: Record<ModuleId, number> = {
-    home: 0, // Home badge = total, set below
-    forecast: group === "government" && snap?.frame?.held === false ? 0 : 0,
-    needs: dueNow.length + needIssues.length + needsApproval,
-    logistics: arrivals.length,
-    permits: permitReqs.length,
-    requests: otherReqs.length,
-    contacts: 0,
-  };
-  counts.home = counts.needs + counts.logistics + counts.permits + counts.requests;
-  return { seat, group, counts, totalActions: counts.home };
+  const nc = nextColor(color);
+  const mine = (snap?.pledges ?? []).filter((p: any) => p.company === seat || p.receiver === seat);
+  const now = mine.filter((p: any) => p.releaseColor === color && p.status === "filed").map((p: any) => `${qtyWords(p.commodity, p.qty)} to ${siteName(snap, p.toSiteId)}`);
+  const nextColorSets = mine.filter((p: any) => p.releaseColor === nc).map((p: any) => `${qtyWords(p.commodity, p.qty)} to ${siteName(snap, p.toSiteId)} fires at ${STAGE_NAME[nc]}`);
+  return { now, nextColorSets };
 }

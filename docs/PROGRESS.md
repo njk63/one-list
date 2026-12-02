@@ -29,18 +29,15 @@ checkpoints. Puente demo source extracted at ../puente-demo (read-only, for layo
   the selected pill calls `setSummaryPolygon(null)` (clears corridor + closes sheet); Escape handler in
   `Explore` clears selection+summary; × close already clears. New `scripts/verify-storms.mjs` (select →
   corridor+sheet present; deselect → both gone) PASSES. Step 0 done.
-- **Step 1 — /join + seats + permissions + engine additions** (48/48 Vitest; `verify-join` passes). New
-  `shared/src/roles.ts` = Puente role model (5 groups → 11 joinable entities G1/G4/G3·P1/P2/P3·P4·N1–N4;
-  Big Screen→/projector; L1/L2 bots-only) + `canActAs`. Server: `GameRoom.seats`/`socketSeat`, `claim`/
-  `releaseSocket`/`playerAct` (server rejects acting as another entity), `disconnect` frees the seat,
-  reset frees all; sockets `join`/`leave`/`looked`/`playerAct`; snapshot adds seats/requests/needsReview/
-  lastLooked. Bots gated on `st.claimedSeats` (inert in headless run → reference numbers unchanged).
-  **Engine additions** (engine.ts): Requests (`POST_REQUEST`/`ANSWER_REQUEST`, deadline + default-on-
-  timeout via `REQ_AUTOADOPT`; reallocation = a Request type P4→G1); per-owner draft review
-  (`REVIEW_NEEDS` approve/flag); `HOLD_COLOR`/`RELEASE_HOLD` (G1-only; pauses auto-advance, catches up on
-  release; frame exposes `held`/`heldColor`); since-you-last-looked (`lastLooked`+`markLooked`). Web:
-  `/join` + minimal `/role` shell (full demo shell=step 2, Home=step 3) + gameStore `seat`/`join`/
-  `playerAct` with sessionStorage re-claim. Deferred to step 2/3: map role-lens rendering, digest UI.
+- **Step 1 — /join + seats + permissions + engine additions** (48/48 Vitest; `verify-join` passes).
+  `shared/src/roles.ts` Puente role model (5 groups → 11 joinable entities; Big Screen→/projector; L1/L2
+  bots-only) + `canActAs`. Server `GameRoom` seats (`claim`/`releaseSocket`/`playerAct` rejects acting as
+  another entity; disconnect/reset free seats; sockets `join`/`leave`/`looked`/`playerAct`); snapshot adds
+  seats/requests/needsReview/lastLooked. Bots gated on `st.claimedSeats` (inert headless → reference
+  unchanged). Engine additions: Requests (`POST_REQUEST`/`ANSWER_REQUEST` + default-on-timeout; reallocation
+  = a Request type), `REVIEW_NEEDS`, `HOLD_COLOR`/`RELEASE_HOLD` (G1-only; pauses auto-advance + catches up;
+  frame `held`/`heldColor`), since-you-last-looked. Web `/join` + `/role` + gameStore `seat`/`join`/
+  `playerAct` (sessionStorage re-claim).
 - **Step 2 — demo light system on the Map + role-page shell** (48/48 Vitest; join/storm/map checks pass;
   **checkpoint screenshots in `docs/checkpoints/step-2/`**). *2a*: web `tokens.css` `:root` → demo light
   palette (land #F2F1EC, sea #DDE5EE, white panels, slate text); dark "room" look scoped to
@@ -53,6 +50,16 @@ checkpoints. Puente demo source extracted at ../puente-demo (read-only, for layo
   `role/icons.tsx`. RolePage routes `/role`=Home, `/role/<id>`=module; Home shows the alert band + "Needs
   your action" placeholder (filled step 3); modules are placeholders (step 4). Per-role accent/entity/
   blurb/badges verified (Government + NGO); matches role-government-mockup.
+- **Step 3 — Home ("Now") per role** (64/64 Vitest incl. 16 new per-role; vitest config now includes
+  `web/test`). `role/data.ts` `actionItems(snap,seat)` (pure, tested) is the single source for nav badges +
+  Home "Needs your action": only the entity's OWN open records, only its role's allowed actions
+  (government: approve needs / allocate offer / answer request; company: respond to commitment meet·exceed·
+  partial·cannot + recall choice; retail assoc: propose reassignment; ngo: log receipt; all: answer
+  requests to them). `role/Home.tsx` = one component for every role (Role Page Pattern 3–10): alert band
+  (+ G1 hold/advance), since-you-last-looked (from `lastLooked`), needs-your-action (one engine action per
+  row via `playerAct`), 4 KPIs (role-tailored, with "today"), one role-specific table, map link, live-from-
+  partners, next-hours. Verified end-to-end: Government Home matches role-government-mockup; Walmart Home
+  "Respond … Meet" fires `COMMIT_RESPONSE` → ✓. Deferred to step 4: the module pages themselves.
 
 ---
 

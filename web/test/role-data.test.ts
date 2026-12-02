@@ -1,0 +1,91 @@
+// MERGE-PLAN step 3 test: for every player entity, Home's "Needs your action"
+// (actionItems) must contain only that entity's own open records, and offer only
+// the actions its role is allowed. Built on a synthetic snapshot.
+import { describe, it, expect } from "vitest";
+import { actionItems } from "../src/role/data";
+import { JOINABLE_IDS, groupOf, type RoleGroup } from "@one-list/shared";
+
+// A snapshot that seeds one open record for several different entities at once.
+const snap = {
+  frame: { color: "ORANGE", category: 4, hMinus: -20, needsApproved: false, held: false,
+    shelters: [{ id: "ACA-01", name: "Shelter · Ciudad Renacimiento", coverage: 0.4 }] },
+  scores: { shelterNeedsMetBeforeLandfall: 0.6, trucksStranded: 0, pledgesKept: 1 },
+  today: { shelterNeedsMetBeforeLandfall: 0, trucksStranded: 0 },
+  sites: [
+    { id: "ACA-01", role: "G2", kind: "shelter" },
+    { id: "CRM-ACA", role: "N1", kind: "warehouse" },
+    { id: "BAMX-ACA", role: "N2", kind: "warehouse" },
+  ],
+  pledges: [
+    { id: "PL1", company: "P1", receiver: "N1", commodity: "GEN", qty: 60, toSiteId: "ACA-01", releaseColor: "ORANGE", status: "filed" },
+    { id: "PL2", company: "P2", receiver: "N1", commodity: "WAT", qty: 40, toSiteId: "ACA-01", releaseColor: "ORANGE", status: "filed" },
+  ],
+  offers: [{ id: "O1", company: "P3", commodity: "WAT", qty: 20, status: "open" }],
+  requests: [
+    { id: "R1", type: "waiver", from: "P1", to: "G4", text: "early waiver", status: "open", defaultIfUnanswered: "granted" },
+    { id: "R2", type: "reallocation", from: "P4", to: "G1", text: "move an offer", status: "open", defaultIfUnanswered: "granted" },
+  ],
+  issues: [{ id: "I1", type: "shortfall", owners: ["P4", "G1"], status: "open", text: "shortfall on water" }],
+  shipments: [
+    { id: "S1", ownerRole: "P2", commodity: "WAT", qty: 40, to: "CRM-ACA", status: "arrived", receivedQty: null },
+    { id: "S2", ownerRole: "P2", commodity: "FOD", qty: 10, to: "BAMX-ACA", status: "arrived", receivedQty: null },
+  ],
+  recallDecision: null, log: [], lastLooked: {}, logLen: 0,
+  bulletins: [],
+};
+
+// Action types each role group is allowed to fire from Home (plus the _goto helper).
+const ALLOWED: Record<RoleGroup, string[]> = {
+  government: ["ANSWER_REQUEST", "APPROVE_NEEDS", "ALLOCATE_OFFER", "_goto"],
+  company: ["COMMIT_RESPONSE", "ANSWER_REQUEST", "_goto"],
+  retail_association: ["POST_REQUEST", "ANSWER_REQUEST", "_goto"],
+  ngo: ["LOG_RECEIPT", "ANSWER_REQUEST", "_goto"],
+  big_screen: [],
+};
+
+describe("actionItems · only your own records, only your allowed actions", () => {
+  for (const seat of JOINABLE_IDS) {
+    it(`${seat} gets only its own items with allowed actions`, () => {
+      const items = actionItems(snap, seat);
+      const group = groupOf(seat)!;
+      for (const it of items) {
+        // every action type must be allowed for this role
+        for (const a of it.actions) expect(ALLOWED[group]).toContain(a.type);
+        // a request item must be addressed to this seat
+        if (it.id.startsWith("R") && it.id.length <= 3) {
+          const req = snap.requests.find((r) => it.id === r.id);
+          if (req) expect(req.to).toBe(seat);
+        }
+      }
+    });
+  }
+
+  it("a request is actionable only by its recipient", () => {
+    expect(actionItems(snap, "G4").some((i) => i.id === "R1")).toBe(true);  // waiver → G4
+    expect(actionItems(snap, "G1").some((i) => i.id === "R1")).toBe(false);
+    expect(actionItems(snap, "G1").some((i) => i.id === "R2")).toBe(true);  // reallocation → G1
+  });
+
+  it("a company responds to its own pledge, not another company's", () => {
+    expect(actionItems(snap, "P1").some((i) => i.id === "commit-PL1")).toBe(true);
+    expect(actionItems(snap, "P2").some((i) => i.id === "commit-PL1")).toBe(false);
+    expect(actionItems(snap, "P2").some((i) => i.id === "commit-PL2")).toBe(true);
+  });
+
+  it("an NGO logs receipts only for arrivals at its own sites", () => {
+    expect(actionItems(snap, "N1").some((i) => i.id === "recv-S1")).toBe(true);  // CRM-ACA is N1's
+    expect(actionItems(snap, "N1").some((i) => i.id === "recv-S2")).toBe(false); // BAMX-ACA is N2's
+    expect(actionItems(snap, "N2").some((i) => i.id === "recv-S2")).toBe(true);
+  });
+
+  it("only the government approves the AI needs draft and allocates offers", () => {
+    expect(actionItems(snap, "G1").some((i) => i.id === "approve-needs")).toBe(true);
+    expect(actionItems(snap, "P1").some((i) => i.id === "approve-needs")).toBe(false);
+    expect(actionItems(snap, "G1").some((i) => i.actions.some((a) => a.type === "ALLOCATE_OFFER"))).toBe(true);
+    expect(actionItems(snap, "P1").some((i) => i.actions.some((a) => a.type === "ALLOCATE_OFFER"))).toBe(false);
+  });
+
+  it("the Retail Association proposes a reassignment for a member shortfall", () => {
+    expect(actionItems(snap, "P4").some((i) => i.actions.some((a) => a.type === "POST_REQUEST"))).toBe(true);
+  });
+});
