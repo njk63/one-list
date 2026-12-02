@@ -11,44 +11,44 @@ One milestone per session. Update this file before ending every session (see CLA
 | M3 | Action engine + presenter + Review | ✅ Done |
 | M4 | Team-run Control | ✅ Done |
 
-**ALL M1–M4 + Review R3–R55 + DESIGN restyle + Puente merge (steps 0–6) DONE.** 73/73 Vitest; 6 Playwright
-checks (join/storms/map/control/roles/lang). Reference run: 83% vs 0%, stranded 0, pledges 100%, recalled 0.
-**Pending**: re-run `npm run fetch:homedepot && npm run build:baseline` for Home Depot Mexico stores (R24).
+**ALL M1–M4 + Review R3–R62 + DESIGN restyle + Puente merge (steps 0–6) DONE.** 79/79 Vitest; 9 Playwright/
+socket checks (join/reconnect/storms/map/control/roles/lang/action/m4). Reference run: 83% vs 0%, stranded 0,
+pledges 100%, recalled 0. **Pending**: re-run `npm run fetch:homedepot && npm run build:baseline` for Home
+Depot Mexico stores (R24). **R62 caveat**: restart-resume covers a local crash/restart; on Render free the
+disk resets on redeploy, so **never push to main during the workshop**.
 
 ## Merge to Puente (docs/MERGE-PLAN.md) — autopilot
 
-Steps 0–6 done, then Merge Checkpoint Review R42–R48 done. Final screenshots in
-`docs/checkpoints/final/` (match the three mockups). Demo source at ../puente-demo (read-only).
+Steps 0–6, Review R42–R55, and Adversarial Triage R56–R62 done. Final screenshots in `docs/checkpoints/final/`.
+
+### Adversarial Review Triage R56–R62 (2026-12-02) — one commit each, pushed; 79/79 Vitest, 9 checks
+
+From docs/ADVERSARIAL.md. **R56** (F3, a83ea9c) a re-logged receipt is a correction, not an edit: the first
+RECEIPT stays, the new one supersedes it by seq, the prior Discrepancy is superseded, comparison re-runs once;
+identical re-logs no-op (+3 tests). **R57** (F4, 32d43b0) `setColor` gains a force flag so a G1 override can
+step down; it emits only on a real change (no-op override errors, logs nothing) — ledger and `/api/game` agree
+(+2 tests). **R58** (F1, 976221e) `claim()` takes a seat over from a stale socket at once (latest wins), ping
+timeouts → ~10 s; verify-join updated, new verify-reconnect (re-claim + act < 5 s). **R59** (F7, 105473c) the
+real 375 px overflow was the wide role tables (not the scenario bar, which already truncates); ≤520 px they
+scroll inside their card — no page-level horizontal scroll on /join or any role page. **R60** (F6, 1d2ad5b)
+illustrative badge added to /log, /control, /admin. **R61** (F5, 050272e) verify-m4 reads `CONTROL_PIN` (env,
+default 0000). **R62** (F2, 473097a) the engine writes a state checkpoint beside the append-only log each
+commit (`serializeState`/`deserializeState`); on boot the room rebuilds the latest unfinished run, keeps its
+runId, empties seats for re-claim; Control gets "Start a new run" (+round-trip test; verified across a restart).
 
 ### Last Check fix R55 (2026-12-02) — committed, pushed; Government checkpoint re-shot
 
-- **R55** R53 had split each shelter-shortfall issue into its own "Needs your action" row (badge 7, generic
-  buttons), breaking non-negotiable 3. `issueRows` (`web/src/role/data.ts`) now groups same-kind issues into
-  one role-appropriate row — Government sees "6 shelters still short. Lowest: Técpan 3%, San Jerónimo 4%,
-  Coyuca 39%" → "Open in Needs & Commitments"; the "open issues" KPI reads the same `issueRows` so badge and
-  KPI agree (+grouping test). Engine copy → "X% covered" (`engine.ts`); engine-raised rows tag "Raised by the
-  platform" (new `platform_raised` source + i18n). Shared → every role. 73/73 Vitest; checkpoint re-shot.
+### Earlier review rounds R42–R55 (2026-12-01/02) — one commit each, pushed; screenshots re-shot
 
-### Final Checkpoint Review R49–R54 (2026-12-02) — one commit each, pushed; final screenshots re-shot
-
-- **R49** projector illustrative badge is a one-line glass pill (nowrap, no spill into map labels). **R50**
-  timeline clock pill white text on the dark bubble. **R51** projector track draws (dark dotted) — `line-cap`
-  was in `paint` (ignored → butt cap hid the `[0, 2.2]` dots); moved to `layout`. **R52** shelters coverage
-  bar fills red below 50% / dark ink otherwise (was the role accent = violet). **R53** every open issue an
-  entity owns is now a "Needs your action" item (role-appropriate button) so the "open issues" KPI equals
-  the issue rows (+test). **R54** deadlines show the real time (approve-needs "auto-adopt at H-8", requests/
-  commitments/recall via game-time→H-minus) instead of "at their deadline". 72/72 Vitest; 6 Playwright checks.
-
-### Merge Checkpoint Review R42–R48 (2026-12-02) — one commit each, pushed
-
-- **R42** projector on the light system (positron map, gray cone, dark dotted track/storm/trucks, gray
-  `impact.ts`, light ticker, `BridgeLogo`). **R43** `--font-ui`/`--font-num` = demo system stack; dropped
-  Archivo. **R44** Government Home matches its mockup (shared → all roles): two columns, live `RoleMiniMap`,
-  one dark primary button + source/deadline tags, shelters coverage bar + "Short of", partners badge/time/
-  source rows, round sidebar badges, scenario bar, bridge header, illustrative banner, alert-band next-color.
-  **R45** `nextHours` non-empty for every role (+2 test). **R46** Explore contrast (shade-by/Start chips,
-  track halo, rail swatches, brand pill). **R47** per-role test: expected items + no cross-entity leak across
-  11 entities (+5 test). **R48** verify scripts read `CONTROL_PIN` from env, default `0000`. 71/71 Vitest.
+- **R42–R48**: projector on the light system (positron map, gray cone/track/storm/trucks, `BridgeLogo`); demo
+  system fonts (dropped Archivo); Government Home matches its mockup, shared → all roles (two columns, live
+  `RoleMiniMap`, source/deadline tags, coverage bars + "Short of", badge/time/source partner rows, scenario
+  bar, alert-band); `nextHours` non-empty for every role; Explore contrast; per-role no-leak test; verify
+  scripts read `CONTROL_PIN`. **R49–R54**: projector illustrative pill (one-line), white clock pill, dark
+  dotted track (`line-cap` moved to `layout`), red/dark coverage bars; every owned issue is a "Needs your
+  action" item so the open-issues KPI equals the rows; deadlines show the real time. **R55** (19be129): those
+  same-kind issues collapse to one row (`issueRows`) with the KPI reading the same rows; engine copy "X%
+  covered"; engine-raised rows tag "Raised by the platform"; +grouping test; Government checkpoint re-shot.
 
 ### Steps 0–6 (2026-12-01) — condensed; see git 2b2cfc4…6e10dca + the R42–R48 round above
 
