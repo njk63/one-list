@@ -52,7 +52,7 @@ body {
 .timeline .seg:first-child { border-radius: 6px 0 0 6px; } .timeline .seg:last-child { border-radius: 0 6px 6px 0; }
 .timeline .seg.past { opacity: .9; } .timeline .seg.now { opacity: 1; box-shadow: 0 0 0 2px var(--ink) inset; }
 .timeline .ph { position: absolute; top: -10px; bottom: -10px; width: 3px; background: var(--ink); border-radius: 2px; }
-.timeline .ph .bubble { position: absolute; bottom: 100%; left: 50%; transform: translate(-50%, -6px); background: var(--ink); color: #1B1D20;
+.timeline .ph .bubble { position: absolute; bottom: 100%; left: 50%; transform: translate(-50%, -6px); background: var(--ink); color: #fff;
   padding: 3px 11px; border-radius: var(--r-pill); font-weight: 700; font-size: 15px; white-space: nowrap; }
 .timeline .ticks { position: absolute; left: 0; right: 0; top: 100%; margin-top: 4px; font-size: 13px; color: var(--haze); }
 .timeline .ticks span { position: absolute; transform: translateX(-50%); }
@@ -340,7 +340,8 @@ a { color: var(--ngo); }
 .proj-brand { position: absolute; right: 40px; top: 36px; display: flex; align-items: center; gap: 12px; padding: 10px 16px; z-index: 6; }
 .proj-brand .wordmark { font-weight: 800; font-size: 30px; letter-spacing: -.01em; }
 .proj-brand .tag { font-size: 16px; color: var(--haze); margin-top: 1px; }
-.proj-illus { position: absolute; right: 40px; top: 108px; font-size: 16px; color: var(--haze); z-index: 6; max-width: 470px; text-align: right; }
+.proj-illus { position: absolute; right: 40px; top: 110px; font-size: 16px; color: var(--haze); z-index: 6;
+  background: var(--glass); border: 1px solid var(--glass-edge); padding: 3px 12px; border-radius: 999px; white-space: nowrap; }
 .proj-frozen { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); background: rgba(40,44,51,.9);
   color: var(--ink); padding: 10px 20px; border-radius: var(--r-pill); font-weight: 700; z-index: 7; }
 
