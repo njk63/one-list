@@ -69,6 +69,10 @@ checkpoints. Puente demo source extracted at ../puente-demo (read-only, for layo
   Contacts** (role titles only, fictional), + light **Forecast & Alerts**. Verified: dispatch ✓, post
   request P3→G1 (non-frozen), commitment responses; during a network freeze player actions correctly
   **queue** (§8.4). `verify-control.mjs` needs `CONTROL_PIN=1234`.
+- **Step 5 — four-browser integration** (`scripts/verify-roles.mjs`, PASSES). Four browsers join one role
+  each (Government/Company/NGO/Retail Assoc), a presenter advances two rounds, each acts from its own role
+  page (approve needs · post offer · report shortfall · post request · dispatch); every action reaches the
+  shared state and shows on **/log** and **/projector**, no console errors.
 
 ---
 
