@@ -25,6 +25,7 @@ export function Control() {
 
   return (
     <div className="control-page">
+      <div className="rs-illus">Illustrative scenario · fictional storm · no organization has committed to these figures</div>
       {/* Top bar: stage, time, and the one primary button (Next round) */}
       <div className="glass ctrl-bar">
         <span className="ctrl-wm">Puente</span>
